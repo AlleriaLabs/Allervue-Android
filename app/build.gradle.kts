@@ -11,8 +11,9 @@ plugins {
 val releaseStoreFile = System.getenv("ALLERVUE_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ALLERVUE_STORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ALLERVUE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ALLERVUE_KEY_PASSWORD")
 val hasReleaseSigning = listOf(
-    releaseStoreFile, releaseStorePassword, releaseKeyAlias
+    releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword
 ).all { !it.isNullOrBlank() }
 
 android {
@@ -22,8 +23,8 @@ android {
         applicationId = "com.allerix.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 37
-        versionName = "1.4.0-beta01"
+        versionCode = 38
+        versionName = "3.0.1"
     }
     signingConfigs {
         if (hasReleaseSigning) {
@@ -31,8 +32,7 @@ android {
                 storeFile = file(releaseStoreFile!!)
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
-                keyPassword = releaseStorePassword
-                storeType = "PKCS12"
+                keyPassword = releaseKeyPassword
             }
         }
     }
