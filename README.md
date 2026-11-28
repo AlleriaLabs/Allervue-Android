@@ -83,7 +83,7 @@ Allervue is a client: media availability, user permissions, library access, tran
 
 Android may ask you to allow the browser or file manager to install unknown apps. Only install APKs you trust and that come from this repository's build workflow.
 
-The workflow currently produces a **debug APK**. It is suitable for testing; it is not a Play Store release build.
+The standard CI workflow produces a **debug APK** for testing. Production releases are built by the tag-triggered `Allervue Android Release` workflow. It requires the protected signing secrets listed in `docs/RELEASE_CHECKLIST.md` and publishes a signed APK and AAB.
 
 ## Build from source
 
@@ -103,7 +103,7 @@ The workflow currently produces a **debug APK**. It is suitable for testing; it 
 
 The repository's **Allervue Android APK** GitHub Actions workflow runs on pushes and can also be started manually from the Actions tab. A successful workflow runs the JVM regression tests, builds the debug APK, verifies the output, and uploads an artifact named `Allervue-debug`.
 
-The current workflow produces a debug APK only. A signed production release has not been configured; review `docs/RELEASE_CHECKLIST.md` before publishing a public release.
+The release workflow expects tags in the form `vX.Y.Z`, matching the Gradle `versionName`. Never publish a release tag until the release branch has been approved and the signing secrets are configured.
 
 ## Technical overview
 
