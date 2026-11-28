@@ -54,4 +54,4 @@ This checklist is the release gate for the 3.0.1 line. A successful CI build is 
 
 **Status: Release candidate not yet approved.**
 
-The latest Phase 4 CI run passed and uploaded a debug APK. The app is still versioned `3.0.1-beta01`; Android TV physical remote validation and release signing/distribution setup remain outstanding. Do not describe the current debug artifact as a production release.
+The v3.0.1 candidate is configured as versionCode 38. The tag-triggered release workflow is prepared, but production release remains blocked until the rebuild pull request is approved and merged, signing secrets are configured, and the signed APK/AAB workflow succeeds. Android TV physical remote validation remains outstanding.
