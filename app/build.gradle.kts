@@ -30,9 +30,12 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
+                storeType = "PKCS12"
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+                // PKCS12 private-key entries use the keystore password.
+                // A separate key password is not supported by the PKCS12 format.
+                keyPassword = releaseStorePassword
             }
         }
     }
