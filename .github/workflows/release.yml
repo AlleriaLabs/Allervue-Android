@@ -106,6 +106,7 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           test -s app/build/outputs/bundle/release/app-release.aab
+          cp "$APK" app/build/outputs/apk/release/Allervue.apk
 
       - name: Update release tag to the validated source commit
         if: github.event_name == 'workflow_dispatch'
@@ -118,7 +119,7 @@ jobs:
         with:
           name: Allervue-${{ env.RELEASE_TAG }}
           path: |
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/Allervue.apk
             app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
