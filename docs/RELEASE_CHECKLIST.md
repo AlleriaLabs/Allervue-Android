@@ -1,6 +1,6 @@
-# Allervue 1.4.0 release checklist
+# Allervue 3.0.1 release checklist
 
-This checklist is the release gate for the 1.4.0 line. A successful CI build is necessary, but it does not replace hands-on playback and device validation.
+This checklist is the release gate for the 3.0.1 line. A successful CI build is necessary, but it does not replace hands-on playback and device validation.
 
 ## Build and source quality
 
@@ -44,8 +44,8 @@ This checklist is the release gate for the 1.4.0 line. A successful CI build is 
 ## Distribution and signing
 
 - [x] Debug APK is available from GitHub Actions for testing.
-- [ ] Configure protected release-signing credentials in repository Actions secrets.
-- [ ] Build and verify a signed release APK or Android App Bundle.
+- [ ] Configure `ALLERVUE_KEYSTORE_BASE64`, `ALLERVUE_STORE_PASSWORD`, `ALLERVUE_KEY_ALIAS`, and `ALLERVUE_KEY_PASSWORD` as protected Actions secrets.
+- [ ] Build and verify the signed v3.0.1 release APK and AAB.
 - [ ] Verify package ID, version code/name, signing certificate, and upgrade path.
 - [ ] Decide distribution channel and publish notes.
 - [ ] Keep signing keys and passwords out of source control and build logs.
@@ -54,4 +54,4 @@ This checklist is the release gate for the 1.4.0 line. A successful CI build is 
 
 **Status: Release candidate not yet approved.**
 
-The latest Phase 4 CI run passed and uploaded a debug APK. The app is still versioned `1.4.0-beta01`; Android TV physical remote validation and release signing/distribution setup remain outstanding. Do not describe the current debug artifact as a production release.
+The latest Phase 4 CI run passed and uploaded a debug APK. The app is still versioned `3.0.1-beta01`; Android TV physical remote validation and release signing/distribution setup remain outstanding. Do not describe the current debug artifact as a production release.
