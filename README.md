@@ -77,13 +77,13 @@ Allervue is a client: media availability, user permissions, library access, tran
 
 1. Open the repository's **Actions** tab.
 2. Select a successful **Build APK** workflow run.
-3. Download the `Allervue-apk` artifact.
+3. Download the `Allervue-debug` artifact.
 4. Extract the downloaded ZIP archive.
 5. Install the `Allervue.apk` file on your Android device.
 
 Android may ask you to allow the browser or file manager to install unknown apps. Only install APKs you trust and that come from this repository's build workflow.
 
-The workflow currently produces a **debug APK**. It is suitable for testing; it is not a Play Store release build.
+The standard CI workflow produces a **debug APK** for testing. Production releases are built by the tag-triggered `Allervue Android Release` workflow. It requires the protected signing secrets listed in `docs/RELEASE_CHECKLIST.md` and publishes a signed APK and AAB.
 
 ## Build from source
 
@@ -101,9 +101,9 @@ The workflow currently produces a **debug APK**. It is suitable for testing; it 
    app/build/outputs/apk/debug/app-debug.apk
    ```
 
-The repository's **Build APK** GitHub Actions workflow runs on pushes and can also be started manually from the Actions tab. A successful workflow uploads an artifact named `Allervue-apk`.
+The repository's **Allervue Android APK** GitHub Actions workflow runs on pushes and can also be started manually from the Actions tab. A successful workflow runs the JVM regression tests, builds the debug APK, verifies the output, and uploads an artifact named `Allervue-debug`.
 
-To publish a GitHub Release from the workflow, run it manually and provide a release tag. Leaving the tag empty builds and uploads the APK without creating a Release.
+The release workflow expects tags in the form `vX.Y.Z`, matching the Gradle `versionName`. Never publish a release tag until the release branch has been approved and the signing secrets are configured.
 
 ## Technical overview
 
