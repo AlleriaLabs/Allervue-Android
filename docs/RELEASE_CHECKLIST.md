@@ -44,7 +44,7 @@ This checklist is the release gate for the 3.0.1 line. A successful CI build is 
 ## Distribution and signing
 
 - [x] Debug APK is available from GitHub Actions for testing.
-- [ ] Configure `ALLERVUE_KEYSTORE_BASE64`, `ALLERVUE_STORE_PASSWORD`, `ALLERVUE_KEY_ALIAS`, and `ALLERVUE_KEY_PASSWORD` as protected Actions secrets.
+- [ ] Configure `ALLERVUE_KEYSTORE_BASE64`, `ALLERVUE_STORE_PASSWORD`, and `ALLERVUE_KEY_ALIAS` as protected Actions secrets.
 - [ ] Build and verify the signed v3.0.1 release APK and AAB.
 - [ ] Verify package ID, version code/name, signing certificate, and upgrade path.
 - [ ] Decide distribution channel and publish notes.
