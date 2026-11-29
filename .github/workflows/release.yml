@@ -131,8 +131,9 @@ jobs:
           name: Allervue ${{ env.RELEASE_TAG }}
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/Allervue.apk
             app/build/outputs/bundle/release/app-release.aab
+          overwrite_files: true
 
       - name: Remove temporary signing material
         if: always()
