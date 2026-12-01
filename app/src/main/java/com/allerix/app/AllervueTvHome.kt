@@ -89,8 +89,12 @@ internal fun AllervueTvHome(
                 Text("ALLERVUE", color = Color.White, fontSize = 21.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Spacer(Modifier.width(34.dp))
-                categories.forEach { label ->
-                    TvCategoryPill(label, selected = category == label) { category = label }
+                categories.forEachIndexed { index, label ->
+                    TvCategoryPill(
+                        label = label,
+                        selected = category == label,
+                        focusRequester = if (index == 0) initialFocusRequester else null
+                    ) { category = label }
                     Spacer(Modifier.width(9.dp))
                 }
                 Spacer(Modifier.weight(1f))
