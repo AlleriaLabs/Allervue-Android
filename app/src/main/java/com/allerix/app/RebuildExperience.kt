@@ -47,7 +47,7 @@ import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_download) }
+private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movie", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
@@ -99,7 +99,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
 
     val top = stack.lastOrNull()
     val device = LocalAllervueDeviceProfile.current
-    val showNav = (top == null && tab !in setOf(RebuildTab.MOVIES, RebuildTab.SHOWS, RebuildTab.ANIME)) || top is Nav.Detail || top is Nav.Grid
+    // Keep the same five primary destinations visible on every top-level screen
+    // across phone bottom navigation and tablet/TV navigation rails.
+    val showNav = top == null || top is Nav.Detail || top is Nav.Grid
     val railMode = device.isTablet || device.isTv
     val selectTab: (RebuildTab) -> Unit = { selected -> stack.clear(); tab = selected }
     Box(Modifier.fillMaxSize()) {
