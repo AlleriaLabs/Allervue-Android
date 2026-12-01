@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
@@ -28,6 +29,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -269,10 +271,14 @@ fun MediaCard(
     onMore: ((Item, String) -> Unit)? = null, onClick: () -> Unit
 ) {
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
-    Column(modifier.clickable(onClick = onClick)) {
+    var focused by remember(item.id) { mutableStateOf(false) }
+    val isTv = LocalAllervueDeviceProfile.current.isTv
+    Column(modifier.onFocusChanged { focused = it.isFocused }
+        .clickable(onClick = onClick).focusable()) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(if (landscape) 16f / 9f else 2f / 3f)
-                .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1F1F23))
+                .clip(RoundedCornerShape(if (isTv) 14.dp else 10.dp)).background(Color(0xFF1F1F23))
+                .then(if (isTv && focused) Modifier.border(3.dp, Color(0xFFFF668A), RoundedCornerShape(14.dp)) else Modifier)
         ) {
             AsyncImage(
                 if (landscape) Api.landscape(item) else Api.poster(item), item.name,
@@ -468,6 +474,7 @@ fun LibraryTab(
         }
     }
 
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     AppBackground {
         Column(Modifier.fillMaxSize()) {
             TabHeader(title, onSearch, onSettings)
@@ -544,6 +551,18 @@ fun LibraryTab(
                 } else if (visible.isEmpty()) {
                     Text("No titles in this Jellyfin library yet.",
                         color = Grey, modifier = Modifier.align(Alignment.Center).padding(28.dp))
+                } else if (isTv) {
+                    LazyVerticalGrid(
+                        GridCells.Adaptive(170.dp),
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 42.dp, end = 42.dp, top = 18.dp, bottom = 36.dp),
+                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        items(visible, key = { it.id }) { item ->
+                            MediaCard(item, Modifier.fillMaxWidth()) { onOpen(item) }
+                        }
+                    }
                 } else if (isShows) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         items(showRows, key = { it.first }) { (category, shows) ->
@@ -586,7 +605,8 @@ fun GridScreen(parent: Item, onOpen: (Item) -> Unit, back: () -> Unit) {
             Box(Modifier.fillMaxSize()) {
                 if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Red)
                 LazyVerticalGrid(
-                    GridCells.Adaptive(110.dp), contentPadding = PaddingValues(12.dp),
+                    GridCells.Adaptive(if (isTv) 170.dp else 110.dp),
+                contentPadding = PaddingValues(if (isTv) 28.dp else 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(list, key = { it.id }) { MediaCard(it, Modifier.fillMaxWidth()) { onOpen(it) } }
@@ -609,6 +629,7 @@ private fun highlight(s: String, term: String): AnnotatedString = buildAnnotated
 @Composable
 fun SearchScreen(onOpen: (Item) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     val focus = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val prefs = remember { ctx.getSharedPreferences("search", Context.MODE_PRIVATE) }
@@ -1159,7 +1180,7 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
     )) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().height(510.dp)) {
+                Box(Modifier.fillMaxWidth().height(if (LocalAllervueDeviceProfile.current.isTv) 420.dp else 510.dp)) {
                     AsyncImage(Api.backdrop(cur), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Box(Modifier.fillMaxSize().background(
                         Brush.verticalGradient(0f to Color(0xAA100811), 0.28f to Color(0x55200D22), 0.72f to Color(0xAA101020), 1f to Color(0xFF24152E))
@@ -1279,11 +1300,12 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
             }
 
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).offset(y = (-2).dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = if (LocalAllervueDeviceProfile.current.isTv) 48.dp else 20.dp).offset(y = (-2).dp)) {
                     Text(metadata, color = Color(0xFFBDB3C7), fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
-                    Text(cur.seriesName ?: cur.name, color = Color(0xFFF7F2FA), fontSize = 34.sp,
+                    Text(cur.seriesName ?: cur.name, color = Color(0xFFF7F2FA),
+                        fontSize = if (LocalAllervueDeviceProfile.current.isTv) 42.sp else 34.sp,
                         lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (cur.seriesName != null) {
                         Text(cur.name, color = Color(0xFFC5B9CE), fontSize = 15.sp, modifier = Modifier.padding(top = 3.dp))
@@ -1358,7 +1380,7 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                     tabs.forEachIndexed { index, label ->
-                        Column(Modifier.clickable { tab = index }) {
+                        Column(Modifier.clickable { tab = index }.focusable()) {
                             Text(label, color = if (tab == index) Color.White else Color(0xFF9F95AC),
                                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(7.dp))
@@ -1379,7 +1401,7 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                                 Text(seasons[index].name, color = if (active) Color(0xFF1B0D1A) else Color.White,
                                     modifier = Modifier.clip(CircleShape)
                                         .background(if (active) Color(0xFFFF647C) else Color(0x44352D47))
-                                        .clickable { seasonIdx = index }.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        .clickable { seasonIdx = index }.focusable().padding(horizontal = 14.dp, vertical = 9.dp),
                                     fontSize = 12.sp)
                             }
                         }
