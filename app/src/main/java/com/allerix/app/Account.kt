@@ -452,6 +452,7 @@ fun SettingsMenuScreen(
 ) {
     var help by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
+    val tvPreviewEnabled = AllervueTvPreviewMode.enabled
     val context = LocalContext.current
     val appVersion = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -465,6 +466,31 @@ fun SettingsMenuScreen(
         SettingsRow("▶", "Playback settings", "Quality, audio, speed, auto-play", onPlayback)
         SettingsRow("⚙", "Client settings", "Server address and password", onClient)
         SettingsRow("⌁", "Diagnostics", "Capture player crashes and share a log", onDiagnostics)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 3.dp)
+                .clip(RoundedCornerShape(18.dp)).background(DriftPanel)
+                .border(1.dp, DriftBorder, RoundedCornerShape(18.dp))
+                .padding(horizontal = 17.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Brush.horizontalGradient(listOf(DriftCoral, DriftPink))),
+                contentAlignment = Alignment.Center
+            ) { Text("TV", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                Text("TV Preview Mode", color = DriftText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (tvPreviewEnabled) "On · Showing the TV interface on this device"
+                    else "Temporarily preview the TV interface on this device",
+                    color = DriftMuted, fontSize = 12.sp
+                )
+            }
+            Switch(
+                checked = tvPreviewEnabled,
+                onCheckedChange = { AllervueTvPreviewMode.enabled = it }
+            )
+        }
         SettingsRow("ⓘ", "About Allervue", "App information and version") { about = true }
         SettingsRow("?", "Help & Support", "Account portal and password reset") { help = true }
         SettingsRow("⎋", "Sign out", "", onSignOut)
