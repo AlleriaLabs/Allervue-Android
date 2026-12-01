@@ -1253,6 +1253,22 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
         currentDownloadState?.status == android.app.DownloadManager.STATUS_PENDING
     val downloaded = currentDownloadState?.status == android.app.DownloadManager.STATUS_SUCCESSFUL
 
+    if (LocalAllervueDeviceProfile.current.isTv && isShow) {
+        AllervueTvSeasonExperience(
+            show = cur, seasons = seasons, episodes = episodes, selectedSeason = seasonIdx,
+            onSeasonSelected = { seasonIdx = it }, saved = saved,
+            onToggleSaved = {
+                scope.launch {
+                    runCatching { Api.setFavorite(cur.id, !saved) }
+                    saved = !saved
+                }
+            },
+            downloadStates = downloadStates, onPlay = onPlay,
+            onDownload = startDownload, back = back
+        )
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(
         Brush.linearGradient(listOf(Color(0xFF35151D), Color(0xFF28143A), Color(0xFF0B2028), Color(0xFF080A11)))
     )) {
@@ -1514,6 +1530,123 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                                 MediaCard(related, Modifier.width(118.dp)) { onOpen(related) }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllervueTvSeasonExperience(
+    show: Item, seasons: List<Item>, episodes: List<Item>, selectedSeason: Int,
+    onSeasonSelected: (Int) -> Unit, saved: Boolean, onToggleSaved: () -> Unit,
+    downloadStates: Map<String, DlState>, onPlay: (Item) -> Unit,
+    onDownload: (Item) -> Unit, back: () -> Unit
+) {
+    var selectedEpisodeId by remember(show.id) { mutableStateOf<String?>(null) }
+    val sortedEpisodes = episodes.sortedBy { it.index ?: Int.MAX_VALUE }
+    val selectedEpisode = sortedEpisodes.firstOrNull { it.id == selectedEpisodeId } ?: sortedEpisodes.firstOrNull()
+    val number = selectedEpisode?.index ?: 1
+    val download = selectedEpisode?.let { downloadStates[it.id] }
+    val position = selectedEpisode?.userData?.positionTicks ?: 0L
+    val runtime = selectedEpisode?.runTimeTicks ?: 0L
+    val remaining = if (runtime > position && position > 0L) fmtRuntime(runtime - position) else ""
+    val metadata = listOfNotNull(
+        "SERIES".takeIf { show.type == "Series" }, show.year?.toString(), show.officialRating
+    ).joinToString(" · ")
+
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+        listOf(Color(0xFF35151D), Color(0xFF25143B), Color(0xFF0A2028), Color(0xFF080A11))
+    ))) {
+        IconButton(onClick = back, modifier = Modifier.align(Alignment.TopStart)
+            .padding(start = 30.dp, top = 24.dp).size(54.dp).clip(CircleShape)
+            .background(Color(0x44342C49)).border(1.dp, Color(0x667F7890), CircleShape)) {
+            SmallIcon(R.drawable.ic_back, Color.White, 24)
+        }
+        Text("Back", color = Color.White, fontSize = 17.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 94.dp, top = 39.dp)
+                .clickable(onClick = back).focusable())
+        Row(Modifier.fillMaxSize().padding(start = 54.dp, end = 58.dp, top = 112.dp, bottom = 84.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
+            Column(Modifier.weight(.9f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (seasons.size > 1) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                        items(seasons.size) { index ->
+                            val active = index == selectedSeason
+                            Text(seasons[index].name, color = if (active) Color(0xFF200D1A) else Color.White,
+                                modifier = Modifier.clip(CircleShape)
+                                    .background(if (active) Color(0xFFFF668A) else Color(0x55342E4A))
+                                    .clickable { onSeasonSelected(index); selectedEpisodeId = null }
+                                    .focusable().padding(horizontal = 14.dp, vertical = 9.dp),
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Box(Modifier.size(420.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(Color(0x557F8CA9), size.minDimension * .44f,
+                            style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 12f))))
+                    }
+                    if (selectedEpisode != null) {
+                        AsyncImage(Api.poster(selectedEpisode), null,
+                            Modifier.size(220.dp).clip(CircleShape).border(4.dp,
+                                Brush.sweepGradient(listOf(Color(0xFF52D8D1), Color(0xFFFF8150), Color(0xFFFF3F83), Color(0xFF7847F5))),
+                                CircleShape), contentScale = ContentScale.Crop)
+                    } else Box(Modifier.size(220.dp).clip(CircleShape).background(Color(0xFF24152D)))
+                    val positions = listOf(Alignment.TopCenter, Alignment.TopEnd, Alignment.CenterEnd,
+                        Alignment.BottomEnd, Alignment.BottomCenter, Alignment.BottomStart, Alignment.CenterStart, Alignment.TopStart)
+                    sortedEpisodes.take(8).forEachIndexed { index, episode ->
+                        val active = episode.id == selectedEpisode?.id
+                        Box(Modifier.align(positions[index]).size(if (active) 62.dp else 52.dp)
+                            .clip(CircleShape)
+                            .background(if (active) Brush.linearGradient(listOf(Color(0xFFFF8150), Color(0xFFFF3F83)))
+                                else Brush.linearGradient(listOf(Color(0x66342E4A), Color(0x55302748))))
+                            .border(if (active) 4.dp else 1.dp, if (active) Color.White else Color(0x667F829A), CircleShape)
+                            .clickable { selectedEpisodeId = episode.id }.focusable(),
+                            contentAlignment = Alignment.Center) {
+                            Text((episode.index ?: index + 1).toString(),
+                                color = if (active) Color(0xFF210D19) else Color.White,
+                                fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+                Text("◀  ▲  ▼  ▶   Choose episode     OK  Play     Back  Return",
+                    color = Color(0xFFBEB7C9), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+            }
+            Column(Modifier.weight(1.12f), verticalArrangement = Arrangement.Center) {
+                Text(metadata.ifBlank { show.type.uppercase() }, color = Color(0xFFBDB3C7),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(selectedEpisode?.name ?: show.name, color = Color(0xFFF7F2FA),
+                    fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(18.dp))
+                Text(selectedEpisode?.overview?.takeIf { it.isNotBlank() }
+                    ?: show.overview.orEmpty().ifBlank { "Choose an episode to continue watching." },
+                    color = Color(0xFFD0C7D5), fontSize = 21.sp, lineHeight = 31.sp,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(22.dp))
+                if (selectedEpisode != null) {
+                    Text(if (remaining.isNotBlank()) "Resume · " + remaining + " left"
+                        else "Episode " + number + " · " + fmtRuntime(runtime),
+                        color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { onPlay(selectedEpisode) }, modifier = Modifier.height(62.dp).focusable(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF557C), contentColor = Color(0xFF210D19)),
+                            shape = CircleShape) {
+                            Text(if (position > 0L) "▶  Resume E" + number else "▶  Play E" + number,
+                                fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(onClick = onToggleSaved, modifier = Modifier.height(58.dp).focusable(),
+                            shape = CircleShape) { Text(if (saved) "✓ Saved" else "Save", fontSize = 16.sp) }
+                        OutlinedButton(onClick = { onDownload(selectedEpisode) },
+                            modifier = Modifier.height(58.dp).focusable(),
+                            enabled = download?.status != android.app.DownloadManager.STATUS_SUCCESSFUL &&
+                                download?.status != android.app.DownloadManager.STATUS_RUNNING &&
+                                download?.status != android.app.DownloadManager.STATUS_PENDING,
+                            shape = CircleShape) { Text("Download", fontSize = 16.sp) }
                     }
                 }
             }
