@@ -104,7 +104,9 @@ class PlayerActivity : ComponentActivity() {
     private val accent = 0xFFFF4F78.toInt()
     private val isTvPlayback: Boolean
         get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
-            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature("android.hardware.type.television")
 
     private lateinit var player: ExoPlayer
     private lateinit var playerView: PlayerView
@@ -438,6 +440,15 @@ class PlayerActivity : ComponentActivity() {
     private fun icon(res: Int, size: Int = 44, pad: Int = 10) = ImageView(this).apply {
         setImageResource(res); setColorFilter(Color.WHITE)
         setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused ->
+                view.scaleX = if (focused) 1.12f else 1f
+                view.scaleY = if (focused) 1.12f else 1f
+                view.alpha = if (focused) 1f else .88f
+            }
+        }
         layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
     }
 
@@ -447,6 +458,14 @@ class PlayerActivity : ComponentActivity() {
     /** 10-second skip button: a clean solid charcoal disc, with no glass treatment. */
     private fun skipButton(forward: Boolean): FrameLayout = FrameLayout(this).apply {
         background = circleBg(0xFF202024.toInt())
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused ->
+                view.scaleX = if (focused) 1.12f else 1f
+                view.scaleY = if (focused) 1.12f else 1f
+            }
+        }
         setPadding(dp(10), dp(10), dp(10), dp(10))
         addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_replay); setColorFilter(Color.WHITE)
@@ -564,6 +583,13 @@ class PlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(5), 0, dp(5))
                 isClickable = true
+                if (isTvPlayback) {
+                    isFocusable = true
+                    setOnFocusChangeListener { view, focused ->
+                        view.scaleX = if (focused) 1.10f else 1f
+                        view.scaleY = if (focused) 1.10f else 1f
+                    }
+                }
                 addView(ImageView(this@PlayerActivity).apply {
                     setImageResource(res)
                     setColorFilter(accent)
@@ -1153,6 +1179,10 @@ class PlayerActivity : ComponentActivity() {
         }
         // Keep the outer transport slots in the layout even when unavailable.
         visibility = View.INVISIBLE
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+        }
     }
 
     private fun updateEpisodeButtons() {
