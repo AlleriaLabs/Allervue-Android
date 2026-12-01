@@ -439,6 +439,23 @@ internal fun AllervueHome(
     }
     val related = allItems.filter { it.id != centerItem?.id }.take(3)
 
+    // TV gets a dedicated 10-foot interface while phone and tablet keep
+    // the existing adaptive home experience and its ambient/orbit interactions.
+    if (LocalAllervueDeviceProfile.current.isTv) {
+        AllervueTvHome(
+            featured = featured,
+            selected = shownCenterItem ?: centerItem,
+            candidates = centerCandidates,
+            resume = resume,
+            onSelect = { selected = it },
+            onPlay = onPlay,
+            onOpen = onOpen,
+            onSearch = onSearch,
+            onSettings = onSettings
+        )
+        return
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
