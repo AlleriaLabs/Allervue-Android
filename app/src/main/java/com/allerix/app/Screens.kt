@@ -386,6 +386,7 @@ fun LibraryTab(
     var selectedResolution by remember(title) { mutableStateOf("Any") }
     var watchedFilter by remember(title) { mutableStateOf("Any") }
     var showFilter by remember(title) { mutableStateOf("All") }
+    var tvSelectedId by remember(title) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(title, type, libraryNames) {
         loading = true
@@ -552,15 +553,91 @@ fun LibraryTab(
                     Text("No titles in this Jellyfin library yet.",
                         color = Grey, modifier = Modifier.align(Alignment.Center).padding(28.dp))
                 } else if (isTv) {
-                    LazyVerticalGrid(
-                        GridCells.Adaptive(170.dp),
-                        Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 42.dp, end = 42.dp, top = 18.dp, bottom = 36.dp),
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
-                        items(visible, key = { it.id }) { item ->
-                            MediaCard(item, Modifier.fillMaxWidth()) { onOpen(item) }
+                    val tvItems = visible.sortedBy { it.name.lowercase() }
+                    val selectedTvItem = tvItems.firstOrNull { it.id == tvSelectedId } ?: tvItems.firstOrNull()
+                    Row(Modifier.fillMaxSize().padding(start = 34.dp, end = 34.dp, bottom = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        LazyColumn(Modifier.weight(1.18f).fillMaxHeight(),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            items(tvItems, key = { it.id }) { media ->
+                                val focused = media.id == tvSelectedItem?.id
+                                val firstInGroup = tvItems.firstOrNull { it.name.firstOrNull()?.uppercaseChar() == media.name.firstOrNull()?.uppercaseChar() }?.id == media.id
+                                Column {
+                                    if (firstInGroup) {
+                                        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Text(media.name.firstOrNull()?.uppercase() ?: "#",
+                                                color = Color(0xFF1B1020), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.size(30.dp).clip(CircleShape)
+                                                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF8150), Color(0xFFFF3F83))))
+                                                    .wrapContentSize(Alignment.Center))
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(tvItems.count { it.name.firstOrNull()?.uppercaseChar() == media.name.firstOrNull()?.uppercaseChar() }.toString() + " titles",
+                                                color = Color(0xFFBEB6C8), fontSize = 12.sp)
+                                            Spacer(Modifier.width(12.dp))
+                                            Box(Modifier.weight(1f).height(1.dp).background(Color(0x337D7891)))
+                                        }
+                                    }
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .background(if (focused) Color(0x553E304C) else Color.Transparent)
+                                        .then(if (focused) Modifier.border(2.dp, Color(0xFFFF668A), RoundedCornerShape(12.dp)) else Modifier)
+                                        .onFocusChanged { if (it.isFocused) tvSelectedId = media.id }
+                                        .clickable { tvSelectedId = media.id; onOpen(media) }
+                                        .focusable().padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        AsyncImage(Api.poster(media), media.name,
+                                            Modifier.size(58.dp, 66.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                            Text(media.name, color = Color.White, fontSize = 17.sp,
+                                                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(listOfNotNull(media.type, media.year?.toString()).joinToString(" · "),
+                                                color = Color(0xFFB9B2C2), fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Column(Modifier.width(38.dp).fillMaxHeight().clip(RoundedCornerShape(22.dp))
+                            .background(Color(0x332B3045)).padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly) {
+                            tvItems.mapNotNull { it.name.firstOrNull()?.uppercaseChar() }.distinct().forEach { letter ->
+                                val active = selectedTvItem?.name?.firstOrNull()?.uppercaseChar() == letter
+                                Text(letter.toString(), color = if (active) Color(0xFF1C0D1B) else Color(0xFFBDB7C9),
+                                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape)
+                                        .background(if (active) Color(0xFFFF668A) else Color.Transparent)
+                                        .clickable { tvSelectedId = tvItems.firstOrNull { it.name.startsWith(letter, true) }?.id }
+                                        .focusable().padding(horizontal = 8.dp, vertical = 5.dp))
+                            }
+                        }
+                        Column(Modifier.weight(.94f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xCC21182F), Color(0xBB111B2B))))
+                            .border(1.dp, Color(0x447D718D), RoundedCornerShape(24.dp))
+                            .padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            if (selectedTvItem != null) {
+                                AsyncImage(Api.poster(selectedTvItem), selectedTvItem.name,
+                                    Modifier.size(210.dp).clip(CircleShape)
+                                        .border(3.dp, Color(0xFFFF668A), CircleShape), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.height(18.dp))
+                                Text(selectedTvItem.type.uppercase() + " · " + (selectedTvItem.year?.toString() ?: ""),
+                                    color = Color(0xFFC6B9CF), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp)
+                                Text(selectedTvItem.name, color = Color.White, fontSize = 27.sp,
+                                    fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(top = 8.dp))
+                                Text(selectedTvItem.overview.orEmpty(), color = Color(0xFFD0C7D5),
+                                    fontSize = 14.sp, lineHeight = 20.sp, maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(top = 8.dp))
+                                Spacer(Modifier.height(16.dp))
+                                Button(onClick = { onOpen(selectedTvItem) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF557C), contentColor = Color(0xFF210D19)),
+                                    modifier = Modifier.focusable()) { Text("Details", fontWeight = FontWeight.Bold) }
+                            }
                         }
                     }
                 } else if (isShows) {
@@ -591,6 +668,7 @@ fun LibraryTab(
 /** Folder-style browsing (collections, box sets, library folders). */
 @Composable
 fun GridScreen(parent: Item, onOpen: (Item) -> Unit, back: () -> Unit) {
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     var list by remember { mutableStateOf<List<Item>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(parent.id) {
