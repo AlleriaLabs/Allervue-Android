@@ -67,9 +67,7 @@ internal fun AllervueTvHome(
     BoxWithConstraints(
         Modifier.fillMaxSize().background(
             Brush.linearGradient(
-                listOf(Color(0xFF35131F), Color(0xFF171124), Color(0xFF10132C), Color(0xFF06252B)),
-                start = Offset.Zero,
-                end = Offset(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                listOf(Color(0xFF35131F), Color(0xFF171124), Color(0xFF10132C), Color(0xFF06252B))
             )
         )
     ) {
