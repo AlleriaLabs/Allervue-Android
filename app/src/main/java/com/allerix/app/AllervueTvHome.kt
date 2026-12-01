@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -44,6 +46,12 @@ internal fun AllervueTvHome(
     var category by remember { mutableStateOf("All") }
     val categories = listOf("All", "Movies", "Kids", "Anime", "Series")
     val hero = selected ?: featured ?: candidates.firstOrNull()
+    val initialFocusRequester = remember { FocusRequester() }
+
+    // Give a TV remote a deterministic starting point instead of requiring a touch input.
+    LaunchedEffect(Unit) {
+        initialFocusRequester.requestFocus()
+    }
     val visible = candidates.filter { item ->
         when (category) {
             "Movies" -> item.type == "Movie"
@@ -180,13 +188,13 @@ internal fun AllervueTvHome(
 }
 
 @Composable
-private fun TvCategoryPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TvCategoryPill(\n    label: String,\n    selected: Boolean,\n    focusRequester: FocusRequester? = null,\n    onClick: () -> Unit\n) {
     var focused by remember { mutableStateOf(false) }
     Box(Modifier.clip(RoundedCornerShape(30.dp))
         .background(if (selected) Color(0xFFFF668A) else Color(0x332E3048))
         .border(if (focused) 2.dp else 1.dp,
             if (focused) Color.White else Color(0x446E718D), RoundedCornerShape(30.dp))
-        .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick).focusable()
+        .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick)\n        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)\n        .focusable()
         .padding(horizontal = 15.dp, vertical = 8.dp)) {
         Text(label, color = if (selected) Color(0xFF230F1D) else Color.White,
             fontSize = 12.sp, fontWeight = FontWeight.Bold)
