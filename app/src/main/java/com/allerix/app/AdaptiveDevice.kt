@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,14 @@ enum class AllervueWindowClass {
     COMPACT,
     MEDIUM,
     EXPANDED
+}
+
+/**
+ * Temporary in-app preview override for validating the TV layouts on phones/tablets.
+ * This is intentionally in-memory and does not change Android's real TV detection.
+ */
+object AllervueTvPreviewMode {
+    var enabled by mutableStateOf(false)
 }
 
 @Immutable
@@ -144,7 +155,7 @@ fun rememberAllervueDeviceProfile(): AllervueDeviceProfile {
         uiMode = configuration.uiMode,
         hasLeanbackFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
         hasTelevisionFeature = packageManager.hasSystemFeature("android.hardware.type.television")
-    )
+    ) || AllervueTvPreviewMode.enabled
     return createAllervueDeviceProfile(
         widthDp = configuration.screenWidthDp,
         heightDp = configuration.screenHeightDp,
