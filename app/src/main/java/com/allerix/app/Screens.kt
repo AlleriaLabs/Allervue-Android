@@ -561,7 +561,7 @@ fun LibraryTab(
                             contentPadding = PaddingValues(bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             items(tvItems, key = { it.id }) { media ->
-                                val focused = media.id == tvSelectedItem?.id
+                                val focused = media.id == selectedTvItem?.id
                                 val firstInGroup = tvItems.firstOrNull { it.name.firstOrNull()?.uppercaseChar() == media.name.firstOrNull()?.uppercaseChar() }?.id == media.id
                                 Column {
                                     if (firstInGroup) {
