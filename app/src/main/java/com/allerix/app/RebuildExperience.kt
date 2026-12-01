@@ -1424,6 +1424,10 @@ private fun RebuildSettingsScreen(
                     RebuildSettingsActionRow("Allervue website", null) {
                         onWeb("https://www.alleriafilmotheque.fyi", "Allervue")
                     }
+                    RebuildSettingsDivider()
+                    RebuildSettingsSwitchRow("TV Preview Mode", AllervueTvPreviewMode.enabled) { enabled ->
+                        AllervueTvPreviewMode.enabled = enabled
+                    }
                 }
             }
             item {
