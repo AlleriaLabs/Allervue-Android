@@ -1,5 +1,11 @@
 package com.allerix.app
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 
 private val TvCoral = Color(0xFFFF668A)
 private val TvNight = Color(0xFF090D1B)
@@ -51,21 +58,44 @@ internal fun AllervueTvHome(
 ) {
     var category by remember { mutableStateOf("All") }
     val categories = listOf("All", "Movies", "Kids", "Anime", "Series")
-    val hero = selected ?: featured ?: candidates.firstOrNull()
+    var rotatingHero by remember(selected?.id, featured?.id) {
+        mutableStateOf(selected ?: featured ?: candidates.firstOrNull())
+    }
     val initialFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { initialFocusRequester.requestFocus() }
 
-    val visible = candidates.filter { item ->
-        when (category) {
-            "Movies" -> item.type == "Movie"
-            "Series" -> item.type == "Series" || item.type == "Episode"
-            "Anime" -> (item.genres.orEmpty() + item.tags.orEmpty()).any { it.contains("anime", true) }
-            "Kids" -> item.officialRating in setOf("G", "TV-Y", "TV-Y7", "TV-G") ||
-                (item.genres.orEmpty() + item.tags.orEmpty()).any { it.contains("kids", true) || it.contains("family", true) }
-            else -> true
+    val categoryItems = remember(candidates, category) {
+        candidates.filter { item ->
+            when (category) {
+                "Movies" -> item.type.equals("Movie", true)
+                "Series" -> item.type.equals("Series", true) || item.type.equals("Episode", true)
+                "Anime" -> (item.genres.orEmpty() + item.tags.orEmpty()).any { it.contains("anime", true) }
+                "Kids" -> item.officialRating in setOf("G", "TV-Y", "TV-Y7", "TV-G") ||
+                    (item.genres.orEmpty() + item.tags.orEmpty()).any { it.contains("kids", true) || it.contains("family", true) }
+                else -> true
+            }
         }
-    }.filterNot { it.id == hero?.id }.take(12)
+    }
+    // The featured title advances automatically every 8 seconds, using the
+    // selected category's real Jellyfin candidates rather than a fixed poster.
+    LaunchedEffect(category, categoryItems.map { it.id }) {
+        if (categoryItems.isNotEmpty()) {
+            if (rotatingHero?.id !in categoryItems.map { it.id }) {
+                rotatingHero = categoryItems.first()
+            }
+            while (true) {
+                delay(8_000)
+                val pool = categoryItems.filterNot { it.id == rotatingHero?.id }
+                if (pool.isNotEmpty()) {
+                    rotatingHero = pool.first()
+                    onSelect(rotatingHero!!)
+                }
+            }
+        }
+    }
+    val hero = rotatingHero ?: selected ?: featured ?: categoryItems.firstOrNull()
+    val visible = categoryItems.filterNot { it.id == hero?.id }.take(12)
 
     BoxWithConstraints(
         Modifier.fillMaxSize().background(
@@ -80,6 +110,28 @@ internal fun AllervueTvHome(
             drawCircle(Color(0x553D2C9B), radius = size.width * .48f, center = Offset(size.width, size.height * .18f))
             drawCircle(Color(0x5530A8A0), radius = size.width * .34f, center = Offset(size.width * .43f, size.height))
         })
+
+        val orbitTransition = rememberInfiniteTransition(label = "tv-orbit")
+        val orbitAngle by orbitTransition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(48_000, easing = LinearEasing)),
+            label = "tv-orbit-angle"
+        )
+        val orbitBobA by orbitTransition.animateFloat(
+            initialValue = -12f, targetValue = 12f,
+            animationSpec = infiniteRepeatable(tween(3_600, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "tv-orbit-bob-a"
+        )
+        val orbitBobB by orbitTransition.animateFloat(
+            initialValue = 10f, targetValue = -10f,
+            animationSpec = infiniteRepeatable(tween(4_400, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "tv-orbit-bob-b"
+        )
+        val orbitBobC by orbitTransition.animateFloat(
+            initialValue = -8f, targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(2_900, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "tv-orbit-bob-c"
+        )
 
         val compactPreview = maxWidth < 900.dp
         val previewCanvasWidth = if (compactPreview) 1280.dp else maxWidth
@@ -215,16 +267,23 @@ internal fun AllervueTvHome(
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
                     )
 
+                    // Satellites drift around the central artwork with independent
+                    // motion, so the discovery system is visibly alive at rest.
                     TvSatellite(visible.getOrNull(0), "Salt Road",
-                        Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 82.dp), onSelect)
+                        Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 82.dp)
+                            .offset(y = orbitBobA.dp + (kotlin.math.sin(Math.toRadians(orbitAngle.toDouble())).toFloat() * 9f).dp), onSelect)
                     TvSatellite(visible.getOrNull(1), "Lamplighter",
-                        Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 74.dp), onSelect)
+                        Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 74.dp)
+                            .offset(y = orbitBobB.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 72f).toDouble())).toFloat() * 8f).dp), onSelect)
                     TvSatellite(visible.getOrNull(2), "Night Ferry",
-                        Modifier.align(Alignment.CenterEnd).padding(end = 0.dp, top = 42.dp), onSelect)
+                        Modifier.align(Alignment.CenterEnd).padding(end = 0.dp, top = 42.dp)
+                            .offset(y = orbitBobC.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 144f).toDouble())).toFloat() * 10f).dp), onSelect)
                     TvSatellite(visible.getOrNull(3), "Quiet Hours",
-                        Modifier.align(Alignment.CenterStart).padding(start = 0.dp, top = 92.dp), onSelect)
+                        Modifier.align(Alignment.CenterStart).padding(start = 0.dp, top = 92.dp)
+                            .offset(y = (kotlin.math.sin(Math.toRadians((orbitAngle + 216f).toDouble())).toFloat() * 11f).dp), onSelect)
                     TvSatellite(visible.getOrNull(4), "Glass Orchard",
-                        Modifier.align(Alignment.BottomStart).padding(start = 230.dp, bottom = 34.dp), onSelect)
+                        Modifier.align(Alignment.BottomStart).padding(start = 230.dp, bottom = 34.dp)
+                            .offset(y = (kotlin.math.sin(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 9f).dp), onSelect)
 
                     TvLighthouseArtwork(
                         Modifier.align(Alignment.Center).size(330.dp),
@@ -366,8 +425,22 @@ private fun TvSatellite(item: Item?, fallbackName: String, modifier: Modifier, o
 
 @Composable
 private fun TvLighthouseArtwork(modifier: Modifier, onClick: () -> Unit) {
+    val glowTransition = rememberInfiniteTransition(label = "tv-lighthouse-glow")
+    val glow by glowTransition.animateFloat(
+        initialValue = .78f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_800), repeatMode = RepeatMode.Reverse),
+        label = "tv-lighthouse-pulse"
+    )
     Box(
-        modifier.clip(CircleShape)
+        modifier.drawBehind {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0x66FF5A8A).copy(alpha = glow), Color.Transparent),
+                    radius = size.minDimension * .72f
+                ),
+                radius = size.minDimension * .72f
+            )
+        }.clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF44205C), Color(0xFFFF784A), Color(0xFF1A0D2B))))
             .border(6.dp, Brush.sweepGradient(listOf(Color(0xFF52D8D1), Color(0xFFFF875A), Color(0xFFFF3D7B), Color(0xFF7650FF), Color(0xFF52D8D1))), CircleShape)
             .clickable(onClick = onClick).focusable()
