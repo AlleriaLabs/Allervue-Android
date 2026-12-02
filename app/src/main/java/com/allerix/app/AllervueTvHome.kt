@@ -286,7 +286,8 @@ internal fun AllervueTvHome(
                             .offset(x = (kotlin.math.cos(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 12f).dp, y = (kotlin.math.sin(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 9f).dp), onSelect)
 
                     TvLighthouseArtwork(
-                        Modifier.align(Alignment.Center).size(330.dp),
+                        item = hero,
+                        modifier = Modifier.align(Alignment.Center).size(330.dp),
                         onClick = { hero?.let(onOpen) }
                     )
                 }
@@ -424,7 +425,7 @@ private fun TvSatellite(item: Item?, fallbackName: String, modifier: Modifier, o
 }
 
 @Composable
-private fun TvLighthouseArtwork(modifier: Modifier, onClick: () -> Unit) {
+private fun TvLighthouseArtwork(item: Item?, modifier: Modifier, onClick: () -> Unit) {
     val glowTransition = rememberInfiniteTransition(label = "tv-lighthouse-glow")
     val glow by glowTransition.animateFloat(
         initialValue = .78f, targetValue = 1f,
@@ -445,7 +446,29 @@ private fun TvLighthouseArtwork(modifier: Modifier, onClick: () -> Unit) {
             .border(6.dp, Brush.sweepGradient(listOf(Color(0xFF52D8D1), Color(0xFFFF875A), Color(0xFFFF3D7B), Color(0xFF7650FF), Color(0xFF52D8D1))), CircleShape)
             .clickable(onClick = onClick).focusable()
     ) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (item != null) {
+            AsyncImage(
+                model = Api.poster(item),
+                contentDescription = item.name,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+            // Subtle dark wash keeps the selected title legible over poster art.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD100817))))
+                    .padding(horizontal = 18.dp, vertical = 22.dp)
+            ) {
+                Text(
+                    item.name,
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             drawCircle(
