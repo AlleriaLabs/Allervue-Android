@@ -375,7 +375,10 @@ private fun RebuildCatalog(
     var entries by remember(type) { mutableStateOf(emptyList<Item>()) }
     var loading by remember(type) { mutableStateOf(true) }
     var query by remember(type) { mutableStateOf("") }
-    var view by remember(type) { mutableStateOf("Grid") }
+    val isTvCatalog = LocalAllervueDeviceProfile.current.isTv
+    // TV catalogs use the remote-friendly list layout only; grid mode remains
+    // available on phone and tablet.
+    var view by remember(type, isTvCatalog) { mutableStateOf(if (isTvCatalog) "List" else "Grid") }
     var filter by remember(type) { mutableStateOf("All") }
     var sortExpanded by remember { mutableStateOf(false) }
     var sort by remember(type) { mutableStateOf("A–Z") }
@@ -573,7 +576,7 @@ private fun RebuildCatalog(
                 } else if (filtered.isEmpty()) {
                     Text("No titles match these filters", color = Color(0xFFBEB3C6),
                         modifier = Modifier.align(Alignment.Center))
-                } else if (view == "Grid") {
+                } else if (!isTvCatalog && view == "Grid") {
                     LazyVerticalGrid(
                         state = gridState, columns = GridCells.Adaptive(minSize = when { LocalAllervueDeviceProfile.current.isTv -> 220.dp; LocalAllervueDeviceProfile.current.isTablet -> 168.dp; else -> 112.dp }),
                         modifier = Modifier.fillMaxSize(),
@@ -685,18 +688,20 @@ private fun RebuildCatalog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                listOf("List", "Grid").forEach { mode ->
-                    val active = view == mode
-                    Box(
-                        Modifier.weight(if (mode == "List") 1.1f else 1.25f).clip(CircleShape)
-                            .background(if (active) Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D7E))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                            .clickable { view = mode }
-                            .padding(vertical = 13.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (mode == "List") "☰  List" else "▦  Grid",
-                            color = if (active) Color(0xFF1C0C19) else Color.White,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
+                if (!isTvCatalog) {
+                    listOf("List", "Grid").forEach { mode ->
+                        val active = view == mode
+                        Box(
+                            Modifier.weight(if (mode == "List") 1.1f else 1.25f).clip(CircleShape)
+                                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D7E))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                                .clickable { view = mode }
+                                .padding(vertical = 13.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(if (mode == "List") "☰  List" else "▦  Grid",
+                                color = if (active) Color(0xFF1C0C19) else Color.White,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
+                        }
                     }
                 }
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { genreExpanded = true },
