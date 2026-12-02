@@ -271,19 +271,19 @@ internal fun AllervueTvHome(
                     // motion, so the discovery system is visibly alive at rest.
                     TvSatellite(visible.getOrNull(0), "Salt Road",
                         Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 82.dp)
-                            .offset(y = orbitBobA.dp + (kotlin.math.sin(Math.toRadians(orbitAngle.toDouble())).toFloat() * 9f).dp), onSelect)
+                            .offset(x = (kotlin.math.cos(Math.toRadians(orbitAngle.toDouble())).toFloat() * 16f).dp, y = orbitBobA.dp + (kotlin.math.sin(Math.toRadians(orbitAngle.toDouble())).toFloat() * 9f).dp), onSelect)
                     TvSatellite(visible.getOrNull(1), "Lamplighter",
                         Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 74.dp)
-                            .offset(y = orbitBobB.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 72f).toDouble())).toFloat() * 8f).dp), onSelect)
+                            .offset(x = (kotlin.math.cos(Math.toRadians((orbitAngle + 72f).toDouble())).toFloat() * 14f).dp, y = orbitBobB.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 72f).toDouble())).toFloat() * 8f).dp), onSelect)
                     TvSatellite(visible.getOrNull(2), "Night Ferry",
                         Modifier.align(Alignment.CenterEnd).padding(end = 0.dp, top = 42.dp)
-                            .offset(y = orbitBobC.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 144f).toDouble())).toFloat() * 10f).dp), onSelect)
+                            .offset(x = (kotlin.math.cos(Math.toRadians((orbitAngle + 144f).toDouble())).toFloat() * 13f).dp, y = orbitBobC.dp + (kotlin.math.sin(Math.toRadians((orbitAngle + 144f).toDouble())).toFloat() * 10f).dp), onSelect)
                     TvSatellite(visible.getOrNull(3), "Quiet Hours",
                         Modifier.align(Alignment.CenterStart).padding(start = 0.dp, top = 92.dp)
-                            .offset(y = (kotlin.math.sin(Math.toRadians((orbitAngle + 216f).toDouble())).toFloat() * 11f).dp), onSelect)
+                            .offset(x = (kotlin.math.cos(Math.toRadians((orbitAngle + 216f).toDouble())).toFloat() * 15f).dp, y = (kotlin.math.sin(Math.toRadians((orbitAngle + 216f).toDouble())).toFloat() * 11f).dp), onSelect)
                     TvSatellite(visible.getOrNull(4), "Glass Orchard",
                         Modifier.align(Alignment.BottomStart).padding(start = 230.dp, bottom = 34.dp)
-                            .offset(y = (kotlin.math.sin(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 9f).dp), onSelect)
+                            .offset(x = (kotlin.math.cos(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 12f).dp, y = (kotlin.math.sin(Math.toRadians((orbitAngle + 288f).toDouble())).toFloat() * 9f).dp), onSelect)
 
                     TvLighthouseArtwork(
                         Modifier.align(Alignment.Center).size(330.dp),
