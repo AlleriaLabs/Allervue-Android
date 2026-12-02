@@ -6,11 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,7 +81,19 @@ internal fun AllervueTvHome(
             drawCircle(Color(0x5530A8A0), radius = size.width * .34f, center = Offset(size.width * .43f, size.height))
         })
 
-        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 34.dp, top = 22.dp, bottom = 22.dp)) {
+        val compactPreview = maxWidth < 900.dp
+        val previewCanvasWidth = if (compactPreview) 1280.dp else maxWidth
+        val previewCanvasHeight = if (compactPreview) 900.dp else maxHeight
+
+        // On phones/tablets previewing TV mode, keep the 16:9 TV composition
+        // at a readable design size and allow users to pan in both directions.
+        Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
+        Column(
+            Modifier.width(previewCanvasWidth)
+                .verticalScroll(rememberScrollState())
+                .height(previewCanvasHeight)
+                .padding(start = 30.dp, end = 34.dp, top = 22.dp, bottom = 22.dp)
+        ) {
             Row(
                 Modifier.fillMaxWidth().height(62.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -233,6 +248,7 @@ internal fun AllervueTvHome(
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, Color(0x667E8196), RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 5.dp))
                 Text("  Menu", color = TvMuted, fontSize = 13.sp)
             }
+        }
         }
     }
 }
