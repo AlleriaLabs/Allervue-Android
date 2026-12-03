@@ -249,11 +249,9 @@ internal fun AllervueHome(
     var failure by remember { mutableStateOf(false) }
     val orbitRotation = remember { mutableFloatStateOf(0f) }
     val orbitZoom = remember { mutableFloatStateOf(1f) }
-    // Start with the original six planets. Pinch in to reveal up to fifteen;
-    // pinch out returns smoothly to the six-planet base system.
-    val visiblePlanetCount = (
-        6 + (((orbitZoom.floatValue - .72f) / (1.28f - .72f)) * 9f).toInt()
-    ).coerceIn(6, 15)
+    // The solar system always has the same eight planets; pinch gestures adjust
+    // the composition scale rather than adding/removing arbitrary orbiting nodes.
+    val visiblePlanetCount = SolarPlanets.size
     // Track local device time to the second so the celestial bodies move
     // continuously along their daily arcs and resume at the correct position.
     var deviceMinuteOfDay by remember {
@@ -670,85 +668,45 @@ internal fun AllervueHome(
             Canvas(Modifier.fillMaxSize()) {
                 val cx = size.width * .5f
                 val cy = size.height * .55f
-                val radius = size.width * .43f
-                val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 8.dp.toPx()), 0f)
+                val maxRadiusX = size.width * .47f
+                val maxRadiusY = size.height * .43f
                 val center = androidx.compose.ui.geometry.Offset(cx, cy)
-                val drift = Math.toRadians((automaticRotation * .42f).toDouble())
-                val glowCenterA = androidx.compose.ui.geometry.Offset(
-                    cx + kotlin.math.cos(drift).toFloat() * radius * .24f,
-                    cy + kotlin.math.sin(drift).toFloat() * radius * .18f
-                )
-                val glowCenterB = androidx.compose.ui.geometry.Offset(
-                    cx + kotlin.math.cos(drift + 2.4).toFloat() * radius * .34f,
-                    cy + kotlin.math.sin(drift + 2.4).toFloat() * radius * .24f
-                )
-                // Slow-moving ambient color fields add depth without flashing or
-                // changing the orbit geometry when featured titles shuffle.
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = (if (isDaytime) listOf(Color(0xFFFFC56C).copy(alpha = .19f), Color(0xFFFFA16B).copy(alpha = .05f), Color.Transparent) else listOf(Color(0xFF7DAFFF).copy(alpha = .17f), Color(0xFF9A83D0).copy(alpha = .05f), Color.Transparent)),
-                        center = glowCenterA, radius = radius * .95f
-                    )
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = (if (isDaytime) listOf(Color(0xFFFFDDA0).copy(alpha = .12f), Color(0xFF73BFCB).copy(alpha = .04f), Color.Transparent) else listOf(Color(0xFF9A78D0).copy(alpha = .15f), Color(0xFF527DA8).copy(alpha = .04f), Color.Transparent)),
-                        center = glowCenterB, radius = radius * .82f
-                    )
-                )
-                // Layered spectral orbital tracks: a luminous outer halo, chromatic
-                // rim and two finer moving rings create a more cinematic discovery field.
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFF5E91).copy(alpha = .18f), Color(0xFF8067F2).copy(alpha = .09f), Color.Transparent),
-                        center, radius * 1.10f
-                    ), radius * 1.10f, center
-                )
-                drawCircle(
-                    Brush.sweepGradient(
-                        listOf(Color(0xFF43D9D0).copy(alpha = .78f), Color(0xFF7868FF).copy(alpha = .24f),
-                            Color(0xFFFF5D91).copy(alpha = .82f), Color(0xFFFFB36B).copy(alpha = .32f),
-                            Color(0xFF43D9D0).copy(alpha = .78f)), center
-                    ), radius * .99f, center, style = Stroke(2.4.dp.toPx())
-                )
-                drawCircle(Color.White.copy(alpha = .12f), radius * .87f, center,
-                    style = Stroke(1.dp.toPx(), pathEffect = dash))
-                drawCircle(
-                    Brush.sweepGradient(
-                        listOf(Color.Transparent, Color(0xFF8BE9E5).copy(alpha = .72f),
-                            Color.Transparent, Color(0xFFFF86AE).copy(alpha = .68f), Color.Transparent), center
-                    ), radius * .76f, center, style = Stroke(1.8.dp.toPx())
-                )
-                drawCircle(Color.White.copy(alpha = .09f), radius * .63f, center,
-                    style = Stroke(1.dp.toPx(), pathEffect = dash))
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF49BFD0).copy(alpha = .20f), Color(0xFF8B4D9A).copy(alpha = .09f), Color.Transparent),
-                        center, radius * .78f
-                    ), radius * .78f, center
-                )
-                // A restrained particle field drifts continuously around the scene.
-                // Particles are decorative only; they never affect movie-node placement.
-                for (i in 0 until 12) {
-                    val angle = Math.toRadians((automaticRotation * (if (i % 2 == 0) .34f else -.22f) + i * 30f).toDouble())
-                    val orbitRadius = radius * (.72f + (i % 3) * .105f)
-                    val particle = androidx.compose.ui.geometry.Offset(
-                        cx + kotlin.math.cos(angle).toFloat() * orbitRadius,
-                        cy + kotlin.math.sin(angle).toFloat() * orbitRadius * .58f
-                    )
-                    val alpha = .28f + (i % 4) * .12f
-                    drawCircle(
-                        if (i % 2 == 0) Color(0xFF8CE6E8).copy(alpha = alpha)
-                        else Color(0xFFFFB4C5).copy(alpha = alpha),
-                        (1.2f + (i % 3) * .45f).dp.toPx(), particle
+                // Top-down ecliptic view: each path is an ellipse with the Sun at
+                // one focus. Distances are compressed logarithmically for legibility.
+                SolarPlanets.forEachIndexed { index, planet ->
+                    val orbitX = maxRadiusX * solarOrbitFraction(planet.semiMajorAxisAu)
+                    val orbitY = maxRadiusY * solarOrbitFraction(planet.semiMajorAxisAu)
+                    val eccentricOffset = orbitX * planet.eccentricity
+                    val path = androidx.compose.ui.graphics.Path()
+                    for (step in 0..96) {
+                        val angle = (step / 96f) * (Math.PI * 2.0)
+                        val x = cx - eccentricOffset + kotlin.math.cos(angle).toFloat() * orbitX
+                        val y = cy + kotlin.math.sin(angle).toFloat() * orbitY
+                        if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(
+                        path,
+                        Color(0xFFFF8BAE).copy(alpha = .20f + index * .012f),
+                        style = Stroke(width = if (index == 7) 1.35.dp.toPx() else .8.dp.toPx())
                     )
                 }
-                val sweepAngle = Math.toRadians((automaticRotation * .72f - 90f).toDouble())
-                val sweepCenter = androidx.compose.ui.geometry.Offset(
-                    cx + kotlin.math.cos(sweepAngle).toFloat() * radius,
-                    cy + kotlin.math.sin(sweepAngle).toFloat() * radius
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFFF9C67).copy(alpha = .20f), Color(0xFFB36BFF).copy(alpha = .08f), Color.Transparent),
+                        center, maxRadiusX * .72f
+                    ),
+                    maxRadiusX * .72f,
+                    center
                 )
-                drawCircle(Color(0xFFFFB4C5).copy(alpha = .82f), 3.2.dp.toPx(), sweepCenter)
+                // A small moving highlight makes the orbital system feel alive
+                // without repainting a large particle field every animation frame.
+                val sweep = Math.toRadians((automaticRotation * .55f - 90f).toDouble())
+                val sweepPoint = androidx.compose.ui.geometry.Offset(
+                    cx + kotlin.math.cos(sweep).toFloat() * maxRadiusX * .92f,
+                    cy + kotlin.math.sin(sweep).toFloat() * maxRadiusY * .92f
+                )
+                drawCircle(Color(0xFFFFB4C5).copy(alpha = .8f), 2.6.dp.toPx(), sweepPoint)
             }
 
             Row(
@@ -809,63 +767,31 @@ internal fun AllervueHome(
             ) {
                 val w = maxWidth
                 val h = maxHeight
-                // Planet diameters vary like a miniature solar system; each slot
-                // keeps its own size when artwork is shuffled every eight seconds.
-                val planetSizes = listOf(42.dp, 58.dp, 36.dp, 64.dp, 48.dp, 32.dp)
-                // Size the center artwork from the smaller available dimension.
-                // On compact/tablet layouts the orbit can be much shorter than it is wide.
-                val centerSize = (minOf(w, h) * .42f).coerceIn(120.dp, 184.dp)
+                // Readable, responsive solar-system geometry. True AU distances
+                // and planet diameters are compressed, never randomized, so every
+                // device preserves planetary order and recognizable proportions.
+                val compact = w < 430.dp
+                val centerSize = (minOf(w, h) * if (compact) .34f else .31f)
+                    .coerceIn(if (compact) 104.dp else 126.dp, if (compact) 132.dp else 190.dp)
                 val orbitCenterX = w * .5f
                 val orbitCenterY = h * .50f
-                // Every artwork node follows the same fixed elliptical orbit.
-                // No alternating radii or per-node clamping: those caused circles
-                // to jump between tracks and bunch up at the screen edges.
-                // Each node gets its own randomized orbital lane and phase.
-                // Keep angular slots separated to prevent circles colliding, while
-                // varying radius and rotation speed so the field never reads as one ellipse.
-                // Slot geometry is tied only to layout dimensions and node count—not movie IDs.
-                // Replacing/shuffling artwork therefore never resets a circle's path or position.
-                val orbitSlots = remember(visiblePlanetCount, visibleOrbitItems.size, w, h, planetSizes) {
-                    val count = visiblePlanetCount.coerceAtMost(visibleOrbitItems.size).coerceAtLeast(1)
-                    List(count) { slot ->
-                        val baseAngle = -90f + slot * (360f / count)
-                        val phaseJitter = kotlin.random.Random.nextFloat() * 34f - 17f
-                        val planetSize = planetSizes[slot % planetSizes.size]
-                        // Keep poster artwork outside the featured artwork with a
-                        // consistent visual gap; glow padding is not part of the
-                        // poster's actual collision diameter.
-                        val desiredHorizontalRadius = w * (.34f + kotlin.random.Random.nextFloat() * .06f)
-                        val maximumHorizontalRadius = ((w - planetSize) / 2 - 12.dp).coerceAtLeast(0.dp)
-                        val minimumHorizontalRadius =
-                            (centerSize / 2 + planetSize / 2 + 12.dp).coerceAtMost(maximumHorizontalRadius)
-                        val radiusX = desiredHorizontalRadius.coerceIn(
-                            minimumHorizontalRadius, maximumHorizontalRadius
-                        )
-                        val desiredVerticalRadius = h * (.34f + kotlin.random.Random.nextFloat() * .06f)
-                        val maximumVerticalRadius = ((h - planetSize) / 2 - 12.dp).coerceAtLeast(0.dp)
-                        val minimumVerticalRadius =
-                            (centerSize / 2 + planetSize / 2 + 12.dp).coerceAtMost(maximumVerticalRadius)
-                        val radiusY = desiredVerticalRadius.coerceIn(
-                            minimumVerticalRadius, maximumVerticalRadius
-                        )
-                        val speed = .65f + kotlin.random.Random.nextFloat() * .7f
-                        Triple(baseAngle + phaseJitter, androidx.compose.ui.geometry.Offset(radiusX.value, radiusY.value), speed)
-                    }
-                }
-                visibleOrbitItems.take(visiblePlanetCount).forEachIndexed { index, item ->
-                    val lane = orbitSlots[index]
-                    val nodeSize = planetSizes[index % planetSizes.size]
-                    val nodeOuterSize = nodeSize + 40.dp
-                    val angle = Math.toRadians(
-                        (lane.first + automaticRotation * lane.third + orbitRotation.floatValue).toDouble()
-                    )
-                    val radiusX = lane.second.x.dp
-                    val radiusY = lane.second.y.dp
-                    val x = (orbitCenterX + radiusX * kotlin.math.cos(angle).toFloat() - nodeOuterSize / 2)
-                        .coerceIn(6.dp, (w - nodeOuterSize - 6.dp).coerceAtLeast(6.dp))
-                    val y = (orbitCenterY + radiusY * kotlin.math.sin(angle).toFloat() - nodeOuterSize / 2)
-                        .coerceIn(8.dp, (h - nodeOuterSize - 10.dp).coerceAtLeast(8.dp))
-                    val artworkGlow = AHot
+                val maxRadiusX = ((w - 58.dp) / 2).coerceAtLeast(36.dp)
+                val maxRadiusY = ((h - 58.dp) / 2).coerceAtLeast(38.dp)
+                val daysSinceJ2000 = (System.currentTimeMillis() / 86_400_000.0) - 10_957.5
+                visibleOrbitItems.take(SolarPlanets.size).forEachIndexed { index, item ->
+                    val planet = SolarPlanets[index]
+                    val position = solarPosition(planet, daysSinceJ2000)
+                    val orbitFraction = solarOrbitFraction(planet.semiMajorAxisAu)
+                    val nodeSize = solarPlanetSize(planet) * orbitZoom.floatValue.coerceIn(.88f, 1.12f)
+                    val nodeOuterSize = nodeSize + 30.dp
+                    val normalizedX = (position.xAu / planet.semiMajorAxisAu).coerceIn(-1.2f, 1.2f)
+                    val normalizedY = (position.yAu / planet.semiMajorAxisAu).coerceIn(-1.2f, 1.2f)
+                    val xRadius = maxRadiusX * orbitFraction
+                    val yRadius = maxRadiusY * orbitFraction
+                    val x = (orbitCenterX + xRadius * normalizedX - nodeOuterSize / 2)
+                        .coerceIn(2.dp, (w - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
+                    val y = (orbitCenterY + yRadius * normalizedY - nodeOuterSize / 2)
+                        .coerceIn(2.dp, (h - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
                     Column(
                         Modifier.offset(x = x, y = y).width(nodeOuterSize)
                             .clickable { selected = item; synchronizedCycle++ },
@@ -874,29 +800,24 @@ internal fun AllervueHome(
                         Box(
                             Modifier.size(nodeOuterSize).drawBehind {
                                 val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                                // Broad, high-contrast halo with a clearly visible breathing
-                                // cycle; keep it outside the poster ring so the artwork stays crisp.
                                 val pulse = orbitPulse.coerceIn(.28f, .95f)
-                                val glowRadius = size.minDimension * (.62f + pulse * .30f)
+                                val glowRadius = size.minDimension * (.58f + pulse * .22f)
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
-                                            artworkGlow.copy(alpha = .12f + pulse * .18f),
-                                            Color(0xFFFF5D91).copy(alpha = .10f + pulse * .22f),
-                                            Color(0xFF43D9D0).copy(alpha = .06f + pulse * .12f),
+                                            AHot.copy(alpha = .14f + pulse * .16f),
+                                            Color(0xFF8067F2).copy(alpha = .10f + pulse * .12f),
                                             Color.Transparent
                                         ),
-                                        center = c,
-                                        radius = glowRadius
+                                        center = c, radius = glowRadius
                                     ),
-                                    radius = glowRadius,
-                                    center = c
+                                    radius = glowRadius, center = c
                                 )
                             },
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
-                                Modifier.size(nodeSize + 10.dp).clip(CircleShape)
+                                Modifier.size(nodeSize + 8.dp).clip(CircleShape)
                                     .background(Brush.sweepGradient(
                                         listOf(Color(0xFF43D9D0), Color(0xFF8067F2), Color(0xFFFF5D91),
                                             Color(0xFFFFB36B), Color(0xFF43D9D0))
@@ -906,7 +827,7 @@ internal fun AllervueHome(
                                     .background(Color(0xFF151329)).padding(2.dp)) {
                                     HomeArtwork(
                                         model = Api.orbitPoster(item),
-                                        contentDescription = item.name,
+                                        contentDescription = "${planet.name}: ${item.name}",
                                         modifier = Modifier.fillMaxSize().clip(CircleShape)
                                             .background(Color(0xFF25213A)),
                                         contentScale = ContentScale.Crop,
@@ -916,6 +837,14 @@ internal fun AllervueHome(
                                 }
                             }
                         }
+                        Text(
+                            planet.name.uppercase(),
+                            color = Color.White.copy(alpha = .82f),
+                            fontSize = if (compact) 7.sp else 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = .6.sp,
+                            maxLines = 1
+                        )
                     }
                 }
 
