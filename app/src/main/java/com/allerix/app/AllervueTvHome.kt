@@ -285,99 +285,92 @@ private fun TvSolarSystemHero(
         animationSpec = infiniteRepeatable(tween(52000, easing = LinearEasing)),
         label = "tv-orbit-rotation"
     )
-    BoxWithConstraints(Modifier.fillMaxWidth().height(540.dp).padding(horizontal = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(650.dp).padding(horizontal = 24.dp)) {
         val w = maxWidth
-        val h = maxHeight
-        val centerSize = 304.dp
+        val orbitRadius = minOf(w.value * .46f, 218f)
+        val orbitCenterX = w.value * .5f
+        val orbitCenterY = 250f
+        val centerSize = 270.dp
         val centerX = (w - centerSize) / 2
-        val centerY = 62.dp
+        val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width * .5f
-            val cy = size.height * .47f
-            val rx = size.width * .48f
-            val ry = size.height * .42f
+            val cx = orbitCenterX.dp.toPx()
+            val cy = orbitCenterY.dp.toPx()
+            val maxRadius = orbitRadius.dp.toPx()
             for (i in 0 until 8) {
-                val fraction = .46f + i * .077f
-                val path = androidx.compose.ui.graphics.Path()
-                for (step in 0..160) {
-                    val a = step / 160f * (Math.PI * 2.0)
-                    val x = cx + kotlin.math.cos(a).toFloat() * rx * fraction
-                    val y = cy + kotlin.math.sin(a).toFloat() * ry * fraction
-                    if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-                drawPath(path, Color(0xFFFF9BBD).copy(alpha = .20f + i * .009f),
-                    style = Stroke(width = if (i == 0) 1.5.dp.toPx() else 1.dp.toPx()))
+                drawCircle(
+                    Color(0xFFFF9BBD).copy(alpha = .17f + i * .012f),
+                    maxRadius * (.30f + i * .10f),
+                    androidx.compose.ui.geometry.Offset(cx, cy),
+                    style = Stroke(width = if (i == 7) 1.35.dp.toPx() else .9.dp.toPx())
+                )
             }
-            val center = androidx.compose.ui.geometry.Offset(cx, cy)
+            val sun = androidx.compose.ui.geometry.Offset(cx, cy)
             drawCircle(Brush.radialGradient(
-                listOf(Color(0xFFFFA45F).copy(alpha = .25f), Color(0xFFFF5C9A).copy(alpha = .09f), Color.Transparent),
-                center, rx * .52f), rx * .52f, center)
+                0f to Color(0xFFFFD18A).copy(alpha = .30f),
+                .30f to Color(0xFFFF8C70).copy(alpha = .20f),
+                .62f to Color(0xFFDB55C8).copy(alpha = .10f),
+                1f to Color.Transparent,
+                center = sun, radius = maxRadius * .74f
+            ), maxRadius * .74f, sun)
+            for (i in 0 until 5) {
+                val angle = Math.toRadians((rotation * (if (i % 2 == 0) 1f else -.72f) + i * 73f).toDouble())
+                val r = maxRadius * (.48f + i * .105f)
+                drawCircle(Color(0xFFFFB6D0).copy(alpha = .75f), 2.dp.toPx(),
+                    androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(angle).toFloat() * r,
+                        cy + kotlin.math.sin(angle).toFloat() * r))
+            }
         }
         planetNames.forEachIndexed { index, name ->
             val size = planetSizes[index]
             val item = orbitItems.getOrNull(index)
-            val orbit = .46f + index * .077f
+            val orbit = .30f + index * .10f
             val phase = Math.toRadians((index * 47f + rotation * (1.12f - index * .105f)).toDouble())
-            val px = (w.value * .5f + kotlin.math.cos(phase).toFloat() * w.value * .48f * orbit)
+            val radius = orbitRadius * orbit
+            val px = (orbitCenterX + kotlin.math.cos(phase).toFloat() * radius)
                 .coerceIn(size.value / 2f + 2f, w.value - size.value / 2f - 2f)
-            val py = (h.value * .47f + kotlin.math.sin(phase).toFloat() * h.value * .42f * orbit)
-                .coerceIn(28f + size.value / 2f, h.value - size.value / 2f - 96f)
-            val x = (px - size.value / 2f).dp
-            val y = (py - size.value / 2f).dp
+            val py = (orbitCenterY + kotlin.math.sin(phase).toFloat() * radius)
+                .coerceIn(30f + size.value / 2f, 455f - size.value / 2f)
             var focused by remember { mutableStateOf(false) }
-            Box(
-                Modifier.offset(x = x, y = y).size(size + if (name == "Saturn") 24.dp else 0.dp)
-                    .onFocusChanged { focused = it.isFocused }
-                    .clickable { item?.let { onSelect(it); onOpen(it) } }
-                    .focusable()
-                    .padding(if (focused) 2.dp else 0.dp)
-            ) {
+            Box(Modifier.offset(x = (px - size.value / 2f).dp, y = (py - size.value / 2f).dp)
+                .size(size + if (name == "Saturn") 24.dp else 0.dp)
+                .onFocusChanged { focused = it.isFocused }
+                .clickable { item?.let { onSelect(it); onOpen(it) } }
+                .focusable().padding(if (focused) 2.dp else 0.dp)) {
                 PlanetVisual(name, size, if (focused) .9f else .5f)
             }
         }
         if (featured != null) {
-            Box(Modifier.offset(x = centerX - 34.dp, y = centerY - 34.dp).size(centerSize + 68.dp)
+            Box(Modifier.offset(x = centerX - 58.dp, y = centerY - 58.dp).size(centerSize + 116.dp)
                 .drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    val radius = size.minDimension * .5f
                     drawCircle(Brush.radialGradient(
-                        listOf(Color(0xFFFFC56D).copy(alpha = .62f), Color(0xFFFF7D61).copy(alpha = .28f),
-                            Color(0xFFB34DFF).copy(alpha = .14f), Color.Transparent),
-                        glow, size.minDimension * .52f), size.minDimension * .52f, glow)
+                        0f to Color(0xFFFFE1A1).copy(alpha = .32f),
+                        .22f to Color(0xFFFFA06F).copy(alpha = .25f),
+                        .48f to Color(0xFFFF68A7).copy(alpha = .15f),
+                        .76f to Color(0xFFB34DFF).copy(alpha = .07f),
+                        1f to Color.Transparent, center = glow, radius = radius
+                    ), radius, glow)
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .clip(CircleShape).background(Color(0xFF171126))
                 .clickable { onOpen(featured) }.focusable()) {
-                AsyncImage(
-                    model = Api.homeCenterImage(featured),
-                    contentDescription = featured.name,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color.Transparent, .40f to Color.Transparent, .72f to Color(0xAA080611),
-                    1f to Color(0xF5080611))))
-                Text(featured.name,
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 24.dp),
-                    color = Color.White, fontSize = 26.sp, lineHeight = 30.sp,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = 180.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
+            TvHeroButton("▶  Play Now", modifier = Modifier.offset(
+                x = (w - 210.dp) / 2, y = centerY + centerSize - 23.dp
+            ).width(210.dp)) { onPlay(featured) }
+            Column(Modifier.offset(y = 468.dp).fillMaxWidth()
+                .padding(horizontal = 48.dp), horizontalAlignment = Alignment.Start) {
+                Text(featured.name, color = Color.White, fontSize = 28.sp, lineHeight = 34.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
                 Text(featured.overview?.takeIf { it.isNotBlank() }
                     ?: "A new story is waiting to be discovered.",
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xAA0B0718)).padding(horizontal = 16.dp, vertical = 10.dp),
-                    color = Color(0xFFF8F3FF), fontSize = 16.sp, lineHeight = 21.sp,
-                    fontWeight = FontWeight.Medium, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Spacer(Modifier.height(9.dp))
-                TvHeroButton("▶  Play Now", modifier = Modifier.width(210.dp)) { onPlay(featured) }
+                    color = Color(0xFFE7DFEF), fontSize = 16.sp, lineHeight = 22.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
