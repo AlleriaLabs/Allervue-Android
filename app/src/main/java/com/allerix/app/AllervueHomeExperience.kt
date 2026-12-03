@@ -1309,16 +1309,14 @@ private fun ContinueWatchingShelf(
                             }
                         }
                         Box(
-                            Modifier.align(Alignment.Center).size(82.dp).drawBehind {
+                            Modifier.align(Alignment.Center).size(88.dp).drawBehind {
                                 val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                                val glowRadius = size.minDimension * .50f
+                                val glowRadius = size.minDimension * .56f
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
-                                            AHot.copy(alpha = .52f),
-                                            AHot.copy(alpha = .78f),
-                                            AHot.copy(alpha = .26f),
-                                            AHot.copy(alpha = .10f),
+                                            Color(0xFFFF6B78).copy(alpha = .48f),
+                                            Color(0xFFD43DB4).copy(alpha = .30f),
                                             Color.Transparent
                                         ),
                                         center = glowCenter,
@@ -1330,48 +1328,112 @@ private fun ContinueWatchingShelf(
                             },
                             contentAlignment = Alignment.Center
                         ) {
+                            // Match the featured center-circle Play Now gradient and outline,
+                            // keeping only the play symbol for the thumbnail action.
                             Box(
-                                Modifier.size(58.dp).clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(Color(0xFFFF7654), AHot)))
-                                    .border(1.dp, Color(0xFFFFC0D0).copy(alpha = .72f), CircleShape)
+                                Modifier.size(width = 58.dp, height = 48.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(Brush.horizontalGradient(
+                                        listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))
+                                    ))
+                                    .border(1.dp, Color.White.copy(alpha = .48f), RoundedCornerShape(24.dp))
                                     .clickable { onPlay(item) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Canvas(Modifier.size(23.dp)) {
+                                Canvas(Modifier.size(22.dp)) {
                                     val play = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(size.width * .29f, size.height * .12f)
-                                        lineTo(size.width * .92f, size.height * .50f)
-                                        lineTo(size.width * .29f, size.height * .88f)
+                                        moveTo(size.width * .30f, size.height * .12f)
+                                        lineTo(size.width * .88f, size.height * .50f)
+                                        lineTo(size.width * .30f, size.height * .88f)
                                         close()
                                     }
-                                    drawPath(play, Color(0xFF170D1B))
+                                    drawPath(play, Color.White)
                                 }
                             }
                         }
                     }
-                    Text(
-                        item.seriesName?.takeIf { it.isNotBlank() }?.let { "$it · ${item.name}" } ?: item.name,
-                        Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp),
-                        color = Color(0xFFF7F3FF), fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Brush.verticalGradient(
+                                listOf(Color(0xF21B172B), Color(0xFF11101E))
+                            ))
+                            .padding(horizontal = 12.dp, vertical = 11.dp)
                     ) {
-                        LinearProgressIndicator(
-                            progress = { progress / 100f },
-                            modifier = Modifier.weight(1f).height(4.dp).clip(CircleShape),
-                            color = AHot,
-                            trackColor = Color(0x665F596C)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            remainingMinutes?.let { "${it}m left" } ?: "${progress.toInt()}%",
-                            color = Color(0xFFD0CBDA), fontSize = 10.sp,
-                            maxLines = 1
-                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text(
+                                    item.name,
+                                    color = Color(0xFFF7F3FF),
+                                    fontSize = 13.sp,
+                                    lineHeight = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    item.seriesName?.takeIf { it.isNotBlank() }
+                                        ?: if (item.type.equals("Episode", ignoreCase = true)) "TV episode" else "Movie",
+                                    color = Color(0xFFAAA2BC),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 3.dp)
+                                )
+                            }
+                            Box(
+                                Modifier.clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x33FF6B91))
+                                    .border(1.dp, Color(0x66FF8BAE), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    "${progress.toInt()}%",
+                                    color = Color(0xFFFFB4C8),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(11.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "WATCH PROGRESS",
+                                color = Color(0xFF8F879F),
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.15.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                remainingMinutes?.let { "${it} MIN LEFT" } ?: "IN PROGRESS",
+                                color = Color(0xFFFFA6BE),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = .35.sp
+                            )
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Box(
+                            Modifier.fillMaxWidth().height(5.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF40394F))
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth(progress / 100f).fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(Brush.horizontalGradient(
+                                        listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))
+                                    ))
+                            )
+                        }
+                    }
                     }
                 }
             }
