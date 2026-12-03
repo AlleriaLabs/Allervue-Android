@@ -806,38 +806,41 @@ private fun AllervueMockupHero(
             }
         }
         if (centerItem != null) {
-            // Layered radial bloom: no outline, stroke or semi-transparent border.
-            Box(Modifier.offset(x = centerX - 84.dp, y = centerY - 84.dp)
-                .size(centerSize + 168.dp).drawBehind {
-                    val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    val radius = size.minDimension * .5f
-                    drawCircle(
-                        Brush.radialGradient(
-                            0f to Color(0xFFFFF0B8).copy(alpha = .55f),
-                            .18f to Color(0xFFFFA06F).copy(alpha = .42f),
-                            .42f to Color(0xFFFF68A7).copy(alpha = .28f),
-                            .70f to Color(0xFFB34DFF).copy(alpha = .16f),
-                            1f to Color.Transparent,
-                            center = glow, radius = radius
-                        ), radius, glow
-                    )
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(Color(0xFFFFD58A).copy(alpha = .38f), Color(0xFFFF7F9F).copy(alpha = .16f), Color.Transparent),
-                            glow, radius * .66f
-                        ), radius * .66f, glow
-                    )
+            // High-impact cinematic energy core: broad bloom, bright segmented rings and
+            // a floating luminous perimeter that remains visible on dark and bright artwork.
+            Box(Modifier.offset(x = centerX - 104.dp, y = centerY - 104.dp)
+                .size(centerSize + 208.dp).drawBehind {
+                    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    val r = size.minDimension * .5f
+                    drawCircle(Brush.radialGradient(
+                        0f to Color(0xFFFFE6A6).copy(alpha = .62f),
+                        .22f to Color(0xFFFF7A91).copy(alpha = .48f),
+                        .48f to Color(0xFFFF3E9D).copy(alpha = .30f),
+                        .72f to Color(0xFF8D42FF).copy(alpha = .20f),
+                        1f to Color.Transparent, c, r), r, c)
+                    drawCircle(Color(0xFFFF6DAB).copy(alpha = .34f), r * .69f, c,
+                        style = Stroke(width = 8.dp.toPx()))
+                    drawCircle(Color(0xFFFFB1D0).copy(alpha = .62f), r * .59f, c,
+                        style = Stroke(width = 1.8.dp.toPx()))
+                    drawArc(Brush.sweepGradient(listOf(Color(0xFFFFD58A), Color(0xFFFF4D9D), Color(0xFFB65CFF), Color(0xFFFFD58A))),
+                        202f + automaticRotation, 118f, false,
+                        androidx.compose.ui.geometry.Offset(c.x-r*.68f,c.y-r*.68f),
+                        androidx.compose.ui.geometry.Size(r*1.36f,r*1.36f),
+                        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
+                    drawArc(Color.White.copy(alpha = .88f), 18f - automaticRotation*.55f, 34f, false,
+                        androidx.compose.ui.geometry.Offset(c.x-r*.75f,c.y-r*.75f),
+                        androidx.compose.ui.geometry.Size(r*1.5f,r*1.5f),
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
-                    drawCircle(Color(0xFFFFB1D0).copy(alpha = .42f), r, c,
-                        style = Stroke(width = 2.4.dp.toPx()))
-                    drawCircle(Color.White.copy(alpha = .72f), r - 2.dp.toPx(), c,
-                        style = Stroke(width = 1.dp.toPx()))
+                    drawCircle(Color(0xFFFF4F9A), r, c, style = Stroke(width = 5.dp.toPx()))
+                    drawCircle(Color(0xFFFFD9EA), r - 3.dp.toPx(), c, style = Stroke(width = 1.8.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = .72f), r - 6.dp.toPx(), c, style = Stroke(width = .8.dp.toPx()))
                 }
-                .padding(4.dp)
+                .padding(7.dp)
                 .clip(CircleShape)) {
                 HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
                     Modifier.fillMaxSize().clip(CircleShape), ContentScale.FillBounds,
