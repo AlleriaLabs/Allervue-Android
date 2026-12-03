@@ -399,11 +399,14 @@ private fun TvSolarSystemHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(164.dp).height(52.dp).clip(RoundedCornerShape(28.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
+                Box(Modifier.width(152.dp).height(44.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF9A62), Color(0xFFFF4F91), Color(0xFFCE3EAF))))
                     .clickable { onPlay(featured) }.focusable(),
                     contentAlignment = Alignment.Center) {
-                    Text("▶  Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("▶", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        Text("Play Now", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             Column(Modifier.offset(y = 468.dp).fillMaxWidth()
