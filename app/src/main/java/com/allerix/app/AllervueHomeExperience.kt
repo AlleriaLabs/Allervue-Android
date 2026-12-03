@@ -817,7 +817,7 @@ private fun AllervueMockupHero(
                         .22f to Color(0xFFFF7A91).copy(alpha = .48f),
                         .48f to Color(0xFFFF3E9D).copy(alpha = .30f),
                         .72f to Color(0xFF8D42FF).copy(alpha = .20f),
-                        1f to Color.Transparent, c, r), r, c)
+                        1f to Color.Transparent, center = c, radius = r), r, c)
                     drawCircle(Color(0xFFFF6DAB).copy(alpha = .34f), r * .69f, c,
                         style = Stroke(width = 8.dp.toPx()))
                     drawCircle(Color(0xFFFFB1D0).copy(alpha = .62f), r * .59f, c,
