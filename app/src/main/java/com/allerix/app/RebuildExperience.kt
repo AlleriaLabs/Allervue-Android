@@ -1026,10 +1026,26 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
     LaunchedEffect(base.id) {
         item = runCatching { Api.item(base.id) }.getOrDefault(base)
         if (base.type == "Series") {
-            seasons = runCatching { Api.children(base.id) }.getOrDefault(emptyList()).filter { it.type == "Season" }
-            if (seasons.size == 1) episodes = runCatching { Api.children(seasons.first().id) }.getOrDefault(emptyList())
+            // Always select and load the first available season on initial detail entry.
+            // Jellyfin can return seasons in a non-display order, so sort by season number.
+            val loadedSeasons = runCatching { Api.children(base.id) }
+                .getOrDefault(emptyList())
+                .filter { it.type == "Season" }
+                .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+            seasons = loadedSeasons
+            seasonIndex = 0
+            val firstSeason = loadedSeasons.firstOrNull()
+            episodes = if (firstSeason != null) {
+                runCatching { Api.children(firstSeason.id) }
+                    .getOrDefault(emptyList())
+                    .filter { it.type == "Episode" }
+                    .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+            } else emptyList()
         } else if (base.type == "Season") {
-            episodes = runCatching { Api.children(base.id) }.getOrDefault(emptyList())
+            episodes = runCatching { Api.children(base.id) }
+                .getOrDefault(emptyList())
+                .filter { it.type == "Episode" }
+                .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
         }
         similar = runCatching { Api.similar(base.id) }.getOrDefault(emptyList())
     }
@@ -1226,7 +1242,13 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                                 val active=i==seasonIndex
                                 Text(seasons[i].name,color=if(active)Color(0xFF1B0D1A) else Color.White,modifier=Modifier.clip(CircleShape).background(if(active)Color(0xFFFF647C) else Color(0x44352D47)).clickable {
                                     seasonIndex=i
-                                    scope.launch { episodes=runCatching { Api.children(seasons[i].id) }.getOrDefault(emptyList()) }
+                                    episodes = emptyList()
+                                    scope.launch {
+                                        episodes = runCatching { Api.children(seasons[i].id) }
+                                            .getOrDefault(emptyList())
+                                            .filter { it.type == "Episode" }
+                                            .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+                                    }
                                 }.padding(horizontal=14.dp,vertical=9.dp),fontSize=12.sp)
                             }
                         }
