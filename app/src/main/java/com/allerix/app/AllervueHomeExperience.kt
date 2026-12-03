@@ -299,6 +299,9 @@ internal fun AllervueHome(
     var resume by remember(Api.userId) { mutableStateOf(cachedHome?.resume ?: emptyList()) }
     var recent by remember(Api.userId) { mutableStateOf(cachedHome?.recent ?: emptyList()) }
     var picks by remember(Api.userId) { mutableStateOf(cachedHome?.picks ?: emptyList()) }
+    var latestMovies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var selected by remember(Api.userId) {
         mutableStateOf(cachedHome?.picks?.firstOrNull() ?: cachedHome?.featured
             ?: cachedHome?.resume?.firstOrNull() ?: cachedHome?.recent?.firstOrNull())
@@ -446,6 +449,34 @@ internal fun AllervueHome(
         }
     }
 
+    // Load newest titles from their configured Jellyfin libraries independently.
+    // This keeps Anime separate from Movies and Series and does not block the hero.
+    LaunchedEffect(Api.userId) {
+        coroutineScope {
+            val moviesTask = async {
+                runCatching {
+                    Api.latestFromLibraries(
+                        listOf("Jellyfin Movies Library", "Jellyfin Kid's Movies Library"),
+                        listOf("Movie")
+                    )
+                }.getOrDefault(emptyList())
+            }
+            val seriesTask = async {
+                runCatching {
+                    Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series"))
+                }.getOrDefault(emptyList())
+            }
+            val animeTask = async {
+                runCatching {
+                    Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
+                }.getOrDefault(emptyList())
+            }
+            latestMovies = moviesTask.await()
+            latestSeries = seriesTask.await()
+            latestAnime = animeTask.await()
+        }
+    }
+
     val allItems = remember(featured, resume, recent, picks) {
         (listOfNotNull(featured) + resume + recent + picks).distinctBy { it.id }
     }
@@ -507,6 +538,9 @@ internal fun AllervueHome(
             selected = shownCenterItem ?: centerItem,
             candidates = centerCandidates,
             resume = resume,
+            latestMovies = latestMovies,
+            latestSeries = latestSeries,
+            latestAnime = latestAnime,
             onSelect = { selected = it },
             onPlay = onPlay,
             onOpen = onOpen,
@@ -658,6 +692,9 @@ internal fun AllervueHome(
         AllervueMockupShelves(
             resume = resume,
             featuredItems = (picks + recent + listOfNotNull(featured)).distinctBy { it.id },
+            latestMovies = latestMovies,
+            latestSeries = latestSeries,
+            latestAnime = latestAnime,
             onPlay = onPlay,
             onOpen = onOpen,
             onSeeAllContinueWatching = { onSeeAllContinueWatching(resume) },
@@ -871,13 +908,15 @@ private fun AllervueMockupHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(142.dp).height(40.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF9A62), Color(0xFFFF4F91), Color(0xFFCE3EAF))))
+                Box(Modifier.width(158.dp).height(46.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
+                    .border(1.dp, Color.White.copy(alpha = .48f), RoundedCornerShape(24.dp))
                     .clickable { shownCenterItem?.let(onPlay) },
                     contentAlignment = Alignment.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("▶", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                        Text("Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("▶", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
+                        Text("Play Now", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -1001,6 +1040,9 @@ internal fun PlanetVisual(name: String, planetSize: androidx.compose.ui.unit.Dp,
 private fun AllervueMockupShelves(
     resume: List<Item>,
     featuredItems: List<Item>,
+    latestMovies: List<Item>,
+    latestSeries: List<Item>,
+    latestAnime: List<Item>,
     onPlay: (Item) -> Unit,
     onOpen: (Item) -> Unit,
     onSeeAllContinueWatching: () -> Unit,
@@ -1076,6 +1118,72 @@ private fun AllervueMockupShelves(
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(Color(0x66100A20)).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ContinueSection(Modifier.fillMaxWidth())
         FeaturedSection(Modifier.fillMaxWidth())
+    }
+    AllervueNewlyAddedShelf("Newly Added Movies", latestMovies, wide, onOpen)
+    AllervueNewlyAddedShelf("Newly Added Series", latestSeries, wide, onOpen)
+    AllervueNewlyAddedShelf("Newly Added Anime", latestAnime, wide, onOpen)
+}
+
+@Composable
+private fun AllervueNewlyAddedShelf(
+    title: String,
+    entries: List<Item>,
+    wide: Boolean,
+    onOpen: (Item) -> Unit
+) {
+    if (entries.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(4.dp).height(25.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFB16D), Color(0xFFFF4F91), Color(0xFFB64DDF))))
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(title, Modifier.weight(1f), color = Color.White,
+                fontSize = if (wide) 18.sp else 16.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("LATEST", color = Color(0xFFFFB4CB), fontSize = 8.sp,
+                fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(entries, key = { it.id }) { item ->
+                Column(
+                    Modifier.width(if (wide) 132.dp else 116.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .clickable { onOpen(item) }
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth().height(if (wide) 184.dp else 160.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(Color(0xFF241A38))
+                            .border(1.dp, Color(0x55FF82B5), RoundedCornerShape(13.dp))
+                    ) {
+                        AsyncImage(
+                            model = Api.poster(item),
+                            contentDescription = item.name,
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(13.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(
+                            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(34.dp)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC10091D))))
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(item.name, color = Color.White,
+                        fontSize = if (wide) 11.sp else 10.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(item.year?.toString() ?: item.type, color = Color(0xFFBEB3CC),
+                        fontSize = 9.sp, maxLines = 1)
+                }
+            }
+        }
     }
 }
 
