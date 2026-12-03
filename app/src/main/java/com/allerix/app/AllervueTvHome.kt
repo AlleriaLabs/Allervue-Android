@@ -290,7 +290,7 @@ private fun TvSolarSystemHero(
         val orbitRadius = minOf(w.value * .46f, 218f)
         val orbitCenterX = w.value * .5f
         val orbitCenterY = 250f
-        val centerSize = 270.dp
+        val centerSize = 326.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
@@ -321,9 +321,12 @@ private fun TvSolarSystemHero(
                         cy + kotlin.math.sin(angle).toFloat() * r))
             }
         }
+        val randomOrbitItems = remember(orbitItems, featured?.id) {
+            orbitItems.filter { it.id != featured?.id }.shuffled().take(8)
+        }
         planetNames.forEachIndexed { index, name ->
             val size = planetSizes[index]
-            val item = orbitItems.getOrNull(index)
+            val item = randomOrbitItems.getOrNull(index)
             val orbit = .30f + index * .10f
             val phase = Math.toRadians((index * 47f + rotation * (1.12f - index * .105f)).toDouble())
             val radius = orbitRadius * orbit
@@ -337,19 +340,28 @@ private fun TvSolarSystemHero(
                 .onFocusChanged { focused = it.isFocused }
                 .clickable { item?.let { onSelect(it); onOpen(it) } }
                 .focusable().padding(if (focused) 2.dp else 0.dp)) {
-                PlanetVisual(name, size, if (focused) .9f else .5f)
+                if (item != null) {
+                    Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF171126))) {
+                        AsyncImage(model = Api.poster(item), contentDescription = item.name,
+                            modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().drawBehind {
+                            drawCircle(Color.White.copy(alpha = if (focused) .30f else .16f),
+                                size.minDimension * .48f, style = Stroke(width = 1.2.dp.toPx()))
+                        })
+                    }
+                }
             }
         }
         if (featured != null) {
-            Box(Modifier.offset(x = centerX - 58.dp, y = centerY - 58.dp).size(centerSize + 116.dp)
+            Box(Modifier.offset(x = centerX - 88.dp, y = centerY - 88.dp).size(centerSize + 176.dp)
                 .drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val radius = size.minDimension * .5f
                     drawCircle(Brush.radialGradient(
-                        0f to Color(0xFFFFE1A1).copy(alpha = .32f),
-                        .22f to Color(0xFFFFA06F).copy(alpha = .25f),
-                        .48f to Color(0xFFFF68A7).copy(alpha = .15f),
-                        .76f to Color(0xFFB34DFF).copy(alpha = .07f),
+                        0f to Color(0xFFFFF0B8).copy(alpha = .55f),
+                        .18f to Color(0xFFFFA06F).copy(alpha = .42f),
+                        .42f to Color(0xFFFF68A7).copy(alpha = .28f),
+                        .70f to Color(0xFFB34DFF).copy(alpha = .16f),
                         1f to Color.Transparent, center = glow, radius = radius
                     ), radius, glow)
                 })
@@ -357,11 +369,15 @@ private fun TvSolarSystemHero(
                 .clip(CircleShape).background(Color(0xFF171126))
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Fit)
             }
-            TvHeroButton("▶  Play Now", modifier = Modifier.offset(
-                x = (w - 210.dp) / 2, y = centerY + centerSize - 23.dp
-            ).width(210.dp)) { onPlay(featured) }
+            Box(Modifier.offset(x = (w - 64.dp) / 2, y = centerY + centerSize - 27.dp)
+                .size(64.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
+                .clickable { onPlay(featured) }.focusable(),
+                contentAlignment = Alignment.Center) {
+                Text("▶", color = Color.White, fontSize = 28.sp)
+            }
             Column(Modifier.offset(y = 468.dp).fillMaxWidth()
                 .padding(horizontal = 48.dp), horizontalAlignment = Alignment.Start) {
                 Text(featured.name, color = Color.White, fontSize = 28.sp, lineHeight = 34.sp,
