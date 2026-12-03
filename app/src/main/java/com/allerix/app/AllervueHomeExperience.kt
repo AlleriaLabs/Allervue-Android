@@ -1075,7 +1075,17 @@ private fun AllervueMockupShelves(
                         Row(Modifier.width(if (wide) 300.dp else 264.dp).height(if (wide) 112.dp else 104.dp).clip(RoundedCornerShape(13.dp)).background(Color(0x66251A39)).border(1.dp, Color(0x44FF83B2), RoundedCornerShape(13.dp))) {
                             Box(Modifier.width(if (wide) 126.dp else 108.dp).fillMaxHeight().clickable { onPlay(item) }) {
                                 AsyncImage(Api.landscape(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                Box(Modifier.align(Alignment.Center).size(38.dp).clip(CircleShape).background(Color(0xAA100B1D)).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 18.sp) }
+                                Box(
+                                    Modifier.align(Alignment.Center)
+                                        .size(width = 62.dp, height = 44.dp)
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
+                                        .border(1.dp, Color.White.copy(alpha = .58f), RoundedCornerShape(24.dp))
+                                        .clickable { onPlay(item) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("▶", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                }
                                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91))) }
                             }
                             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
