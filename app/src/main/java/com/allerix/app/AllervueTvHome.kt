@@ -237,14 +237,14 @@ private fun TvHeaderAction(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TvHeroButton(label: String, secondary: Boolean = false, onClick: () -> Unit) {
+private fun TvHeroButton(label: String, secondary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Text(
         label,
         color = if (secondary) Color.White else Color(0xFF200D18),
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(28.dp))
+        modifier = modifier.clip(RoundedCornerShape(28.dp))
             .then(
                 if (secondary) Modifier.background(Color(0xAA171326))
                 else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
@@ -386,7 +386,7 @@ private fun TvSolarSystemHero(
                     }
                 }
             }
-            TvHeroButton("▶  Play now") { onPlay(featured) }
+            TvHeroButton("▶  Play now", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) { onPlay(featured) }
         }
     }
 }
