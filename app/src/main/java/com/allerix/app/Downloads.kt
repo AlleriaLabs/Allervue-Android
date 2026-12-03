@@ -189,8 +189,9 @@ object Downloads {
             save(ctx, list(ctx).filterNot { it.id == item.id } + rec)
             val appContext = ctx.applicationContext
             jobs[item.id] = workerScope.launch {
-                downloadMedia(appContext, rec, source.id)
-                if (state(appContext, rec).status == DownloadManager.STATUS_SUCCESSFUL) {
+                downloadMedia(appContext, rec)
+                val finishedRecord = list(appContext).firstOrNull { it.id == rec.id }
+                if (finishedRecord?.status == DownloadManager.STATUS_SUCCESSFUL) {
                     saveSubtitles(appContext, full)
                     runCatching { saveCover(appContext, full) }.getOrNull()?.let { cover ->
                         if (cover.isNotEmpty()) update(appContext, rec.id) { it.copy(cover = cover) }
@@ -209,7 +210,7 @@ object Downloads {
         }
     }
 
-    private suspend fun downloadMedia(ctx: Context, rec: DownloadRec, sourceId: String) {
+    private suspend fun downloadMedia(ctx: Context, rec: DownloadRec) {
         val part = File(rec.file + ".part")
         val target = File(rec.file)
         try {
