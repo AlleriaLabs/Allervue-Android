@@ -220,6 +220,28 @@ object Api {
         call("GET", "/Items?userId=$userId&recursive=true&includeItemTypes=Movie,Series&sortBy=DateCreated&sortOrder=Descending&limit=20&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId")
     ).items
 
+    /**
+     * Loads the newest titles from the exact Jellyfin libraries selected by Allervue.
+     * Each library is queried independently so Anime never leaks into Movies or Series.
+     */
+    suspend fun latestFromLibraries(libraryNames: List<String>, itemTypes: List<String>, limit: Int = 18): List<Item> {
+        val wanted = libraryNames.map(::normalizedLibraryName).toSet()
+        val libraries = views().filter { normalizedLibraryName(it.name) in wanted }
+        if (libraries.isEmpty()) return emptyList()
+        return coroutineScope {
+            libraries.map { library ->
+                async {
+                    json.decodeFromString<ItemsResult>(
+                        call("GET", "/Items?userId=$userId&parentId=${library.id}&recursive=true&includeItemTypes=${itemTypes.joinToString(",")}&sortBy=DateCreated&sortOrder=Descending&limit=$limit&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId,ProductionYear,RunTimeTicks,UserData,SeriesName,IndexNumber,ParentIndexNumber")
+                    ).items
+                }
+            }.flatMap { it.await() }
+                .distinctBy { it.id }
+                .sortedByDescending { it.year ?: 0 }
+                .take(limit)
+        }
+    }
+
     suspend fun suggestions(): List<Item> = json.decodeFromString<ItemsResult>(
         call("GET", "/Items?userId=$userId&recursive=true&includeItemTypes=Movie,Series&sortBy=Random&limit=12")
     ).items
