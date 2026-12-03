@@ -232,12 +232,12 @@ object Api {
             libraries.map { library ->
                 async {
                     json.decodeFromString<ItemsResult>(
-                        call("GET", "/Items?userId=$userId&parentId=${library.id}&recursive=true&includeItemTypes=${itemTypes.joinToString(",")}&sortBy=DateCreated&sortOrder=Descending&limit=$limit&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId,ProductionYear,RunTimeTicks,UserData,SeriesName,IndexNumber,ParentIndexNumber")
+                        call("GET", "/Items?userId=$userId&parentId=${library.id}&recursive=true&includeItemTypes=${itemTypes.joinToString(",")}&sortBy=DateCreated&sortOrder=Descending&limit=$limit&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId,ProductionYear,DateCreated,RunTimeTicks,UserData,SeriesName,IndexNumber,ParentIndexNumber")
                     ).items
                 }
             }.flatMap { it.await() }
                 .distinctBy { it.id }
-                .sortedByDescending { it.year ?: 0 }
+                .sortedByDescending { it.dateCreated.orEmpty() }
                 .take(limit)
         }
     }
