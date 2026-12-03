@@ -30,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
@@ -1002,7 +1003,7 @@ private fun AllervueMockupHero(
     onOpen: (Item) -> Unit,
     onSearch: () -> Unit,
     notificationEntries: List<AllervueNotificationEntry>,
-    onRefreshNotifications: () -> Unit,
+    onRefreshNotifications: suspend () -> Unit,
     onOpenNotification: (String) -> Unit,
     onSettings: () -> Unit,
     onCenterArtworkLoaded: (Item) -> Unit,
