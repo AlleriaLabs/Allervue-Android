@@ -376,16 +376,12 @@ private fun RebuildCatalog(
     var loading by remember(type) { mutableStateOf(true) }
     var query by remember(type) { mutableStateOf("") }
     val isTvCatalog = LocalAllervueDeviceProfile.current.isTv
-    // TV catalogs use the remote-friendly list layout only; grid mode remains
-    // available on phone and tablet.
-    var view by remember(type, isTvCatalog) { mutableStateOf(if (isTvCatalog) "List" else "Grid") }
     var filter by remember(type) { mutableStateOf("All") }
     var sortExpanded by remember { mutableStateOf(false) }
     var sort by remember(type) { mutableStateOf("A–Z") }
     var genre by remember(type) { mutableStateOf("All") }
     var genreExpanded by remember { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 
     LaunchedEffect(type) {
         loading = true
@@ -439,10 +435,9 @@ private fun RebuildCatalog(
             .toSortedMap()
     }
     val letters = groups.keys.toList()
-    val gridIndex = { letter: String ->
+    val listIndex = { letter: String ->
         groups.keys.takeWhile { it != letter }.sumOf { 1 + (groups[it]?.size ?: 0) }
     }
-    val listIndex = gridIndex
 
     Box(
         modifier.fillMaxSize().background(
@@ -476,12 +471,17 @@ private fun RebuildCatalog(
                         cursorColor = Color(0xFFFF657D)
                     )
                 )
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(Color(0x44251B31))
-                        .border(1.dp, Color(0x66D6BBD6), CircleShape)
-                        .clickable { onSearch() }, contentAlignment = Alignment.Center
+                Row(
+                    Modifier.height(48.dp).clip(RoundedCornerShape(24.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D83))))
+                        .border(1.dp, Color(0x99FFB0C8), RoundedCornerShape(24.dp))
+                        .clickable { onSearch() }
+                        .padding(horizontal = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text("☷", color = Color.White, fontSize = 25.sp)
+                    Text("⌕", color = Color(0xFF241020), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("Search", color = Color(0xFF241020), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -564,46 +564,6 @@ private fun RebuildCatalog(
                 } else if (filtered.isEmpty()) {
                     Text("No titles match these filters", color = Color(0xFFBEB3C6),
                         modifier = Modifier.align(Alignment.Center))
-                } else if (!isTvCatalog && view == "Grid") {
-                    LazyVerticalGrid(
-                        state = gridState, columns = GridCells.Adaptive(minSize = when { LocalAllervueDeviceProfile.current.isTv -> 220.dp; LocalAllervueDeviceProfile.current.isTablet -> 168.dp; else -> 112.dp }),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 48.dp, top = 8.dp, bottom = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        groups.forEach { (letter, itemsForLetter) ->
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "header-$letter") {
-                                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(34.dp).clip(CircleShape)
-                                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF754D), Color(0xFFFF3E80)))),
-                                        contentAlignment = Alignment.Center) {
-                                        Text(letter, color = Color(0xFF210D19), fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("  ${itemsForLetter.size} titles", color = Color(0xFFBEB3C6), fontSize = 12.sp)
-                                    Spacer(Modifier.width(12.dp))
-                                    Box(Modifier.weight(1f).height(1.dp).background(Color(0x338F7A98)))
-                                }
-                            }
-                            items(itemsForLetter, key = { it.id }) { item ->
-                                Column(Modifier.fillMaxWidth().clickable { onOpen(item) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape)
-                                        .background(Color(0xFF152B3A))) {
-                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                                        val progress = item.userData?.playedPercentage?.toFloat() ?: 0f
-                                        if (progress in 0.1f..99.9f) {
-                                            CircularProgressIndicator(progress = { progress / 100f },
-                                                modifier = Modifier.fillMaxSize().padding(2.dp), color = Color(0xFFFF5A83),
-                                                trackColor = Color.Transparent, strokeWidth = 3.dp)
-                                        }
-                                    }
-                                    Text(item.name, color = Color(0xFFF5F0F8), fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 6.dp))
-                                }
-                            }
-                        }
-                    }
                 } else {
                     LazyColumn(
                         state = listState, modifier = Modifier.fillMaxSize(),
@@ -629,8 +589,14 @@ private fun RebuildCatalog(
                                         .clickable { onOpen(item) }.padding(vertical = 7.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(Modifier.size(82.dp).clip(CircleShape).background(Color(0xFF152B3A))) {
-                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                                    Box(
+                                        Modifier.padding(5.dp).size(width = if (LocalAllervueDeviceProfile.current.isTablet) 118.dp else 104.dp, height = 76.dp)
+                                            .shadow(18.dp, RoundedCornerShape(13.dp), ambientColor = Color(0x99A52BFF), spotColor = Color(0x99FF4D91))
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Brush.linearGradient(listOf(Color(0xFF8C35B8), Color(0xFFFF5A91))))
+                                            .border(1.dp, Color(0x99FF91B8), RoundedCornerShape(13.dp))
+                                    ) {
+                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
                                     }
                                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                         Text(item.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
@@ -659,9 +625,7 @@ private fun RebuildCatalog(
                             Text(letter, color = Color(0xFFBDB1C7), fontSize = 9.sp,
                                 modifier = Modifier.clickable {
                                     scope.launch {
-                                        val index = if (view == "Grid") gridIndex(letter) else listIndex(letter)
-                                        if (view == "Grid") gridState.animateScrollToItem(index)
-                                        else listState.animateScrollToItem(index)
+                                        listState.animateScrollToItem(listIndex(letter))
                                     }
                                 }.padding(vertical = 2.dp, horizontal = 3.dp))
                         }
@@ -676,22 +640,6 @@ private fun RebuildCatalog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                if (!isTvCatalog) {
-                    listOf("List", "Grid").forEach { mode ->
-                        val active = view == mode
-                        Box(
-                            Modifier.weight(if (mode == "List") 1.1f else 1.25f).clip(CircleShape)
-                                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D7E))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                                .clickable { view = mode }
-                                .padding(vertical = 13.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(if (mode == "List") "☰  List" else "▦  Grid",
-                                color = if (active) Color(0xFF1C0C19) else Color.White,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
-                        }
-                    }
-                }
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { genreExpanded = true },
                     contentAlignment = Alignment.Center) { Text("☷", color = Color.White, fontSize = 22.sp) }
                 Box(
