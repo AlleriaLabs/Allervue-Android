@@ -318,9 +318,9 @@ private fun TvHeroButton(label: String, secondary: Boolean = false, onClick: () 
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(28.dp))
-            .background(
-                if (secondary) Color(0xAA171326)
-                else Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B)))
+            .then(
+                if (secondary) Modifier.background(Color(0xAA171326))
+                else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
             )
             .border(
                 if (focused) 3.dp else 1.dp,
