@@ -1,10 +1,13 @@
 package com.allerix.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -79,92 +82,15 @@ internal fun AllervueTvHome(
             TvHeaderAction("Profile", onSettings)
         }
 
-        // Large cinematic Continue Watching feature, using the actual resume item.
-        Box(
-            Modifier.fillMaxWidth().height(300.dp)
-                .padding(horizontal = 28.dp)
-                .clip(RoundedCornerShape(18.dp))
-        ) {
-            if (hero != null) {
-                AsyncImage(
-                    model = Api.poster(hero),
-                    contentDescription = hero.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0f to Color(0xF5090810),
-                        .40f to Color(0xD9090810),
-                        .72f to Color(0x55090810),
-                        1f to Color(0x22090810)
-                    )
-                )
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color(0x22090810), Color.Transparent, Color(0xAA090810)))
-                )
-            )
-            Column(
-                Modifier.align(Alignment.CenterStart).fillMaxWidth(.66f)
-                    .padding(start = 30.dp, top = 22.dp, bottom = 22.dp, end = 16.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    "CONTINUE WATCHING",
-                    color = Color(0xFFD2C9D8),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.2.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    hero?.name ?: "Continue watching",
-                    color = Color.White,
-                    fontSize = 43.sp,
-                    lineHeight = 47.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    hero?.let { item ->
-                        listOfNotNull(item.type.takeIf { it.isNotBlank() }, item.year?.toString())
-                            .joinToString(" · ").ifBlank { "Ready to continue" }
-                    } ?: "Pick up where you left off",
-                    color = Color(0xFFE0D9E5),
-                    fontSize = 17.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.width(250.dp).height(7.dp).clip(RoundedCornerShape(8.dp)),
-                        color = TvCoral,
-                        trackColor = Color(0xAAFFFFFF)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        if (remainingMinutes > 0) "$remainingMinutes min left" else "In progress",
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TvHeroButton("▶  Resume") { hero?.let(onPlay) }
-                    Spacer(Modifier.width(12.dp))
-                    TvHeroButton("More info", secondary = true) { hero?.let(onOpen) }
-                }
-            }
-        }
+        // Ten-foot solar-system hero: large center feature with eight
+        // remote-focusable content planets arranged in stable orbital lanes.
+        TvSolarSystemHero(
+            featured = selected ?: featured ?: hero,
+            orbitItems = picks,
+            onSelect = onSelect,
+            onPlay = onPlay,
+            onOpen = onOpen
+        )
 
         if (resume.isNotEmpty()) {
             TvHomeShelf(
@@ -333,4 +259,134 @@ private fun TvHeroButton(label: String, secondary: Boolean = false, onClick: () 
             .focusable()
             .padding(horizontal = 25.dp, vertical = 13.dp)
     )
+}
+
+
+@Composable
+private fun TvSolarSystemHero(
+    featured: Item?,
+    orbitItems: List<Item>,
+    onSelect: (Item) -> Unit,
+    onPlay: (Item) -> Unit,
+    onOpen: (Item) -> Unit
+) {
+    val planetNames = listOf("MERCURY", "VENUS", "EARTH", "MARS", "JUPITER", "SATURN", "URANUS", "NEPTUNE")
+    val planetSizes = listOf(54.dp, 64.dp, 70.dp, 60.dp, 92.dp, 84.dp, 74.dp, 72.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(390.dp).padding(horizontal = 26.dp)
+    ) {
+        val w = maxWidth
+        val h = maxHeight
+        val cx = w * .5f
+        val cy = h * .51f
+        val centerSize = 190.dp
+        Canvas(Modifier.fillMaxSize()) {
+            val center = androidx.compose.ui.geometry.Offset(cx.toPx(), cy.toPx())
+            val rx = size.width * .47f
+            val ry = size.height * .43f
+            for (i in 0 until 8) {
+                val fraction = .48f + i * .065f
+                drawOval(
+                    color = Color(0xFFFF8BAE).copy(alpha = .23f - i * .012f),
+                    topLeft = androidx.compose.ui.geometry.Offset(
+                        center.x - rx * fraction,
+                        center.y - ry * fraction
+                    ),
+                    size = androidx.compose.ui.geometry.Size(rx * fraction * 2f, ry * fraction * 2f),
+                    style = Stroke(width = if (i == 7) 1.8.dp.toPx() else 1.dp.toPx())
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFFF8A68).copy(alpha = .24f), Color(0xFF9C67E8).copy(alpha = .08f), Color.Transparent),
+                    center, rx * .42f
+                ),
+                radius = rx * .42f,
+                center = center
+            )
+        }
+        orbitItems.take(8).forEachIndexed { index, item ->
+            val angle = Math.toRadians((-90.0 + index * 45.0).toDouble())
+            val fraction = .48f + index * .065f
+            val xRadius = (w * .47f) * fraction
+            val yRadius = (h * .43f) * fraction
+            val size = planetSizes[index]
+            val x = (cx + xRadius * kotlin.math.cos(angle).toFloat() - size / 2)
+                .coerceIn(0.dp, (w - size).coerceAtLeast(0.dp))
+            val y = (cy + yRadius * kotlin.math.sin(angle).toFloat() - (size + 25.dp) / 2)
+                .coerceIn(0.dp, (h - size - 25.dp).coerceAtLeast(0.dp))
+            Column(
+                Modifier.offset(x = x, y = y).width(size + 8.dp)
+                    .onFocusChanged { }
+                    .clickable { onSelect(item); onOpen(item) }
+                    .focusable(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    Modifier.size(size).clip(CircleShape)
+                        .border(2.dp, if (index == 4) Color(0xFFFFB36B) else Color(0xFFB58BFF), CircleShape)
+                        .background(Color(0xFF211A34))
+                ) {
+                    AsyncImage(
+                        model = Api.orbitPoster(item),
+                        contentDescription = "${planetNames[index]}: ${item.name}",
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Text(
+                    planetNames[index],
+                    color = Color(0xFFE5DDF0),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+        }
+        if (featured != null) {
+            Column(
+                Modifier.offset(x = cx - centerSize / 2, y = cy - centerSize / 2)
+                    .width(centerSize).clip(CircleShape)
+                    .border(3.dp, Color(0xFFFFA66E), CircleShape)
+                    .background(Color(0xFF171126))
+                    .clickable { onOpen(featured) }
+                    .focusable(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.size(centerSize).clip(CircleShape)) {
+                    AsyncImage(
+                        model = Api.homeCenterImage(featured),
+                        contentDescription = featured.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD100B1D)))
+                    ))
+                    Column(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            featured.name,
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "FEATURED",
+                            color = Color(0xFFFFB3C8),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp
+                        )
+                    }
+                }
+            }
+            TvHeroButton("▶  Play now") { onPlay(featured) }
+        }
+    }
 }
