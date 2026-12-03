@@ -47,6 +47,9 @@ internal fun AllervueTvHome(
     selected: Item?,
     candidates: List<Item>,
     resume: List<Item>,
+    latestMovies: List<Item>,
+    latestSeries: List<Item>,
+    latestAnime: List<Item>,
     onSelect: (Item) -> Unit,
     onPlay: (Item) -> Unit,
     onOpen: (Item) -> Unit,
@@ -125,6 +128,15 @@ internal fun AllervueTvHome(
                         onOpen = onOpen,
                         onPlay = onPlay
                     )
+                }
+                if (latestMovies.isNotEmpty()) {
+                    TvHomeShelf("Newly Added Movies", latestMovies, false, onSelect, onOpen, onPlay)
+                }
+                if (latestSeries.isNotEmpty()) {
+                    TvHomeShelf("Newly Added Series", latestSeries, false, onSelect, onOpen, onPlay)
+                }
+                if (latestAnime.isNotEmpty()) {
+                    TvHomeShelf("Newly Added Anime", latestAnime, false, onSelect, onOpen, onPlay)
                 }
             }
         }
@@ -433,13 +445,14 @@ private fun TvSolarSystemHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(152.dp).height(44.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF9A62), Color(0xFFFF4F91), Color(0xFFCE3EAF))))
+                Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
+                    .border(1.dp, Color.White.copy(alpha = .52f), RoundedCornerShape(26.dp))
                     .clickable { onPlay(featured) }.focusable(),
                     contentAlignment = Alignment.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("▶", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                        Text("Play Now", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("▶", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black)
+                        Text("Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
