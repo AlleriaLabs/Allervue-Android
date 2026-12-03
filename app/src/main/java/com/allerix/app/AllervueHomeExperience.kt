@@ -833,7 +833,7 @@ private fun AllervueMockupHero(
                 }
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
-            Column(Modifier.offset(y = 458.dp).fillMaxWidth()
+            Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 16f).dp).fillMaxWidth()
                 .padding(horizontal = if (compact) 22.dp else if (device.isTablet) 52.dp else 34.dp),
                 horizontalAlignment = Alignment.Start) {
                 Text(shownCenterItem?.name ?: centerItem.name,
