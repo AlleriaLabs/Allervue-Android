@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -164,136 +165,224 @@ fun App() {
 fun SplashScreen(progress: Float) {
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
-    val entrance by animateFloatAsState(if (started) 1f else 0f,
-        tween(900, easing = FastOutSlowInEasing), label = "splashEntrance")
-    val orbitPulse = rememberInfiniteTransition(label = "splashOrbit")
-    val orbitRotation by orbitPulse.animateFloat(0f, 360f,
-        infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "orbitRotation")
-    val logoPulse by orbitPulse.animateFloat(.985f, 1.025f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "splashLogoPulse")
-    val glowPulse by orbitPulse.animateFloat(.72f, 1f,
-        infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "splashGlowPulse")
+    val entrance by animateFloatAsState(
+        if (started) 1f else 0f,
+        tween(900, easing = FastOutSlowInEasing),
+        label = "splashEntrance"
+    )
+    val motion = rememberInfiniteTransition(label = "solarSystemMotion")
+    val orbitRotation by motion.animateFloat(
+        0f, 360f,
+        infiniteRepeatable(tween(42000, easing = LinearEasing)),
+        label = "solarSystemRotation"
+    )
+    val sunPulse by motion.animateFloat(
+        .96f, 1.045f,
+        infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "solarSunPulse"
+    )
+    val shimmer by motion.animateFloat(
+        .35f, .9f,
+        infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "solarStarShimmer"
+    )
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF080A11))) {
-        val w = maxWidth
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF050711))) {
         val h = maxHeight
         Canvas(Modifier.fillMaxSize()) {
-            val radius = size.maxDimension * .82f
-            drawRect(Brush.radialGradient(listOf(Color(0xFF63251F).copy(alpha = .88f), Color.Transparent),
-                Offset(size.width * .13f, size.height * .13f), radius))
-            drawRect(Brush.radialGradient(listOf(Color(0xFF3D217D).copy(alpha = .82f), Color.Transparent),
-                Offset(size.width * 1.02f, size.height * .49f), radius * .88f))
-            drawRect(Brush.radialGradient(listOf(Color(0xFF004C4B).copy(alpha = .72f), Color.Transparent),
-                Offset(size.width * .13f, size.height * .91f), radius * .86f))
-            val starPoints = listOf(
-                .05f to .035f, .51f to .035f, .975f to .035f, .23f to .071f, .85f to .071f,
-                .39f to .11f, .05f to .27f, .975f to .27f, .23f to .38f, .69f to .38f,
-                .05f to .51f, .975f to .51f, .23f to .62f, .69f to .64f, .05f to .75f,
-                .975f to .75f, .39f to .84f, .23f to .91f, .69f to .91f, .05f to .975f,
-                .975f to .975f, .51f to .78f, .39f to .035f
-            )
-            starPoints.forEachIndexed { index, p ->
-                drawCircle(Color.White.copy(alpha = if (index % 4 == 0) .52f else .30f),
-                    if (index % 4 == 0) 1.45.dp.toPx() else 1.dp.toPx(),
-                    Offset(size.width * p.first, size.height * p.second))
-            }
-
+            val minSide = size.minDimension
             val cx = size.width * .5f
-            val cy = size.height * .402f
-            val orbitRadii = listOf(size.width * .385f, size.width * .585f, size.width * .755f)
-            orbitRadii.forEachIndexed { index, r ->
-                drawCircle(Color.White.copy(alpha = if (index == 0) .28f else .12f),
-                    r, Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(
-                        width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                            floatArrayOf(2.dp.toPx(), 11.dp.toPx()), orbitRotation * (index + 1) / 3f)))
+            val cy = size.height * .405f
+            val maxOrbit = minSide * .39f
+
+            // Deep-space color clouds and a subtle central nebula.
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0xFF3B1C58).copy(alpha = .52f), Color.Transparent),
+                    Offset(size.width * .18f, size.height * .28f), minSide * .78f
+                )
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0xFF123F55).copy(alpha = .36f), Color.Transparent),
+                    Offset(size.width * .88f, size.height * .66f), minSide * .72f
+                )
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0xFF6B2945).copy(alpha = .22f), Color.Transparent),
+                    Offset(cx, cy), maxOrbit * 1.7f
+                )
+            )
+
+            // Fine stars at fixed positions; their brightness gently breathes.
+            for (i in 0 until 86) {
+                val x = ((i * 73 + 19) % 997) / 997f * size.width
+                val y = ((i * 137 + 43) % 991) / 991f * size.height
+                val twinkle = .22f + (((i * 17) % 11) / 18f) * shimmer
+                val radius = if (i % 13 == 0) 1.55.dp.toPx() else .75.dp.toPx()
+                drawCircle(Color(0xFFEAF1FF).copy(alpha = twinkle), radius, Offset(x, y))
+                if (i % 17 == 0) {
+                    drawLine(
+                        Color(0xFFB9D8FF).copy(alpha = twinkle * .45f),
+                        Offset(x - radius * 2.8f, y), Offset(x + radius * 2.8f, y),
+                        strokeWidth = .65.dp.toPx()
+                    )
+                }
             }
 
-            val mainR = size.width * .202f * logoPulse
-            drawCircle(Color(0xFFFF8B62).copy(alpha = .17f * glowPulse), mainR * 1.28f, Offset(cx, cy))
-            drawCircle(Brush.sweepGradient(listOf(Color(0xFF58D8CF), Color(0xFFFFA45E),
-                Color(0xFFFF4D83), Color(0xFF7547E8), Color(0xFF58D8CF)), Offset(cx, cy)),
-                mainR * 1.035f, Offset(cx, cy))
-            drawCircle(Color(0xFF27132F), mainR * .985f, Offset(cx, cy))
-            drawCircle(Brush.linearGradient(listOf(Color(0xFF3C176C), Color(0xFFB84283),
-                Color(0xFFFF8750), Color(0xFF251039)), Offset(cx-mainR,cy-mainR), Offset(cx+mainR,cy+mainR)),
-                mainR * .94f, Offset(cx, cy))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF0BB).copy(alpha=.95f),
-                Color(0xFFFFB36C).copy(alpha=.42f), Color.Transparent), Offset(cx+mainR*.40f,cy-mainR*.43f), mainR*.53f),
-                mainR*.58f, Offset(cx+mainR*.12f,cy-mainR*.17f))
-            val horizonY = cy + mainR * .48f
-            val horizon = androidx.compose.ui.graphics.Path().apply {
-                moveTo(cx-mainR*.94f,horizonY)
-                lineTo(cx+mainR*.94f,horizonY)
-                lineTo(cx+mainR*.94f,cy+mainR*.94f)
-                lineTo(cx-mainR*.94f,cy+mainR*.94f)
-                close()
+            // Four clean circular orbital tracks.
+            val orbitRadii = listOf(.135f, .225f, .315f, .39f).map { maxOrbit * (it / .39f) }
+            orbitRadii.forEachIndexed { index, radius ->
+                drawCircle(
+                    color = Color(0xFFB9C8E8).copy(alpha = if (index == 3) .20f else .15f),
+                    radius = radius,
+                    center = Offset(cx, cy),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = if (index == 3) 1.15.dp.toPx() else .85.dp.toPx()
+                    )
+                )
+                // A small luminous marker on each orbit makes the circular motion legible.
+                val markerAngle = (orbitRotation * (if (index % 2 == 0) 1f else -.72f) + index * 83f) *
+                    (Math.PI.toFloat() / 180f)
+                val mx = cx + kotlin.math.cos(markerAngle) * radius
+                val my = cy + kotlin.math.sin(markerAngle) * radius
+                drawCircle(Color(0xFF9DDFFF).copy(alpha = .55f), 2.dp.toPx(), Offset(mx, my))
             }
-            drawPath(horizon, Brush.verticalGradient(listOf(Color(0xFF310B39), Color(0xFF120B25)),
-                horizonY, cy+mainR))
-            val tower = androidx.compose.ui.graphics.Path().apply {
-                moveTo(cx+mainR*.28f,horizonY)
-                lineTo(cx+mainR*.35f,cy-mainR*.23f)
-                lineTo(cx+mainR*.47f,cy-mainR*.23f)
-                lineTo(cx+mainR*.55f,horizonY)
-                close()
-            }
-            drawPath(tower, Color(0xFF10091B))
-            drawCircle(Color(0xFF10091B), mainR*.94f, Offset(cx,cy),
-                style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.2.dp.toPx()))
 
-            fun satellite(x: Float, y: Float, r: Float, colors: List<Color>) {
-                drawCircle(colors.first().copy(alpha=.24f), r*1.1f, Offset(x,y))
-                drawCircle(Brush.linearGradient(colors, Offset(x-r,y-r), Offset(x+r,y+r)), r, Offset(x,y))
-                drawCircle(Color.White.copy(alpha=.22f), r, Offset(x,y),
-                    style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()))
+            // The central sun is the visual anchor, with layered atmospheric glow.
+            val sunRadius = minSide * .092f * sunPulse
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFDCA0).copy(alpha = .34f), Color(0xFFFF8C67).copy(alpha = .12f), Color.Transparent),
+                    Offset(cx, cy), sunRadius * 2.8f
+                ),
+                sunRadius * 2.8f, Offset(cx, cy)
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFF6D8), Color(0xFFFFC16E), Color(0xFFF06B57), Color(0xFF9C3C70)),
+                    Offset(cx - sunRadius * .28f, cy - sunRadius * .34f), sunRadius * 1.55f
+                ),
+                sunRadius, Offset(cx, cy)
+            )
+            drawCircle(
+                Color(0xFFFFE9B8).copy(alpha = .7f),
+                sunRadius * .72f,
+                Offset(cx - sunRadius * .16f, cy - sunRadius * .22f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+            )
+
+            // Planets revolve continuously at different rates and phases.
+            data class Planet(
+                val orbit: Float, val phase: Float, val speed: Float, val radius: Float,
+                val colors: List<Color>, val ring: Boolean = false
+            )
+            val planets = listOf(
+                Planet(.135f, 208f, 1.65f, .020f,
+                    listOf(Color(0xFFFFD28A), Color(0xFFB85A43), Color(0xFF522B48))),
+                Planet(.225f, 18f, -.92f, .030f,
+                    listOf(Color(0xFF8CE7DE), Color(0xFF328F9A), Color(0xFF173B5C))),
+                Planet(.315f, 148f, .58f, .038f,
+                    listOf(Color(0xFFE8A078), Color(0xFFB65D52), Color(0xFF633B58)), true),
+                Planet(.39f, 278f, -.38f, .026f,
+                    listOf(Color(0xFFA9C8FF), Color(0xFF526FC0), Color(0xFF202E68))),
+                Planet(.225f, 226f, .72f, .014f,
+                    listOf(Color(0xFFE9A5E8), Color(0xFF914DAD), Color(0xFF462B72)))
+            )
+            planets.forEachIndexed { index, planet ->
+                val angle = (planet.phase + orbitRotation * planet.speed) * (Math.PI.toFloat() / 180f)
+                val orbit = maxOrbit * planet.orbit / .39f
+                val px = cx + kotlin.math.cos(angle) * orbit
+                val py = cy + kotlin.math.sin(angle) * orbit
+                val pr = minSide * planet.radius
+
+                if (planet.ring) {
+                    drawOval(
+                        color = Color(0xFFFFD6B0).copy(alpha = .78f),
+                        topLeft = Offset(px - pr * 1.75f, py - pr * .48f),
+                        size = androidx.compose.ui.geometry.Size(pr * 3.5f, pr * .96f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = pr * .23f)
+                    )
+                }
+                drawCircle(planet.colors.first().copy(alpha = .22f), pr * 1.55f, Offset(px, py))
+                drawCircle(
+                    Brush.linearGradient(
+                        planet.colors,
+                        Offset(px - pr, py - pr),
+                        Offset(px + pr, py + pr)
+                    ),
+                    pr, Offset(px, py)
+                )
+                drawCircle(
+                    Color.White.copy(alpha = if (index == 1) .42f else .24f),
+                    pr, Offset(px, py),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = .7.dp.toPx())
+                )
+                drawCircle(
+                    Color.White.copy(alpha = .38f),
+                    pr * .20f,
+                    Offset(px - pr * .34f, py - pr * .38f)
+                )
             }
-            satellite(cx-size.width*.36f, cy-size.width*.125f, size.width*.054f,
-                listOf(Color(0xFFFFB15F),Color(0xFFE94D31),Color(0xFF3A1427)))
-            satellite(cx+size.width*.295f, cy-size.width*.245f, size.width*.047f,
-                listOf(Color(0xFF43C9C1),Color(0xFF144B56),Color(0xFF13243A)))
-            drawCircle(Color(0xFFFF72B5), size.width*.027f, Offset(cx+size.width*.283f,cy-size.width*.25f))
-            drawCircle(Color(0xFFFFD17A), size.width*.018f, Offset(cx+size.width*.332f,cy-size.width*.22f))
-            satellite(cx+size.width*.36f, cy+size.width*.135f, size.width*.058f,
-                listOf(Color(0xFF282A76),Color(0xFF121A48),Color(0xFF080D27)))
-            drawCircle(Color(0xFFD6D9FF), size.width*.014f,
-                Offset(cx+size.width*.385f,cy+size.width*.105f))
-            satellite(cx-size.width*.245f, cy+size.width*.30f, size.width*.046f,
-                listOf(Color(0xFF7EA8E8),Color(0xFF344E9A),Color(0xFF162E5C)))
-            drawCircle(Color(0xFFB7C9F6), size.width*.029f,
-                Offset(cx-size.width*.245f,cy+size.width*.30f),
-                style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.dp.toPx()))
-            satellite(cx-size.width*.19f, cy-size.width*.53f, size.width*.038f,
-                listOf(Color(0xFF8A6048),Color(0xFF342033),Color(0xFF171020)))
-            drawCircle(Color(0xFFFFD59A).copy(alpha=.8f), size.width*.013f,
-                Offset(cx-size.width*.20f,cy-size.width*.545f))
-            satellite(cx+size.width*.30f, cy+size.width*.49f, size.width*.032f,
-                listOf(Color(0xFF7544D5),Color(0xFF321A73)))
-            satellite(cx-size.width*.32f, cy+size.width*.59f, size.width*.025f,
-                listOf(Color(0xFFE84D91),Color(0xFF76285E)))
+
+            // A tiny moon follows the blue outer planet.
+            val outerAngle = (278f - orbitRotation * .38f) * (Math.PI.toFloat() / 180f)
+            val outerOrbit = maxOrbit
+            val outerX = cx + kotlin.math.cos(outerAngle) * outerOrbit
+            val outerY = cy + kotlin.math.sin(outerAngle) * outerOrbit
+            val moonAngle = orbitRotation * 2.1f * (Math.PI.toFloat() / 180f)
+            drawCircle(
+                Color(0xFFE7ECFF),
+                minSide * .006f,
+                Offset(outerX + kotlin.math.cos(moonAngle) * minSide * .043f,
+                    outerY + kotlin.math.sin(moonAngle) * minSide * .043f)
+            )
         }
 
         Column(
-            Modifier.fillMaxWidth().offset(y = h * .60f).alpha(entrance).scale(.94f + .06f * entrance),
+            Modifier.fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(bottom = h * .155f)
+                .alpha(entrance)
+                .scale(.94f + .06f * entrance),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
-                Text("Allervue", color = Color(0xFFF8F4FF), fontSize = 43.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = (-1.8).sp, lineHeight = 52.sp)
-                Text(".", color = Color(0xFFFF4D78), fontSize = 48.sp,
-                    fontWeight = FontWeight.Black, lineHeight = 52.sp)
+                Text(
+                    "Allervue", color = Color(0xFFF8F5FF), fontSize = 42.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = (-1.8).sp, lineHeight = 50.sp
+                )
+                Text(
+                    ".", color = Color(0xFFFF5D83), fontSize = 47.sp,
+                    fontWeight = FontWeight.Black, lineHeight = 50.sp
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Find what fits tonight", color = Color(0xFFB9B4C8), fontSize = 16.sp,
-                fontWeight = FontWeight.Normal, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(9.dp))
+            Text(
+                "Your universe of entertainment",
+                color = Color(0xFFB9C2D8), fontSize = 14.sp,
+                fontWeight = FontWeight.Normal, textAlign = TextAlign.Center,
+                letterSpacing = .35.sp
+            )
         }
 
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = h * .10f)
-            .width(120.dp).height(4.dp).clip(RoundedCornerShape(4.dp))
-            .background(Color(0x554D5360))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(progress).clip(RoundedCornerShape(4.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFFFF824D), Color(0xFFFF3D85)))))
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = h * .075f),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                Modifier.width(116.dp).height(3.dp).clip(RoundedCornerShape(4.dp))
+                    .background(Color(0x553F4B65))
+            ) {
+                Box(
+                    Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Brush.horizontalGradient(
+                            listOf(Color(0xFFFFA45E), Color(0xFFFF5D83), Color(0xFF9B65F5))
+                        ))
+                )
+            }
         }
     }
 }
