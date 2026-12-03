@@ -328,7 +328,7 @@ internal fun AllervueHome(
             delay(1_000)
         }
     }
-    val isDaytime = deviceMinuteOfDay >= 360f && deviceMinuteOfDay < 1080f
+    val isDaytime = false
     val celestialProgress = if (isDaytime) {
         ((deviceMinuteOfDay - 360f) / 720f).coerceIn(0f, 1f)
     } else {
@@ -526,145 +526,47 @@ internal fun AllervueHome(
                     }
                 )
             )
-            // A visible sun or moon is part of the ambient background, not a UI icon.
-            // Day arc runs east-to-west from 06:00 to 18:00. The moon
-            // follows the same sky arc in reverse from sunset to sunrise.
-            val arc = kotlin.math.sin(Math.PI * celestialProgress).toFloat()
-            val skyX = if (isDaytime) {
-                .08f + .84f * celestialProgress
-            } else {
-                .92f - .84f * celestialProgress
-            }
-            val skyBody = androidx.compose.ui.geometry.Offset(
-                size.width * skyX,
-                size.height * (.43f - .29f * arc)
+            // Deep-space nebula and planetary horizon from the approved mockup.
+            val galaxyCenter = androidx.compose.ui.geometry.Offset(size.width * .20f, size.height * .17f)
+            drawOval(
+                Brush.radialGradient(
+                    listOf(Color(0xFFDDA4FF).copy(alpha = .38f), Color(0xFF8D3CC6).copy(alpha = .24f),
+                        Color(0xFF48266F).copy(alpha = .13f), Color.Transparent),
+                    galaxyCenter, size.width * .34f
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(galaxyCenter.x - size.width * .34f, galaxyCenter.y - size.height * .15f),
+                size = androidx.compose.ui.geometry.Size(size.width * .68f, size.height * .30f)
             )
-            val skyRadius = size.minDimension * .105f
-            if (isDaytime) {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFFE6A6).copy(alpha = .42f), Color(0xFFFFD28A).copy(alpha = .13f), Color.Transparent),
-                        center = skyBody, radius = skyRadius * 3.2f
-                    ),
-                    radius = skyRadius * 3.2f, center = skyBody
-                )
-                drawCircle(Color(0xFFFFE7B0).copy(alpha = .88f), skyRadius, skyBody)
-                drawCircle(Color.White.copy(alpha = .18f), skyRadius * .72f,
-                    androidx.compose.ui.geometry.Offset(skyBody.x - skyRadius * .22f, skyBody.y - skyRadius * .25f))
-            } else {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFB9D4FF).copy(alpha = .24f), Color(0xFF8D9DDA).copy(alpha = .07f), Color.Transparent),
-                        center = skyBody, radius = skyRadius * 3.0f
-                    ),
-                    radius = skyRadius * 3.0f, center = skyBody
-                )
-                drawCircle(Color(0xFFE1E9FF).copy(alpha = .88f), skyRadius, skyBody)
-                drawCircle(Color(0xFF17203A), skyRadius * .88f,
-                    androidx.compose.ui.geometry.Offset(skyBody.x + skyRadius * .42f, skyBody.y - skyRadius * .24f))
-            }
-            // Weather is the artwork: moving cloud banks, drifting fog, rain,
-            // snow and storm light are painted into the full-screen sky itself.
-            val weatherKind = homeWeather?.kind
-            val weatherPhase = automaticRotation
-            val isOvercast = weatherKind in setOf("cloudy", "fog", "rain", "storm", "snow")
-            if (isOvercast) {
-                val cloudAlpha = when (weatherKind) {
-                    "rain", "storm" -> .43f
-                    "fog" -> .28f
-                    "snow" -> .34f
-                    else -> .36f
+            for (arm in 0..5) {
+                val angle = Math.toRadians((automaticRotation * .05f + arm * 31f).toDouble())
+                val p = androidx.compose.ui.graphics.Path()
+                for (step in 0..60) {
+                    val t = step / 60f
+                    val radius = size.width * (.035f + t * .28f)
+                    val a = angle + t * 4.2
+                    val x = galaxyCenter.x + kotlin.math.cos(a).toFloat() * radius
+                    val y = galaxyCenter.y + kotlin.math.sin(a).toFloat() * radius * .34f
+                    if (step == 0) p.moveTo(x, y) else p.lineTo(x, y)
                 }
-                // Broad, layered cloud masses travel at different speeds and heights.
-                for (cloud in 0 until 9) {
-                    val drift = weatherPhase * (if (cloud % 2 == 0) .19f else -.12f)
-                    val rawX = cloud * size.width * .17f + drift * size.width / 360f
-                    val cloudX = ((rawX % (size.width * 1.45f)) + size.width * 1.45f) % (size.width * 1.45f) - size.width * .20f
-                    val cloudY = size.height * (.105f + (cloud % 4) * .062f)
-                    val cloudRadius = size.width * (.19f + (cloud % 3) * .035f)
-                    val cloudCenter = androidx.compose.ui.geometry.Offset(cloudX, cloudY)
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(
-                                Color(0xFFDCE7F0).copy(alpha = cloudAlpha),
-                                Color(0xFFAABBCB).copy(alpha = cloudAlpha * .52f),
-                                Color(0xFF71869A).copy(alpha = cloudAlpha * .12f),
-                                Color.Transparent
-                            ),
-                            center = cloudCenter, radius = cloudRadius
-                        ),
-                        radius = cloudRadius, center = cloudCenter
-                    )
-                    // A soft underside gives the cloud bank depth instead of flat dots.
-                    drawOval(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF25394C).copy(alpha = cloudAlpha * .08f), Color(0xFF101B2B).copy(alpha = cloudAlpha * .28f), Color.Transparent)
-                        ),
-                        topLeft = androidx.compose.ui.geometry.Offset(cloudX - cloudRadius, cloudY),
-                        size = androidx.compose.ui.geometry.Size(cloudRadius * 2f, cloudRadius * .72f)
-                    )
-                }
+                drawPath(p, Color(0xFFFFB1E2).copy(alpha = .12f), style = Stroke(width = (1.5f + arm % 3).dp.toPx()))
             }
-            if (weatherKind == "fog") {
-                // Fog sheets slide slowly across the horizon and veil distant light.
-                for (layer in 0 until 4) {
-                    val drift = weatherPhase * (if (layer % 2 == 0) .11f else -.075f)
-                    val x = size.width * (.5f + kotlin.math.sin(Math.toRadians((drift + layer * 83f).toDouble())).toFloat() * .22f)
-                    val y = size.height * (.30f + layer * .105f)
-                    val fogRadius = size.maxDimension * (.42f + layer * .055f)
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(Color(0xFFDCE6E8).copy(alpha = .16f), Color(0xFFC5D3D9).copy(alpha = .075f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(x, y), radius = fogRadius
-                        ),
-                        radius = fogRadius,
-                        center = androidx.compose.ui.geometry.Offset(x, y)
-                    )
-                }
-            }
-            if (weatherKind == "rain" || weatherKind == "storm") {
-                // Slanted rain spans the sky and foreground, with varied lengths and speeds.
-                for (drop in 0 until 105) {
-                    val speed = 2.1f + (drop % 5) * .42f
-                    val x = (drop * 47f + weatherPhase * speed) % size.width
-                    val y = (drop * 31f + weatherPhase * (speed + .9f)) % (size.height * .92f)
-                    val length = (9 + drop % 9).dp.toPx()
-                    drawLine(
-                        Color(0xFFD6E8F7).copy(alpha = if (weatherKind == "storm") .31f else .23f),
-                        androidx.compose.ui.geometry.Offset(x, y),
-                        androidx.compose.ui.geometry.Offset(x - length * .34f, y + length),
-                        strokeWidth = if (drop % 4 == 0) 1.45.dp.toPx() else .85.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-            }
-            if (weatherKind == "snow") {
-                // Snowflakes fall at different speeds and drift sideways in the wind.
-                for (flake in 0 until 72) {
-                    val speed = .55f + (flake % 6) * .16f
-                    val x = (flake * 59f + kotlin.math.sin(Math.toRadians((weatherPhase * .8f + flake * 29f).toDouble())).toFloat() * 24f + weatherPhase * .22f) % size.width
-                    val y = (flake * 37f + weatherPhase * speed) % (size.height * .88f)
-                    val radius = (.8f + (flake % 4) * .42f).dp.toPx()
-                    drawCircle(Color(0xFFEAF5FF).copy(alpha = .48f + (flake % 3) * .12f), radius, androidx.compose.ui.geometry.Offset(x, y))
-                }
-                drawRect(Color(0xFFDAEAF5).copy(alpha = .045f))
-            }
-            if (weatherKind == "storm") {
-                // A restrained distant lightning glow illuminates the cloud deck periodically.
-                val lightningPulse = (kotlin.math.sin(Math.toRadians((weatherPhase * 3.7f).toDouble())).toFloat() - .965f).coerceAtLeast(0f) / .035f
-                if (lightningPulse > 0f) {
-                    drawRect(Color(0xFFDCEBFF).copy(alpha = lightningPulse * .12f))
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(Color(0xFFBBD8FF).copy(alpha = lightningPulse * .22f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(size.width * .72f, size.height * .24f),
-                            radius = size.width * .58f
-                        ),
-                        radius = size.width * .58f,
-                        center = androidx.compose.ui.geometry.Offset(size.width * .72f, size.height * .24f)
-                    )
-                }
-            }
+            // Large blue-violet planet horizon anchors the lower-right of the screen.
+            val horizon = androidx.compose.ui.geometry.Offset(size.width * 1.02f, size.height * 1.04f)
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFB9B6FF), Color(0xFF6C72D6), Color(0xFF293D91),
+                        Color(0xFF111A4B), Color.Transparent),
+                    androidx.compose.ui.geometry.Offset(size.width * .88f, size.height * .82f),
+                    size.width * .70f
+                ),
+                size.width * .70f, horizon
+            )
+            drawOval(
+                Brush.verticalGradient(listOf(Color(0xFFEEA1FF).copy(alpha = .35f),
+                    Color(0xFF7779E8).copy(alpha = .12f), Color.Transparent)),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width * .45f, size.height * .78f),
+                size = androidx.compose.ui.geometry.Size(size.width * .65f, size.height * .26f)
+            )
             if (!isDaytime) {
                 // Stars have individually phased, restrained twinkle.
                 starField.forEachIndexed { index, star ->
