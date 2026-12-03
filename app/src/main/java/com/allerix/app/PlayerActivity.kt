@@ -2678,18 +2678,30 @@ class PlayerActivity : ComponentActivity() {
                     seekBy(-10_000); showHud("-10s"); return true
                 }
                 KeyEvent.KEYCODE_VOLUME_UP -> {
-                    if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) >= maxVol() && boostPct < 200) {
-                        boostPct = minOf(200, boostPct + 10); applyBoost()
-                        showHud("Volume ${volumePercent()}%")
-                        return true
+                    val currentSystemVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    if (currentSystemVolume < maxVol()) {
+                        // Omit FLAG_SHOW_UI so Android does not draw its separate volume panel.
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                    } else if (boostPct < 200) {
+                        boostPct = minOf(200, boostPct + 10)
+                        applyBoost()
                     }
+                    val level = (currentVolumeLevel() / maxVol() * 100f).toInt().coerceIn(0, 200)
+                    volumeRailLevel?.invoke(level.coerceAtMost(100))
+                    showHud("Volume $level%")
+                    return true
                 }
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
                     if (boostPct > 100) {
-                        boostPct = maxOf(100, boostPct - 10); applyBoost()
-                        showHud("Volume ${volumePercent()}%")
-                        return true
+                        boostPct = maxOf(100, boostPct - 10)
+                        applyBoost()
+                    } else {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
                     }
+                    val level = (currentVolumeLevel() / maxVol() * 100f).toInt().coerceIn(0, 200)
+                    volumeRailLevel?.invoke(level.coerceAtMost(100))
+                    showHud("Volume $level%")
+                    return true
                 }
             }
         }
