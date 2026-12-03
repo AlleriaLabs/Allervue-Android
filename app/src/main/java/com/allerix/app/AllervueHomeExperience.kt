@@ -1331,8 +1331,8 @@ private fun ContinueWatchingShelf(
                             // Match the featured center-circle Play Now gradient and outline,
                             // keeping only the play symbol for the thumbnail action.
                             Box(
-                                Modifier.size(width = 58.dp, height = 48.dp)
-                                    .clip(RoundedCornerShape(24.dp))
+                                Modifier.size(width = 76.dp, height = 54.dp)
+                                    .clip(RoundedCornerShape(28.dp))
                                     .background(Brush.horizontalGradient(
                                         listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))
                                     ))
@@ -1340,7 +1340,7 @@ private fun ContinueWatchingShelf(
                                     .clickable { onPlay(item) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Canvas(Modifier.size(22.dp)) {
+                                Canvas(Modifier.size(28.dp)) {
                                     val play = androidx.compose.ui.graphics.Path().apply {
                                         moveTo(size.width * .30f, size.height * .12f)
                                         lineTo(size.width * .88f, size.height * .50f)
@@ -1503,20 +1503,20 @@ internal fun ContinueWatchingAllScreen(entries: List<Item>, onPlay: (Item) -> Un
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
-                            Modifier.size(58.dp).clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(Color(0xFFFF7654), AHot)))
-                                .border(1.dp, Color(0xFFFFC0D0).copy(alpha = .72f), CircleShape)
+                            Modifier.size(width = 76.dp, height = 54.dp).clip(RoundedCornerShape(28.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
+                                .border(1.dp, Color.White.copy(alpha = .52f), RoundedCornerShape(28.dp))
                                 .clickable { onPlay(item) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(Modifier.size(23.dp)) {
+                            Canvas(Modifier.size(28.dp)) {
                                 val play = androidx.compose.ui.graphics.Path().apply {
                                     moveTo(size.width * .29f, size.height * .12f)
                                     lineTo(size.width * .92f, size.height * .50f)
                                     lineTo(size.width * .29f, size.height * .88f)
                                     close()
                                 }
-                                drawPath(play, Color(0xFF170D1B))
+                                drawPath(play, Color.White)
                             }
                         }
                     }

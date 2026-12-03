@@ -209,6 +209,17 @@ private fun TvHomeShelf(
                             contentScale = ContentScale.Crop
                         )
                         if (resumeItems) {
+                            Box(
+                                Modifier.align(Alignment.Center)
+                                    .size(width = 78.dp, height = 56.dp)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
+                                    .border(1.dp, Color.White.copy(alpha = .58f), RoundedCornerShape(28.dp))
+                                    .clickable { onPlay(item) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("▶", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                            }
                             LinearProgressIndicator(
                                 progress = { itemProgress },
                                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(5.dp),
