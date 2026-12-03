@@ -1011,6 +1011,14 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
     var similar by remember(base.id) { mutableStateOf(emptyList<Item>()) }
     var seasonIndex by remember(base.id) { mutableIntStateOf(0) }
     var saved by remember(base.id) { mutableStateOf(base.userData?.isFavorite == true) }
+    var downloadState by remember(base.id) { mutableStateOf<DlState?>(null) }
+    LaunchedEffect(base.id) {
+        while (true) {
+            val record = Downloads.list(ctx).firstOrNull { it.id == base.id }
+            downloadState = record?.let { Downloads.state(ctx, it) }
+            delay(500)
+        }
+    }
     var tab by remember(base.id) { mutableStateOf(if (base.type == "Series" || base.type == "Season") "Episodes" else "About") }
     val isShow = base.type == "Series" || base.type == "Season"
     val isEpisode = base.type == "Episode"
@@ -1148,7 +1156,53 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick={scope.launch { runCatching { Api.setFavorite(item.id,!saved) }; saved=!saved }},modifier=Modifier.weight(1f).height(48.dp),shape=CircleShape,colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Text(if(saved) "✓  Saved" else "＋  Save",maxLines=1) }
-                        OutlinedButton(onClick={startDownload(item)},modifier=Modifier.weight(1f).height(48.dp),shape=CircleShape,colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Text("↓  Download",maxLines=1) }
+                        val currentDownload = downloadState
+                        val isDownloading = currentDownload?.status == DownloadManager.STATUS_PENDING ||
+                            currentDownload?.status == DownloadManager.STATUS_RUNNING
+                        val isDownloaded = currentDownload?.status == DownloadManager.STATUS_SUCCESSFUL
+                        val downloadPercent = if ((currentDownload?.total ?: 0L) > 0L)
+                            ((currentDownload!!.done * 100L) / currentDownload.total).toInt().coerceIn(0, 100) else 0
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            OutlinedButton(
+                                onClick = { startDownload(item) },
+                                enabled = !isDownloading && !isDownloaded,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = if (isDownloaded) Color(0xFF39D6C5) else Color.White,
+                                    disabledContentColor = if (isDownloaded) Color(0xFF39D6C5) else Color(0xFFFFB36B)
+                                )
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    when {
+                                        isDownloaded -> Text("✓", fontWeight = FontWeight.Bold)
+                                        isDownloading -> CircularProgressIndicator(
+                                            progress = { if (currentDownload?.total ?: 0L > 0L) downloadPercent / 100f else 0.18f },
+                                            modifier = Modifier.size(17.dp), strokeWidth = 2.dp,
+                                            color = Color(0xFFFFA45B), trackColor = Color(0x554F405D)
+                                        )
+                                        currentDownload?.status == DownloadManager.STATUS_FAILED -> Text("↻")
+                                        else -> Text("↓")
+                                    }
+                                    Text(
+                                        when {
+                                            isDownloaded -> "Downloaded"
+                                            isDownloading -> if (currentDownload?.total ?: 0L > 0L) "Downloading · $downloadPercent%" else "Downloading…"
+                                            currentDownload?.status == DownloadManager.STATUS_FAILED -> "Retry Download"
+                                            else -> "Download"
+                                        },
+                                        maxLines = 1, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            if (isDownloading) {
+                                LinearProgressIndicator(
+                                    progress = { if ((currentDownload?.total ?: 0L) > 0L) downloadPercent / 100f else 0.12f },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(3.dp),
+                                    color = Color(0xFFFFA45B), trackColor = Color(0x554F405D)
+                                )
+                            }
+                        }
                     }
                 }
             }
