@@ -824,7 +824,7 @@ private fun AllervueMockupHero(
 }
 
 @Composable
-internal fun PlanetVisual(name: String, size: androidx.compose.ui.unit.Dp, pulse: Float) {
+internal fun PlanetVisual(name: String, planetSize: androidx.compose.ui.unit.Dp, pulse: Float) {
     val colors = when (name) {
         "Mercury" -> listOf(Color(0xFFB7B0B8), Color(0xFF625A70), Color(0xFF28243A))
         "Venus" -> listOf(Color(0xFFFFD27B), Color(0xFFB76B25), Color(0xFF60331F))
@@ -835,15 +835,15 @@ internal fun PlanetVisual(name: String, size: androidx.compose.ui.unit.Dp, pulse
         "Uranus" -> listOf(Color(0xFF9BF4F4), Color(0xFF38B6CB), Color(0xFF17617D))
         else -> listOf(Color(0xFF4C8CFF), Color(0xFF1749C6), Color(0xFF071C69))
     }
-    Box(Modifier.size(size + if (name == "Saturn") 24.dp else 0.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(planetSize + if (name == "Saturn") 24.dp else 0.dp), contentAlignment = Alignment.Center) {
         if (name == "Saturn") {
-            Box(Modifier.width(size * 1.65f).height(size * .42f).rotate(-22f)
+            Box(Modifier.width(planetSize * 1.65f).height(planetSize * .42f).rotate(-22f)
                 .border(4.dp, Color(0xFFD9A76E).copy(alpha = .92f), CircleShape))
         }
-        Box(Modifier.size(size).clip(CircleShape).background(Brush.radialGradient(
+        Box(Modifier.size(planetSize).clip(CircleShape).background(Brush.radialGradient(
             listOf(Color.White.copy(alpha = .78f), colors[0], colors[1], colors[2]),
-            center = androidx.compose.ui.geometry.Offset(size.value * .32f, size.value * .27f),
-            radius = size.value * .9f)).drawBehind {
+            center = androidx.compose.ui.geometry.Offset(planetSize.value * .32f, planetSize.value * .27f),
+            radius = planetSize.value * .9f)).drawBehind {
             drawCircle(Color.White.copy(alpha = .10f + pulse * .07f), size.minDimension * .48f)
             if (name == "Earth") {
                 drawOval(Color(0xFF5ECF83).copy(alpha = .8f),
