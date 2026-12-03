@@ -846,11 +846,14 @@ private fun AllervueMockupHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(154.dp).height(48.dp).clip(RoundedCornerShape(28.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
+                Box(Modifier.width(142.dp).height(40.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF9A62), Color(0xFFFF4F91), Color(0xFFCE3EAF))))
                     .clickable { shownCenterItem?.let(onPlay) },
                     contentAlignment = Alignment.Center) {
-                    Text("▶  Play Now", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("▶", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                        Text("Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
