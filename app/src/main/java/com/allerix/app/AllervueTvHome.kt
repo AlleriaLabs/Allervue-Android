@@ -372,28 +372,41 @@ private fun TvSolarSystemHero(
             }
         }
         if (featured != null) {
-            Box(Modifier.offset(x = centerX - 88.dp, y = centerY - 88.dp).size(centerSize + 176.dp)
+            // Bold cinematic core with a wide pink-violet bloom and luminous segmented orbit.
+            Box(Modifier.offset(x = centerX - 108.dp, y = centerY - 108.dp).size(centerSize + 216.dp)
                 .drawBehind {
-                    val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    val radius = minOf(size.width, size.height) * .5f
+                    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    val r = minOf(size.width, size.height) * .5f
                     drawCircle(Brush.radialGradient(
-                        0f to Color(0xFFFFF0B8).copy(alpha = .55f),
-                        .18f to Color(0xFFFFA06F).copy(alpha = .42f),
-                        .42f to Color(0xFFFF68A7).copy(alpha = .28f),
-                        .70f to Color(0xFFB34DFF).copy(alpha = .16f),
-                        1f to Color.Transparent, center = glow, radius = radius
-                    ), radius, glow)
+                        0f to Color(0xFFFFE6A6).copy(alpha = .66f),
+                        .22f to Color(0xFFFF7198).copy(alpha = .52f),
+                        .48f to Color(0xFFFF3E9D).copy(alpha = .34f),
+                        .74f to Color(0xFF8D42FF).copy(alpha = .22f),
+                        1f to Color.Transparent, center = c, radius = r
+                    ), r, c)
+                    drawCircle(Color(0xFFFF58A5).copy(alpha = .40f), r * .70f, c,
+                        style = Stroke(width = 10.dp.toPx()))
+                    drawCircle(Color(0xFFFFB1D0).copy(alpha = .72f), r * .60f, c,
+                        style = Stroke(width = 2.dp.toPx()))
+                    drawArc(Brush.sweepGradient(listOf(Color(0xFFFFD58A), Color(0xFFFF4D9D), Color(0xFFB65CFF), Color(0xFFFFD58A))),
+                        205f, 116f, false,
+                        androidx.compose.ui.geometry.Offset(c.x-r*.69f,c.y-r*.69f),
+                        androidx.compose.ui.geometry.Size(r*1.38f,r*1.38f),
+                        style = Stroke(width = 6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    drawArc(Color.White.copy(alpha = .92f), 20f, 32f, false,
+                        androidx.compose.ui.geometry.Offset(c.x-r*.76f,c.y-r*.76f),
+                        androidx.compose.ui.geometry.Size(r*1.52f,r*1.52f),
+                        style = Stroke(width = 2.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
-                    drawCircle(Color(0xFFFFB1D0).copy(alpha = .42f), r, c,
-                        style = Stroke(width = 2.8.dp.toPx()))
-                    drawCircle(Color.White.copy(alpha = .72f), r - 2.dp.toPx(), c,
-                        style = Stroke(width = 1.2.dp.toPx()))
+                    drawCircle(Color(0xFFFF4F9A), r, c, style = Stroke(width = 5.dp.toPx()))
+                    drawCircle(Color(0xFFFFD9EA), r - 3.dp.toPx(), c, style = Stroke(width = 2.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = .72f), r - 6.dp.toPx(), c, style = Stroke(width = .8.dp.toPx()))
                 }
-                .padding(5.dp)
+                .padding(7.dp)
                 .clip(CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
