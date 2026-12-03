@@ -385,10 +385,31 @@ private fun TvSolarSystemHero(
                     ), radius, glow)
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
+                .drawBehind {
+                    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    val r = size.minDimension * .5f
+                    drawCircle(Color(0xFFFFB1D0).copy(alpha = .42f), r, c,
+                        style = Stroke(width = 2.8.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = .72f), r - 2.dp.toPx(), c,
+                        style = Stroke(width = 1.2.dp.toPx()))
+                }
+                .padding(5.dp)
                 .clip(CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
                     modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.FillBounds)
+                Box(Modifier.fillMaxSize().drawBehind {
+                    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    val r = size.minDimension * .5f
+                    drawCircle(Color.White.copy(alpha = .11f), r - 1.dp.toPx(), c,
+                        style = Stroke(width = 1.dp.toPx()))
+                    drawArc(Color.White.copy(alpha = .46f), 205f, 130f, false,
+                        style = Stroke(width = 2.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                        topLeft = androidx.compose.ui.geometry.Offset(size.width * .10f, size.height * .10f),
+                        size = androidx.compose.ui.geometry.Size(size.width * .80f, size.height * .80f))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .12f),
+                        Color.Transparent, Color(0xFF10091D).copy(alpha = .30f))))
+                })
             }
             Box(Modifier.offset(x = (w - 190.dp) / 2, y = centerY + centerSize - 24.dp)
                 .size(width = 190.dp, height = 80.dp)
