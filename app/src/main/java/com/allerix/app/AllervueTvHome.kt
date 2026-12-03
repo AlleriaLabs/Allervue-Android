@@ -98,26 +98,34 @@ internal fun AllervueTvHome(
             onOpen = onOpen
         )
 
-        if (resume.isNotEmpty()) {
-            TvHomeShelf(
-                title = "Continue watching",
-                items = resume,
-                resumeItems = true,
-                onFocusItem = onSelect,
-                onOpen = onOpen,
-                onPlay = onPlay
-            )
-        }
-
-        if (picks.isNotEmpty()) {
-            TvHomeShelf(
-                title = "Picks for tonight",
-                items = picks,
-                resumeItems = false,
-                onFocusItem = onSelect,
-                onOpen = onOpen,
-                onPlay = onPlay
-            )
+        if (resume.isNotEmpty() || picks.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .background(Color(0x66100A20))
+                    .padding(vertical = 12.dp)
+            ) {
+                if (resume.isNotEmpty()) {
+                    TvHomeShelf(
+                        title = "Continue Watching",
+                        items = resume,
+                        resumeItems = true,
+                        onFocusItem = onSelect,
+                        onOpen = onOpen,
+                        onPlay = onPlay
+                    )
+                }
+                if (picks.isNotEmpty()) {
+                    TvHomeShelf(
+                        title = "Featured For You",
+                        items = picks,
+                        resumeItems = false,
+                        onFocusItem = onSelect,
+                        onOpen = onOpen,
+                        onPlay = onPlay
+                    )
+                }
+            }
         }
 
         if (resume.isEmpty() && picks.isEmpty()) {
@@ -366,17 +374,17 @@ private fun TvSolarSystemHero(
                     ), radius, glow)
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
-                .clip(CircleShape).background(Color(0xFF171126))
+                .clip(CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
                     modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Fit)
             }
-            Box(Modifier.offset(x = (w - 64.dp) / 2, y = centerY + centerSize - 27.dp)
-                .size(64.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
+            Box(Modifier.offset(x = (w - 154.dp) / 2, y = centerY + centerSize - 16.dp)
+                .width(154.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
+                .background(TvCoral)
                 .clickable { onPlay(featured) }.focusable(),
                 contentAlignment = Alignment.Center) {
-                Text("▶", color = Color.White, fontSize = 28.sp)
+                Text("▶  Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.offset(y = 468.dp).fillMaxWidth()
                 .padding(horizontal = 48.dp), horizontalAlignment = Alignment.Start) {
