@@ -102,7 +102,7 @@ internal fun AllervueTvHome(
             onOpen = onOpen
         )
 
-        if (resume.isNotEmpty() || picks.isNotEmpty()) {
+        if (resume.isNotEmpty() || picks.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -141,7 +141,7 @@ internal fun AllervueTvHome(
             }
         }
 
-        if (resume.isEmpty() && picks.isEmpty()) {
+        if (resume.isEmpty() && picks.isEmpty() && latestMovies.isEmpty() && latestSeries.isEmpty() && latestAnime.isEmpty()) {
             Text(
                 "Your Jellyfin library is ready. Add titles to discover something to watch.",
                 color = TvMuted,
