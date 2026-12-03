@@ -825,23 +825,21 @@ private fun AllervueMockupHero(
                     )
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
-                .clip(CircleShape).background(Color(0xFF171126))) {
+                .clip(CircleShape)) {
                 HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
                     Modifier.fillMaxSize().clip(CircleShape), ContentScale.Fit,
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
                     onArtworkColor = onArtworkColor)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color.Transparent, .68f to Color.Transparent, 1f to Color(0x66080611))))
             }
             // The play action intentionally overlaps the bottom edge of the artwork.
-            Box(Modifier.offset(x = (w - 174.dp) / 2, y = centerY + centerSize - 21.dp)
-                .size(if (compact) 52.dp else 60.dp)
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
+            Box(Modifier.offset(x = (w - 132.dp) / 2, y = centerY + centerSize - 12.dp)
+                .width(132.dp).height(44.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFFFF5F91))
                 .clickable { shownCenterItem?.let(onPlay) },
                 contentAlignment = Alignment.Center) {
-                Text("▶", color = Color.White, fontSize = 25.sp)
+                Text("▶  Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
             Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 10f).dp).fillMaxWidth()
@@ -987,37 +985,25 @@ private fun AllervueMockupShelves(
         Column(modifier) {
             SectionTitle("Continue Watching", onSeeAllContinueWatching)
             if (resume.isNotEmpty()) {
-                val item = resume.first()
-                val runtime = item.runTimeTicks ?: 0L
-                val position = item.userData?.positionTicks ?: 0L
-                val progress = (item.userData?.playedPercentage?.toFloat()
-                    ?: if (runtime > 0L) position.toFloat() / runtime.toFloat() * 100f else 0f).coerceIn(0f, 100f)
-                Row(Modifier.fillMaxWidth().height(if (wide) 142.dp else 126.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0x66251A39))
-                    .border(1.dp, Color(0x44FF83B2), RoundedCornerShape(14.dp))) {
-                    Box(Modifier.width(if (wide) 190.dp else 142.dp).fillMaxHeight().clickable { onPlay(item) }) {
-                        AsyncImage(Api.landscape(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        Box(Modifier.align(Alignment.Center).size(48.dp).clip(CircleShape)
-                            .background(Color(0xAA100B1D)).border(1.5.dp, Color.White, CircleShape),
-                            contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 22.sp) }
-                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp)
-                            .background(Color(0x66FFFFFF))) {
-                            Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91)))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                    items(resume.take(12), key = { it.id }) { item ->
+                        val runtime = item.runTimeTicks ?: 0L
+                        val position = item.userData?.positionTicks ?: 0L
+                        val progress = (item.userData?.playedPercentage?.toFloat() ?: if (runtime > 0L) position.toFloat() / runtime.toFloat() * 100f else 0f).coerceIn(0f, 100f)
+                        Row(Modifier.width(if (wide) 300.dp else 264.dp).height(if (wide) 112.dp else 104.dp).clip(RoundedCornerShape(13.dp)).background(Color(0x66251A39)).border(1.dp, Color(0x44FF83B2), RoundedCornerShape(13.dp))) {
+                            Box(Modifier.width(if (wide) 126.dp else 108.dp).fillMaxHeight().clickable { onPlay(item) }) {
+                                AsyncImage(Api.landscape(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                Box(Modifier.align(Alignment.Center).size(38.dp).clip(CircleShape).background(Color(0xAA100B1D)).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 18.sp) }
+                                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91))) }
+                            }
+                            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
+                                Text(item.name, color = Color.White, fontSize = if (wide) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(4.dp))
+                                Text(item.year?.toString() ?: item.type, color = Color(0xFFC9BDD9), fontSize = 9.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text("${progress.toInt()}% watched", color = Color(0xFFB9AFC8), fontSize = 9.sp)
+                            }
                         }
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.Center) {
-                        Text(item.name, color = Color.White, fontSize = if (wide) 16.sp else 13.sp,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(5.dp))
-                        Text(item.year?.toString() ?: item.type, color = Color(0xFFC9BDD9), fontSize = 10.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Continue  ›", Modifier.clip(RoundedCornerShape(18.dp))
-                            .background(Color(0x553F2859)).clickable { onPlay(item) }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                        Text("${progress.toInt()}% watched", color = Color(0xFFB9AFC8), fontSize = 9.sp)
                     }
                 }
             } else Text("Nothing in progress right now", color = Color(0xFFBEB3CC), fontSize = 12.sp)
@@ -1027,39 +1013,24 @@ private fun AllervueMockupShelves(
     fun FeaturedSection(modifier: Modifier) {
         Column(modifier) {
             SectionTitle("Featured For You")
-            if (featuredItems.isEmpty()) {
-                Text("Your recommendations will appear here", color = Color(0xFFBEB3CC), fontSize = 12.sp)
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
-                    items(featuredItems.take(12), key = { it.id }) { item ->
-                        Column(Modifier.width(if (wide) 112.dp else 104.dp).clickable { onOpen(item) }) {
-                            Box(Modifier.fillMaxWidth().height(if (wide) 150.dp else 138.dp)
-                                .clip(RoundedCornerShape(12.dp)).background(Color(0xFF241A38))) {
-                                AsyncImage(Api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            Text(item.name, color = Color.White, fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (featuredItems.isEmpty()) Text("Your recommendations will appear here", color = Color(0xFFBEB3CC), fontSize = 12.sp)
+            else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                items(featuredItems.take(12), key = { it.id }) { item ->
+                    Column(Modifier.width(if (wide) 112.dp else 104.dp).clickable { onOpen(item) }) {
+                        Box(Modifier.fillMaxWidth().height(if (wide) 150.dp else 138.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF241A38))) {
+                            AsyncImage(Api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
+                        Spacer(Modifier.height(5.dp))
+                        Text(item.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
     }
-    val sectionStyle = Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-        .background(Color(0x66100A20)).padding(horizontal = 14.dp, vertical = 6.dp)
-    if (wide) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
-            ContinueSection(Modifier.weight(.39f).then(sectionStyle))
-            FeaturedSection(Modifier.weight(.61f).then(sectionStyle))
-        }
-    } else {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            ContinueSection(Modifier.fillMaxWidth().then(sectionStyle))
-            FeaturedSection(Modifier.fillMaxWidth().then(sectionStyle))
-        }
+    // One full-bleed card contains both independently scrollable shelves.
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(Color(0x66100A20)).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ContinueSection(Modifier.fillMaxWidth())
+        FeaturedSection(Modifier.fillMaxWidth())
     }
 }
 
