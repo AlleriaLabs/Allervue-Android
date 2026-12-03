@@ -60,6 +60,63 @@ private val APanel = Color(0xFF17152C)
 
 private data class HomeMeteor(val startX: Float, val startY: Float)
 
+private data class SolarPlanetSpec(
+    val name: String,
+    val semiMajorAxisAu: Float,
+    val diameterEarth: Float,
+    val eccentricity: Float,
+    val orbitalPeriodDays: Float,
+    val meanAnomalyJ2000: Float,
+    val inclinationDegrees: Float
+)
+
+private val SolarPlanets = listOf(
+    SolarPlanetSpec("Mercury", .387f, .383f, .2056f, 87.969f, 174.796f, 7.00f),
+    SolarPlanetSpec("Venus", .723f, .949f, .0068f, 224.701f, 50.416f, 3.39f),
+    SolarPlanetSpec("Earth", 1.000f, 1.000f, .0167f, 365.256f, 357.517f, 0f),
+    SolarPlanetSpec("Mars", 1.524f, .532f, .0934f, 686.980f, 19.373f, 1.85f),
+    SolarPlanetSpec("Jupiter", 5.203f, 11.21f, .0489f, 4332.59f, 20.020f, 1.30f),
+    SolarPlanetSpec("Saturn", 9.537f, 9.45f, .0565f, 10759.2f, 317.020f, 2.49f),
+    SolarPlanetSpec("Uranus", 19.19f, 4.01f, .0463f, 30688.5f, 142.238f, .77f),
+    SolarPlanetSpec("Neptune", 30.07f, 3.88f, .0095f, 60182f, 256.228f, 1.77f)
+)
+
+private data class SolarPosition(val xAu: Float, val yAu: Float)
+
+private fun solarPosition(planet: SolarPlanetSpec, daysSinceJ2000: Double): SolarPosition {
+    val mean = Math.toRadians(
+        (planet.meanAnomalyJ2000 + daysSinceJ2000 / planet.orbitalPeriodDays * 360.0) % 360.0
+    )
+    val eccentricity = planet.eccentricity.toDouble()
+    var eccentricAnomaly = mean
+    repeat(5) {
+        eccentricAnomaly -= (eccentricAnomaly - eccentricity * kotlin.math.sin(eccentricAnomaly) - mean) /
+            (1.0 - eccentricity * kotlin.math.cos(eccentricAnomaly))
+    }
+    val trueAnomaly = 2.0 * kotlin.math.atan2(
+        kotlin.math.sqrt(1.0 + eccentricity) * kotlin.math.sin(eccentricAnomaly / 2.0),
+        kotlin.math.sqrt(1.0 - eccentricity) * kotlin.math.cos(eccentricAnomaly / 2.0)
+    )
+    val radius = planet.semiMajorAxisAu * (1.0 - eccentricity * kotlin.math.cos(eccentricAnomaly))
+    val inclination = Math.toRadians(planet.inclinationDegrees.toDouble())
+    return SolarPosition(
+        (radius * kotlin.math.cos(trueAnomaly)).toFloat(),
+        (radius * kotlin.math.sin(trueAnomaly) * kotlin.math.cos(inclination)).toFloat()
+    )
+}
+
+private fun solarOrbitFraction(axisAu: Float): Float {
+    val inner = kotlin.math.sqrt(.387f)
+    val outer = kotlin.math.sqrt(30.07f)
+    val normalized = ((kotlin.math.sqrt(axisAu) - inner) / (outer - inner)).coerceIn(0f, 1f)
+    return .64f + normalized * .36f
+}
+
+private fun solarPlanetSize(planet: SolarPlanetSpec): androidx.compose.ui.unit.Dp {
+    val normalized = (kotlin.math.ln(planet.diameterEarth) / kotlin.math.ln(11.21f)).coerceIn(0f, 1f)
+    return (30f + normalized * 34f).dp
+}
+
 private fun sampleArtworkGlow(drawable: android.graphics.drawable.Drawable): Color? = runCatching {
     // Draw any Coil drawable (BitmapDrawable, wrapped/crossfade drawable, etc.)
     // into a small software bitmap. This avoids HARDWARE bitmap pixel access
@@ -788,7 +845,7 @@ internal fun AllervueHome(
                     val normalizedY = (position.yAu / planet.semiMajorAxisAu).coerceIn(-1.2f, 1.2f)
                     val xRadius = maxRadiusX * orbitFraction
                     val yRadius = maxRadiusY * orbitFraction
-                    val x = (orbitCenterX + xRadius * normalizedX - nodeOuterSize / 2)
+                    val x = (orbitCenterX + xRadius * normalizedX - nodeOuterSize / 2f)
                         .coerceIn(2.dp, (w - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
                     val y = (orbitCenterY + yRadius * normalizedY - nodeOuterSize / 2)
                         .coerceIn(2.dp, (h - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
