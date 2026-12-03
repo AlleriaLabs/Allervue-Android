@@ -1160,8 +1160,9 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                         val isDownloading = currentDownload?.status == DownloadManager.STATUS_PENDING ||
                             currentDownload?.status == DownloadManager.STATUS_RUNNING
                         val isDownloaded = currentDownload?.status == DownloadManager.STATUS_SUCCESSFUL
-                        val downloadPercent = if ((currentDownload?.total ?: 0L) > 0L)
-                            ((currentDownload!!.done * 100L) / currentDownload.total).toInt().coerceIn(0, 100) else 0
+                        val downloadPercent = currentDownload?.let { state ->
+                            if (state.total > 0L) ((state.done * 100L) / state.total).toInt().coerceIn(0, 100) else 0
+                        } ?: 0
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             OutlinedButton(
                                 onClick = { startDownload(item) },
