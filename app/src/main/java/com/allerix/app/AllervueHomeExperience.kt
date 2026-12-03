@@ -841,8 +841,7 @@ private fun AllervueMockupHero(
                 .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
                 .clickable { shownCenterItem?.let(onPlay) },
                 contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = Color.White,
-                    modifier = Modifier.size(30.dp))
+                Text("▶", color = Color.White, fontSize = 25.sp)
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
             Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 10f).dp).fillMaxWidth()
