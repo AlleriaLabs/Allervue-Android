@@ -328,7 +328,7 @@ internal fun AllervueHome(
             delay(1_000)
         }
     }
-    val isDaytime = false
+    val isDaytime = homeWeather?.isDay ?: (deviceMinuteOfDay >= 6f * 60f && deviceMinuteOfDay < 18f * 60f)
     val celestialProgress = if (isDaytime) {
         ((deviceMinuteOfDay - 360f) / 720f).coerceIn(0f, 1f)
     } else {
@@ -370,13 +370,18 @@ internal fun AllervueHome(
         }
     }
 
+    // Accumulate revolutions so orbital phase never jumps back at 360 degrees.
+    val orbitRotation = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            orbitRotation.animateTo(
+                targetValue = orbitRotation.value + 360f,
+                animationSpec = tween(durationMillis = 52000, easing = LinearEasing)
+            )
+        }
+    }
+    val automaticRotation = orbitRotation.value
     val orbitMotion = rememberInfiniteTransition(label = "home-orbit-motion")
-    val automaticRotation by orbitMotion.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 52000, easing = LinearEasing)),
-        label = "home-orbit-rotation"
-    )
     val orbitPulse by orbitMotion.animateFloat(
         initialValue = .28f,
         targetValue = .82f,
@@ -827,19 +832,27 @@ private fun AllervueMockupHero(
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .clip(CircleShape)) {
                 HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Fit,
+                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.FillBounds,
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
                     onArtworkColor = onArtworkColor)
             }
             // The play action intentionally overlaps the bottom edge of the artwork.
-            Box(Modifier.offset(x = (w - 132.dp) / 2, y = centerY + centerSize - 12.dp)
-                .width(132.dp).height(44.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFFFF5F91))
-                .clickable { shownCenterItem?.let(onPlay) },
-                contentAlignment = Alignment.Center) {
-                Text("▶  Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.offset(x = (w - 190.dp) / 2, y = centerY + centerSize - 24.dp)
+                .size(width = 190.dp, height = 76.dp)
+                .drawBehind {
+                    val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    drawCircle(Brush.radialGradient(
+                        listOf(Color(0xFF9B4DFF).copy(alpha = .62f), Color(0xFF7137D8).copy(alpha = .30f), Color.Transparent),
+                        glowCenter, size.maxDimension * .52f
+                    ), size.maxDimension * .52f, glowCenter)
+                }, contentAlignment = Alignment.Center) {
+                Box(Modifier.width(154.dp).height(48.dp).clip(RoundedCornerShape(28.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
+                    .clickable { shownCenterItem?.let(onPlay) },
+                    contentAlignment = Alignment.Center) {
+                    Text("▶  Play Now", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
             Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 10f).dp).fillMaxWidth()
@@ -997,7 +1010,12 @@ private fun AllervueMockupShelves(
                                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91))) }
                             }
                             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
-                                Text(item.name, color = Color.White, fontSize = if (wide) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val seriesTitle = item.seriesName?.takeIf { item.type.equals("Episode", ignoreCase = true) && it.isNotBlank() }
+                                Text(seriesTitle ?: item.name, color = Color.White, fontSize = if (wide) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (seriesTitle != null) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(item.name, color = Color(0xFFE3D9EF), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 Spacer(Modifier.height(4.dp))
                                 Text(item.year?.toString() ?: item.type, color = Color(0xFFC9BDD9), fontSize = 9.sp)
                                 Spacer(Modifier.height(5.dp))
