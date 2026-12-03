@@ -721,260 +721,30 @@ internal fun AllervueHome(
             )
         }
     ) {
-        Box(Modifier.fillMaxWidth().height(420.dp)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val cx = size.width * .5f
-                val cy = size.height * .55f
-                val maxRadiusX = size.width * .47f
-                val maxRadiusY = size.height * .43f
-                val center = androidx.compose.ui.geometry.Offset(cx, cy)
-                // Top-down ecliptic view: each path is an ellipse with the Sun at
-                // one focus. Distances are compressed logarithmically for legibility.
-                SolarPlanets.forEachIndexed { index, planet ->
-                    val orbitX = maxRadiusX * solarOrbitFraction(planet.semiMajorAxisAu)
-                    val orbitY = maxRadiusY * solarOrbitFraction(planet.semiMajorAxisAu)
-                    val eccentricOffset = orbitX * planet.eccentricity
-                    val path = androidx.compose.ui.graphics.Path()
-                    for (step in 0..96) {
-                        val angle = (step / 96f) * (Math.PI * 2.0)
-                        val x = cx - eccentricOffset + kotlin.math.cos(angle).toFloat() * orbitX
-                        val y = cy + kotlin.math.sin(angle).toFloat() * orbitY
-                        if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    path.close()
-                    drawPath(
-                        path,
-                        Color(0xFFFF8BAE).copy(alpha = .20f + index * .012f),
-                        style = Stroke(width = if (index == 7) 1.35.dp.toPx() else .8.dp.toPx())
-                    )
-                }
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFF9C67).copy(alpha = .20f), Color(0xFFB36BFF).copy(alpha = .08f), Color.Transparent),
-                        center, maxRadiusX * .72f
-                    ),
-                    maxRadiusX * .72f,
-                    center
-                )
-                // A small moving highlight makes the orbital system feel alive
-                // without repainting a large particle field every animation frame.
-                val sweep = Math.toRadians((automaticRotation * .55f - 90f).toDouble())
-                val sweepPoint = androidx.compose.ui.geometry.Offset(
-                    cx + kotlin.math.cos(sweep).toFloat() * maxRadiusX * .92f,
-                    cy + kotlin.math.sin(sweep).toFloat() * maxRadiusY * .92f
-                )
-                drawCircle(Color(0xFFFFB4C5).copy(alpha = .8f), 2.6.dp.toPx(), sweepPoint)
-            }
-
-            Row(
-                Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp).zIndex(2f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AllervueWordmark(
-                    emblemSize = 38.dp,
-                    textSize = 25.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .clickable(onClick = onSearch),
-                    contentAlignment = Alignment.Center
-                ) { Text("⌕", color = Color.White, fontSize = 28.sp) }
-                Spacer(Modifier.width(10.dp))
-                AllervueNotificationBell(
-                    entries = notificationEntries,
-                    onRefresh = {
-                        notificationEntries = runCatching { AllervueNotificationStore.sync(context) }
-                            .getOrDefault(AllervueNotificationStore.load(context))
-                    },
-                    onOpenContent = { itemId ->
-                        scope.launch {
-                            runCatching { Api.item(itemId) }.getOrNull()?.let(onOpen)
-                        }
-                    }
-                )
-                Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .clickable(onClick = onSettings),
-                    contentAlignment = Alignment.Center
-                ) { Text("♙", color = Color.White, fontSize = 23.sp) }
-            }
-
-            Text("DISCOVER", Modifier.align(Alignment.TopCenter).padding(top = 86.dp), color = Color.White.copy(alpha = .48f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-            Text("GENTLE", Modifier.align(Alignment.CenterStart).padding(start = 8.dp), color = Color.White.copy(alpha = .50f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("INTENSE", Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), color = Color.White.copy(alpha = .50f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("LATE NIGHT", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), color = Color.White.copy(alpha = .42f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-
-            BoxWithConstraints(
-                // Keep the orbit gesture surface below the top action row so it
-                // cannot intercept taps on Search or Settings.
-                Modifier.fillMaxSize().padding(top = 82.dp).pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoomChange, _ ->
-                        // Pinch inward (zoom out) reveals more planets; pinch
-                        // outward (zoom in) reduces the visible orbit to its core.
-                        orbitZoom.floatValue =
-                            (orbitZoom.floatValue * zoomChange).coerceIn(.72f, 1.28f)
-                        if (kotlin.math.abs(pan.x) > 0.5f) {
-                            orbitRotation.floatValue =
-                                (orbitRotation.floatValue + pan.x / 3.2f) % 360f
-                        }
-                    }
-                }
-            ) {
-                val w = maxWidth
-                val h = maxHeight
-                // Readable, responsive solar-system geometry. True AU distances
-                // and planet diameters are compressed, never randomized, so every
-                // device preserves planetary order and recognizable proportions.
-                val compact = w < 430.dp
-                val centerSize = (minOf(w, h) * if (compact) .34f else .31f)
-                    .coerceIn(if (compact) 104.dp else 126.dp, if (compact) 132.dp else 190.dp)
-                val orbitCenterX = w * .5f
-                val orbitCenterY = h * .50f
-                val maxRadiusX = ((w - 58.dp) / 2).coerceAtLeast(36.dp)
-                val maxRadiusY = ((h - 58.dp) / 2).coerceAtLeast(38.dp)
-                val daysSinceJ2000 = (System.currentTimeMillis() / 86_400_000.0) - 10_957.5
-                visibleOrbitItems.take(SolarPlanets.size).forEachIndexed { index, item ->
-                    val planet = SolarPlanets[index]
-                    val position = solarPosition(planet, daysSinceJ2000)
-                    val orbitFraction = solarOrbitFraction(planet.semiMajorAxisAu)
-                    val nodeSize = solarPlanetSize(planet) * orbitZoom.floatValue.coerceIn(.88f, 1.12f)
-                    val nodeOuterSize = nodeSize + 30.dp
-                    val normalizedX = (position.xAu / planet.semiMajorAxisAu).coerceIn(-1.2f, 1.2f)
-                    val normalizedY = (position.yAu / planet.semiMajorAxisAu).coerceIn(-1.2f, 1.2f)
-                    val xRadius = maxRadiusX * orbitFraction
-                    val yRadius = maxRadiusY * orbitFraction
-                    val x = (orbitCenterX + xRadius * normalizedX - nodeOuterSize / 2f)
-                        .coerceIn(2.dp, (w - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
-                    val y = (orbitCenterY + yRadius * normalizedY - nodeOuterSize / 2)
-                        .coerceIn(2.dp, (h - nodeOuterSize - 2.dp).coerceAtLeast(2.dp))
-                    Column(
-                        Modifier.offset(x = x, y = y).width(nodeOuterSize)
-                            .clickable { selected = item; synchronizedCycle++ },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            Modifier.size(nodeOuterSize).drawBehind {
-                                val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                                val pulse = orbitPulse.coerceIn(.28f, .95f)
-                                val glowRadius = size.minDimension * (.58f + pulse * .22f)
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            AHot.copy(alpha = .14f + pulse * .16f),
-                                            Color(0xFF8067F2).copy(alpha = .10f + pulse * .12f),
-                                            Color.Transparent
-                                        ),
-                                        center = c, radius = glowRadius
-                                    ),
-                                    radius = glowRadius, center = c
-                                )
-                            },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                Modifier.size(nodeSize + 8.dp).clip(CircleShape)
-                                    .background(Brush.sweepGradient(
-                                        listOf(Color(0xFF43D9D0), Color(0xFF8067F2), Color(0xFFFF5D91),
-                                            Color(0xFFFFB36B), Color(0xFF43D9D0))
-                                    )).padding(2.dp)
-                            ) {
-                                Box(Modifier.fillMaxSize().clip(CircleShape)
-                                    .background(Color(0xFF151329)).padding(2.dp)) {
-                                    HomeArtwork(
-                                        model = Api.orbitPoster(item),
-                                        contentDescription = "${planet.name}: ${item.name}",
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                            .background(Color(0xFF25213A)),
-                                        contentScale = ContentScale.Crop,
-                                        fallbackModel = Api.heroImage(item),
-                                        onArtworkColor = { }
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            planet.name.uppercase(),
-                            color = Color.White.copy(alpha = .82f),
-                            fontSize = if (compact) 7.sp else 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = .6.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                if (centerItem != null) {
-                    val centerArtworkGlow = AHot
-                    // The central star/moon follows the device's local clock.
-                    Box(
-                        Modifier.offset(
-                            x = orbitCenterX - (centerSize + 72.dp) / 2,
-                            y = orbitCenterY - (centerSize + 72.dp) / 2
-                        ).size(centerSize + 72.dp).drawBehind {
-                            val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                            val glowRadius = size.minDimension * .50f
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        centerArtworkGlow.copy(alpha = .78f),
-                                        centerArtworkGlow.copy(alpha = .48f),
-                                        centerArtworkGlow.copy(alpha = .22f),
-                                        centerArtworkGlow.copy(alpha = .08f),
-                                        Color.Transparent
-                                    ),
-                                    center = glowCenter,
-                                    radius = glowRadius
-                                ),
-                                radius = glowRadius,
-                                center = glowCenter
-                            )
-                        }
-                    )
-                    Box(
-                        Modifier.offset(
-                            x = orbitCenterX - (centerSize + 20.dp) / 2,
-                            y = orbitCenterY - (centerSize + 20.dp) / 2
-                        ).size(centerSize + 20.dp).clip(CircleShape)
-                            .background(Brush.sweepGradient(
-                                listOf(Color(0xFF43D9D0), Color(0xFF8067F2), Color(0xFFFF5D91),
-                                    Color(0xFFFFB36B), Color(0xFF43D9D0))
-                            )).padding(2.5.dp)
-                    ) {
-                        Box(Modifier.fillMaxSize().clip(CircleShape)
-                            .background(Color(0xFF100E20)).padding(2.dp)) {
-                            Box(
-                                Modifier.fillMaxSize().clip(CircleShape)
-                                    .clickable { shownCenterItem?.let(onOpen) }
-                            ) {
-                                HomeArtwork(
-                                    model = Api.homeCenterImage(centerItem),
-                                    contentDescription = centerItem.name,
-                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                    contentScale = ContentScale.Crop,
-                                    fallbackModel = Api.heroImage(centerItem),
-                                    onModelLoaded = {
-                                        if (selected?.id == centerItem.id) displayedCenterItem = centerItem
-                                    },
-                                    onArtworkColor = { }
-                                )
-                                Box(Modifier.fillMaxSize().background(
-                                    Brush.verticalGradient(listOf(
-                                        Color(0x220B0915), Color.Transparent, Color(0x660B0915)
-                                    ))
-                                ))
-                            }
-                        }
-                    }
-
-                } else if (loading) {
-                    CircularProgressIndicator(Modifier.align(Alignment.Center), color = AAccent)
-                } else if (failure) {
-                    Text("Your library isn't available", Modifier.align(Alignment.Center), color = Color.White)
-                }
-            }
-        }
+        AllervueMockupHero(
+            items = visibleOrbitItems,
+            centerItem = centerItem,
+            shownCenterItem = shownCenterItem,
+            orbitPulse = orbitPulse,
+            automaticRotation = automaticRotation,
+            onSelect = { selected = it; synchronizedCycle++ },
+            onPlay = onPlay,
+            onOpen = onOpen,
+            onSearch = onSearch,
+            notificationEntries = notificationEntries,
+            onRefreshNotifications = {
+                notificationEntries = runCatching { AllervueNotificationStore.sync(context) }
+                    .getOrDefault(AllervueNotificationStore.load(context))
+            },
+            onOpenNotification = { itemId ->
+                scope.launch { runCatching { Api.item(itemId) }.getOrNull()?.let(onOpen) }
+            },
+            onSettings = onSettings,
+            onCenterArtworkLoaded = { item ->
+                if (selected?.id == item.id) displayedCenterItem = item
+            },
+            onArtworkColor = { }
+        )
 
         Column(
             Modifier.fillMaxWidth()
