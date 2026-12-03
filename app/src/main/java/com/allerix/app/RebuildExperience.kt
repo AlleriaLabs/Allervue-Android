@@ -1477,6 +1477,13 @@ fun AllervueAboutScreen(back: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: "Unknown"
     }
+    val highlights = listOf(
+        "Player volume controls" to "Hardware volume buttons now stay in sync with Allervue's on-screen volume control.",
+        "Silent downloads" to "Track download progress and completion directly on title details without system notification pop-ups.",
+        "Season loading" to "Series and anime details load the first season's episode list as soon as the page opens.",
+        "Solar-system splash" to "A refreshed animated orbital intro welcomes you into Allervue.",
+        "Adaptive experience" to "A consistent viewing experience across Android phones, tablets and TV."
+    )
     Column(Modifier.fillMaxSize().background(Color(0xFF0B0A16))) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Canvas(Modifier.fillMaxSize()) {
@@ -1513,27 +1520,34 @@ fun AllervueAboutScreen(back: () -> Unit) {
                 Text("allervue", color=Color(0xFFF5F0FA), fontSize=42.sp, fontWeight=FontWeight.ExtraBold)
                 Text("Version $version", color=Color(0xFFB8B0C6), fontSize=17.sp,
                     modifier=Modifier.padding(top=8.dp))
-                Spacer(Modifier.height(20.dp))
-                Row(Modifier.clip(CircleShape).background(Color(0x33221A3B))
-                    .border(1.dp,Color(0x554F4564),CircleShape).padding(horizontal=18.dp,vertical=12.dp),
-                    verticalAlignment=Alignment.CenterVertically) {
-                    Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.horizontalGradient(
-                        listOf(Color(0xFFFF704F),Color(0xFFFF3F8C)))),contentAlignment=Alignment.Center) {
-                        Text("✓",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                    }
-                    Text("  App information",color=Color(0xFFF5F0FA),fontSize=15.sp,fontWeight=FontWeight.SemiBold)
-                }
                 Spacer(Modifier.height(28.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xD91A1530)).border(1.dp,Color(0x554F4564),RoundedCornerShape(26.dp))) {
-                    listOf("What's new","Terms of service","Privacy policy","Open-source licenses","Rate Allervue","Contact support").forEachIndexed { i,label ->
-                        Row(Modifier.fillMaxWidth().height(64.dp).clickable {
-                            if (label == "What's new") back()
-                        }.padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text(label,color=Color(0xFFF5F0FA),fontSize=16.sp,modifier=Modifier.weight(1f))
-                            Text("›",color=Color(0xFFB8B0C6),fontSize=26.sp)
+                    .background(Color(0xD91A1530)).border(1.dp,Color(0x554F4564),RoundedCornerShape(26.dp))
+                    .padding(20.dp)) {
+                    Text("WHAT'S NEW", color=Color(0xFFFF987E), fontSize=11.sp,
+                        fontWeight=FontWeight.Bold, letterSpacing=2.sp)
+                    Text("Made for a smoother experience", color=Color(0xFFF5F0FA),
+                        fontSize=20.sp, fontWeight=FontWeight.Bold, modifier=Modifier.padding(top=8.dp))
+                    Text("Highlights for Allervue $version", color=Color(0xFFB8B0C6),
+                        fontSize=13.sp, modifier=Modifier.padding(top=5.dp, bottom=18.dp))
+                    highlights.forEachIndexed { index, highlight ->
+                        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),
+                            verticalAlignment=Alignment.Top) {
+                            Box(Modifier.padding(top=2.dp).size(30.dp).clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(0xFFFF704F),Color(0xFFFF3F8C)))),
+                                contentAlignment=Alignment.Center) {
+                                Text("✓", color=Color.White, fontSize=15.sp, fontWeight=FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f).padding(start=12.dp)) {
+                                Text(highlight.first, color=Color(0xFFF5F0FA), fontSize=15.sp,
+                                    fontWeight=FontWeight.SemiBold)
+                                Text(highlight.second, color=Color(0xFFB8B0C6), fontSize=12.sp,
+                                    lineHeight=18.sp, modifier=Modifier.padding(top=4.dp))
+                            }
                         }
-                        if(i!=5) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x334F4564)))
+                        if (index != highlights.lastIndex) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x334F4564)))
+                        }
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -1544,7 +1558,6 @@ fun AllervueAboutScreen(back: () -> Unit) {
         }
     }
 }
-
 @Composable
 private fun RebuildSettingsLabel(text: String) {
     Text(text, color = Color(0xFFB8B0C6), fontSize = 12.sp, fontWeight = FontWeight.Bold,
