@@ -346,7 +346,7 @@ private fun TvSolarSystemHero(
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().drawBehind {
                             drawCircle(Color.White.copy(alpha = if (focused) .30f else .16f),
-                                size.minDimension * .48f, style = Stroke(width = 1.2.dp.toPx()))
+                                minOf(size.width, size.height) * .48f, style = Stroke(width = 1.2.dp.toPx()))
                         })
                     }
                 }
@@ -356,7 +356,7 @@ private fun TvSolarSystemHero(
             Box(Modifier.offset(x = centerX - 88.dp, y = centerY - 88.dp).size(centerSize + 176.dp)
                 .drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    val radius = size.minDimension * .5f
+                    val radius = minOf(size.width, size.height) * .5f
                     drawCircle(Brush.radialGradient(
                         0f to Color(0xFFFFF0B8).copy(alpha = .55f),
                         .18f to Color(0xFFFFA06F).copy(alpha = .42f),
