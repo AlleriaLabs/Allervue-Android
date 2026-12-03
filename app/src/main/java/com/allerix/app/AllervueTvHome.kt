@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+// Ten-foot Home layout: resume-first hero followed by remote-focusable horizontal shelves.
 private val TvCoral = Color(0xFFFF668A)
 private val TvNight = Color(0xFF090810)
 private val TvMuted = Color(0xFFBEB8CB)
