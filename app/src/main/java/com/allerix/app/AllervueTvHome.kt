@@ -329,7 +329,6 @@ private fun TvSolarSystemHero(
             Box(
                 Modifier.offset(x = x, y = y).size(size + if (name == "Saturn") 24.dp else 0.dp)
                     .onFocusChanged { focused = it.isFocused }
-                    .clip(CircleShape)
                     .clickable { item?.let { onSelect(it); onOpen(it) } }
                     .focusable()
                     .padding(if (focused) 2.dp else 0.dp)
