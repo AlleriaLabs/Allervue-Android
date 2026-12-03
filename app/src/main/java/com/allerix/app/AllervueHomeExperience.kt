@@ -770,6 +770,111 @@ internal fun AllervueHome(
     }
 }
 
+
+@Composable
+private fun AllervueMockupShelves(
+    resume: List<Item>,
+    featuredItems: List<Item>,
+    onPlay: (Item) -> Unit,
+    onOpen: (Item) -> Unit,
+    onSeeAllContinueWatching: () -> Unit,
+    onHide: (Item) -> Unit,
+    onDoneWatching: (Item) -> Unit
+) {
+    val device = LocalAllervueDeviceProfile.current
+    val wide = device.isTablet || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+    @Composable
+    fun SectionTitle(title: String, action: (() -> Unit)? = null) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(5.dp).height(34.dp).clip(CircleShape).background(Color(0xFFFF4F91)))
+            Spacer(Modifier.width(10.dp))
+            Text(title, Modifier.weight(1f), color = Color.White,
+                fontSize = if (wide) 18.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (action != null) Text("See All  ›", Modifier.clickable(onClick = action).padding(6.dp),
+                color = Color(0xFFD9CBEA), fontSize = 12.sp)
+        }
+    }
+    @Composable
+    fun ContinueSection(modifier: Modifier) {
+        Column(modifier) {
+            SectionTitle("Continue Watching", onSeeAllContinueWatching)
+            if (resume.isNotEmpty()) {
+                val item = resume.first()
+                val runtime = item.runTimeTicks ?: 0L
+                val position = item.userData?.positionTicks ?: 0L
+                val progress = (item.userData?.playedPercentage?.toFloat()
+                    ?: if (runtime > 0L) position.toFloat() / runtime.toFloat() * 100f else 0f).coerceIn(0f, 100f)
+                Row(Modifier.fillMaxWidth().height(if (wide) 142.dp else 126.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0x66251A39))
+                    .border(1.dp, Color(0x44FF83B2), RoundedCornerShape(14.dp))) {
+                    Box(Modifier.width(if (wide) 190.dp else 142.dp).fillMaxHeight().clickable { onPlay(item) }) {
+                        AsyncImage(Api.landscape(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        Box(Modifier.align(Alignment.Center).size(48.dp).clip(CircleShape)
+                            .background(Color(0xAA100B1D)).border(1.5.dp, Color.White, CircleShape),
+                            contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 22.sp) }
+                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp)
+                            .background(Color(0x66FFFFFF))) {
+                            Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91)))
+                        }
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.Center) {
+                        Text(item.name, color = Color.White, fontSize = if (wide) 16.sp else 13.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(5.dp))
+                        Text(item.year?.toString() ?: item.type, color = Color(0xFFC9BDD9), fontSize = 10.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Continue  ›", Modifier.clip(RoundedCornerShape(18.dp))
+                            .background(Color(0x553F2859)).clickable { onPlay(item) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text("${progress.toInt()}% watched", color = Color(0xFFB9AFC8), fontSize = 9.sp)
+                    }
+                }
+            } else Text("Nothing in progress right now", color = Color(0xFFBEB3CC), fontSize = 12.sp)
+        }
+    }
+    @Composable
+    fun FeaturedSection(modifier: Modifier) {
+        Column(modifier) {
+            SectionTitle("Featured For You")
+            if (featuredItems.isEmpty()) {
+                Text("Your recommendations will appear here", color = Color(0xFFBEB3CC), fontSize = 12.sp)
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                    items(featuredItems.take(12), key = { it.id }) { item ->
+                        Column(Modifier.width(if (wide) 112.dp else 104.dp).clickable { onOpen(item) }) {
+                            Box(Modifier.fillMaxWidth().height(if (wide) 150.dp else 138.dp)
+                                .clip(RoundedCornerShape(12.dp)).background(Color(0xFF241A38))) {
+                                AsyncImage(Api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(item.name, color = Color.White, fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val sectionStyle = Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+        .background(Color(0x66100A20)).padding(horizontal = 14.dp, vertical = 12.dp)
+    if (wide) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+            ContinueSection(Modifier.weight(.39f).then(sectionStyle))
+            FeaturedSection(Modifier.weight(.61f).then(sectionStyle))
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ContinueSection(Modifier.fillMaxWidth().then(sectionStyle))
+            FeaturedSection(Modifier.fillMaxWidth().then(sectionStyle))
+        }
+    }
+}
+
 @Composable
 private fun ContinueWatchingShelf(
     entries: List<Item>,
