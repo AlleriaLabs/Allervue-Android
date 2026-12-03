@@ -1,5 +1,6 @@
 package com.allerix.app
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -205,14 +206,19 @@ private fun TvHomeShelf(
                         }
                     }
                     Spacer(Modifier.height(7.dp))
+                    val seriesTitle = item.seriesName?.takeIf { resumeItems && item.type.equals("Episode", ignoreCase = true) && it.isNotBlank() }
                     Text(
-                        item.name,
+                        seriesTitle ?: item.name,
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (seriesTitle != null) {
+                        Text(item.name, color = Color(0xFFE3D9EF), fontSize = 13.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     val subline = if (resumeItems && item.runTimeTicks != null) {
                         val total = item.runTimeTicks ?: 0L
                         val position = item.userData?.positionTicks ?: 0L
@@ -287,12 +293,17 @@ private fun TvSolarSystemHero(
 ) {
     val planetNames = listOf("Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune")
     val planetSizes = listOf(40.dp, 52.dp, 64.dp, 48.dp, 88.dp, 78.dp, 66.dp, 64.dp)
-    val motion = rememberInfiniteTransition(label = "tv-planet-orbits")
-    val rotation by motion.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(52000, easing = LinearEasing)),
-        label = "tv-orbit-rotation"
-    )
+    // Keep orbital phase accumulated between revolutions to avoid snapping.
+    val orbitRotation = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            orbitRotation.animateTo(
+                targetValue = orbitRotation.value + 360f,
+                animationSpec = tween(52000, easing = LinearEasing)
+            )
+        }
+    }
+    val rotation = orbitRotation.value
     BoxWithConstraints(Modifier.fillMaxWidth().height(650.dp).padding(horizontal = 24.dp)) {
         val w = maxWidth
         val orbitRadius = minOf(w.value * .46f, 218f)
@@ -377,14 +388,23 @@ private fun TvSolarSystemHero(
                 .clip(CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Fit)
+                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.FillBounds)
             }
-            Box(Modifier.offset(x = (w - 154.dp) / 2, y = centerY + centerSize - 16.dp)
-                .width(154.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
-                .background(TvCoral)
-                .clickable { onPlay(featured) }.focusable(),
-                contentAlignment = Alignment.Center) {
-                Text("▶  Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.offset(x = (w - 190.dp) / 2, y = centerY + centerSize - 24.dp)
+                .size(width = 190.dp, height = 80.dp)
+                .drawBehind {
+                    val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                    drawCircle(Brush.radialGradient(
+                        listOf(Color(0xFF9B4DFF).copy(alpha = .62f), Color(0xFF7137D8).copy(alpha = .30f), Color.Transparent),
+                        glowCenter, size.maxDimension * .52f
+                    ), size.maxDimension * .52f, glowCenter)
+                }, contentAlignment = Alignment.Center) {
+                Box(Modifier.width(164.dp).height(52.dp).clip(RoundedCornerShape(28.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
+                    .clickable { onPlay(featured) }.focusable(),
+                    contentAlignment = Alignment.Center) {
+                    Text("▶  Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
             }
             Column(Modifier.offset(y = 468.dp).fillMaxWidth()
                 .padding(horizontal = 48.dp), horizontalAlignment = Alignment.Start) {
