@@ -1177,7 +1177,7 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                                     when {
                                         isDownloaded -> Text("✓", fontWeight = FontWeight.Bold)
                                         isDownloading -> CircularProgressIndicator(
-                                            progress = { if (currentDownload?.total ?: 0L > 0L) downloadPercent / 100f else 0.18f },
+                                            progress = { if ((currentDownload?.total ?: 0L) > 0L) downloadPercent / 100f else 0.18f },
                                             modifier = Modifier.size(17.dp), strokeWidth = 2.dp,
                                             color = Color(0xFFFFA45B), trackColor = Color(0x554F405D)
                                         )
