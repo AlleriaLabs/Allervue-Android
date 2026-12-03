@@ -47,7 +47,7 @@ import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movie", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
+private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
@@ -117,7 +117,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                         null -> when (tab) {
                             RebuildTab.HOME -> RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
                             RebuildTab.MOVIES -> RebuildCatalog("Movies", "Movie", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
-                            RebuildTab.SHOWS -> RebuildCatalog("TV Shows", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
+                            RebuildTab.SHOWS -> RebuildCatalog("Series", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.ANIME -> RebuildCatalog("Anime", "Anime", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.COLLECTION -> RebuildCollection(onOpen, onPlay)
                         }
@@ -163,7 +163,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
 @Composable
 private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect: (RebuildTab) -> Unit) {
     Column(
-        Modifier.width(if (isTv) 112.dp else 92.dp).fillMaxHeight()
+        Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
             .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -182,14 +182,14 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                     .clip(RoundedCornerShape(17.dp))
                     .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
                     .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
-                    .clickable { onSelect(destination) }
-                    .padding(vertical = if (isTv) 17.dp else 12.dp),
+                    .clickable { onSelect(destination) }.focusable()
+                    .padding(vertical = if (isTv) 15.dp else 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 SmallIcon(destination.icon, if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 27 else 22)
                 Text(destination.label, color = if (active || focused) Color.White else Color(0xFFBEB5C9),
-                    fontSize = if (isTv) 13.sp else 10.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = if (isTv) 13.sp else 11.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1)
             }
         }
@@ -212,17 +212,17 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
             val active = destination == selected
             Row(
                 Modifier.weight(1f)
-                    .height(42.dp)
+                    .height(48.dp)
                     .clip(CircleShape)
                     .background(
                         if (active) Brush.horizontalGradient(
                             listOf(Color(0xFFFF794E), Color(0xFFFF397C))
                         ) else Brush.horizontalGradient(
-                            listOf(Color(0x332D243B), Color(0x332D243B))
+                            listOf(Color.Transparent, Color.Transparent)
                         )
                     )
-                    .clickable { onSelect(destination) }
-                    .padding(horizontal = 3.dp),
+                    .clickable { onSelect(destination) }.focusable()
+                    .padding(horizontal = 2.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -235,7 +235,7 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
                 Text(
                     destination.label,
                     color = if (active) Color(0xFF170C16) else Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1
                 )
@@ -482,11 +482,6 @@ private fun RebuildCatalog(
                         .clickable { onSearch() }, contentAlignment = Alignment.Center
                 ) {
                     Text("☷", color = Color.White, fontSize = 25.sp)
-                    Box(Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp)
-                        .size(17.dp).clip(CircleShape).background(Color(0xFFFF5575)),
-                        contentAlignment = Alignment.Center) {
-                        Text("1", color = Color(0xFF210D19), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
 
@@ -494,13 +489,6 @@ private fun RebuildCatalog(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    Modifier.size(78.dp).clip(CircleShape)
-                        .background(Brush.sweepGradient(listOf(Color(0xFFFE4F83), Color(0xFF8B5CFF), Color(0xFFFFB24A), Color(0xFFFE4F83)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Color(0xFFFFE8C6)))
-                }
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Text("${entries.size} titles", color = Color(0xFFBEB3C6), fontSize = 14.sp)
