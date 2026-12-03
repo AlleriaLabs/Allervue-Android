@@ -757,10 +757,11 @@ private fun AllervueMockupHero(
             val spec = SolarPlanets[index]
             val pos = solarPosition(spec, daysSinceJ2000)
             val orbit = solarOrbitFraction(spec.semiMajorAxisAu)
+            val angle = kotlin.math.atan2(pos.yAu, pos.xAu)
             val planetSize = (sizes[index].value * if (compact) .78f else 1f).dp
-            val px = (w.value * .5f + pos.xAu / 30.07f * w.value * .91f)
+            val px = (w.value * .5f + kotlin.math.cos(angle).toFloat() * w.value * .475f * orbit)
                 .coerceIn(planetSize.value / 2f + 4f, w.value - planetSize.value / 2f - 4f)
-            val py = (h.value * .48f + pos.yAu / 30.07f * h.value * 1.48f)
+            val py = (h.value * .48f + kotlin.math.sin(angle).toFloat() * h.value * .42f * orbit)
                 .coerceIn(86f + planetSize.value / 2f, h.value - planetSize.value / 2f - 90f)
             Box(Modifier.offset(x = (px - planetSize.value / 2f).dp,
                 y = (py - planetSize.value / 2f).dp)
