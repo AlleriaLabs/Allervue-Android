@@ -694,43 +694,58 @@ private fun AllervueMockupHero(
     onArtworkColor: (Color) -> Unit
 ) {
     val device = LocalAllervueDeviceProfile.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 570.dp else 535.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 680.dp else 650.dp)) {
         val w = maxWidth
-        val h = maxHeight
         val compact = w < 430.dp
-        val centerSize = if (compact) 190.dp else if (device.isTablet) 292.dp else 238.dp
+        val orbitDiameter = minOf(w.value * .94f, if (device.isTablet) 500f else 390f)
+        val orbitRadius = orbitDiameter * .5f
+        val orbitCenterX = w.value * .5f
+        val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
+        val centerSize = if (compact) 174.dp else if (device.isTablet) 226.dp else 204.dp
         val centerX = (w - centerSize) / 2
-        val centerY = if (compact) 88.dp else if (device.isTablet) 102.dp else 94.dp
-        val names = SolarPlanets.map { it.name }
-        val sizes = SolarPlanets.map { solarPlanetSize(it) }
+        val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
             automaticRotation / 360.0 * 365.256
         Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width * .5f
-            val cy = size.height * .48f
-            val rx = size.width * .475f
-            val ry = size.height * .42f
+            val cx = orbitCenterX.dp.toPx()
+            val cy = orbitCenterY.dp.toPx()
+            val maxRadius = orbitRadius.dp.toPx()
             for (i in 0 until 8) {
-                val scale = .48f + i * .075f
-                val path = androidx.compose.ui.graphics.Path()
-                for (step in 0..160) {
-                    val a = step / 160f * (Math.PI * 2.0)
-                    val x = cx + kotlin.math.cos(a).toFloat() * rx * scale
-                    val y = cy + kotlin.math.sin(a).toFloat() * ry * scale
-                    if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-                drawPath(path, Color(0xFFFF9BBD).copy(alpha = .22f + i * .009f),
-                    style = Stroke(width = if (i == 0) 1.3.dp.toPx() else .85.dp.toPx()))
+                val fraction = .30f + i * .10f
+                drawCircle(
+                    color = Color(0xFFFF9BBD).copy(alpha = .17f + i * .012f),
+                    radius = maxRadius * fraction,
+                    center = androidx.compose.ui.geometry.Offset(cx, cy),
+                    style = Stroke(width = if (i == 7) 1.25.dp.toPx() else .8.dp.toPx())
+                )
             }
-            val center = androidx.compose.ui.geometry.Offset(cx, cy)
-            drawCircle(Brush.radialGradient(
-                listOf(Color(0xFFFFA45F).copy(alpha = .26f), Color(0xFFFF5C9A).copy(alpha = .10f), Color.Transparent),
-                center, rx * .54f), rx * .54f, center)
-            val sweep = Math.toRadians((automaticRotation * .7f - 90f).toDouble())
-            drawCircle(Color(0xFFFFB7C8).copy(alpha = .8f), 2.2.dp.toPx(),
-                androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(sweep).toFloat() * rx * .94f,
-                    cy + kotlin.math.sin(sweep).toFloat() * ry * .94f))
+            // Faint moving orbital glints, not a solid ring around the featured artwork.
+            for (i in 0 until 5) {
+                val angle = Math.toRadians((automaticRotation * (if (i % 2 == 0) 1f else -0.72f) + i * 73f).toDouble())
+                val r = maxRadius * (.48f + i * .105f)
+                drawCircle(
+                    Color(0xFFFFB6D0).copy(alpha = .72f),
+                    radius = (1.2f + (i % 2) * .6f).dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(
+                        cx + kotlin.math.cos(angle).toFloat() * r,
+                        cy + kotlin.math.sin(angle).toFloat() * r
+                    )
+                )
+            }
+            // Broad, feathered ambient light behind the central feature.
+            val sun = androidx.compose.ui.geometry.Offset(cx, cy)
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Color(0xFFFFD18A).copy(alpha = .30f),
+                    .30f to Color(0xFFFF8C70).copy(alpha = .20f),
+                    .62f to Color(0xFFDB55C8).copy(alpha = .10f),
+                    1f to Color.Transparent,
+                    center = sun,
+                    radius = maxRadius * .74f
+                ),
+                radius = maxRadius * .74f,
+                center = sun
+            )
         }
         Row(Modifier.align(Alignment.TopStart).fillMaxWidth()
             .padding(horizontal = if (compact) 14.dp else 28.dp, vertical = 12.dp),
@@ -753,33 +768,46 @@ private fun AllervueMockupHero(
             Box(Modifier.size(38.dp).clip(CircleShape).clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 20.sp) }
         }
-        names.forEachIndexed { index, name ->
-            val spec = SolarPlanets[index]
-            val pos = solarPosition(spec, daysSinceJ2000)
-            val orbit = solarOrbitFraction(spec.semiMajorAxisAu)
-            val angle = kotlin.math.atan2(pos.yAu, pos.xAu)
-            val planetSize = (sizes[index].value * if (compact) .78f else 1f).dp
-            val px = (w.value * .5f + kotlin.math.cos(angle).toFloat() * w.value * .475f * orbit)
-                .coerceIn(planetSize.value / 2f + 4f, w.value - planetSize.value / 2f - 4f)
-            val py = (h.value * .48f + kotlin.math.sin(angle).toFloat() * h.value * .42f * orbit)
-                .coerceIn(86f + planetSize.value / 2f, h.value - planetSize.value / 2f - 90f)
+        SolarPlanets.forEachIndexed { index, spec ->
+            val position = solarPosition(spec, daysSinceJ2000)
+            val orbitFraction = solarOrbitFraction(spec.semiMajorAxisAu)
+            val angle = kotlin.math.atan2(position.yAu, position.xAu)
+            val planetSize = (solarPlanetSize(spec).value * if (compact) .72f else .86f).dp
+            val radius = orbitRadius * orbitFraction
+            val px = (orbitCenterX + kotlin.math.cos(angle).toFloat() * radius)
+                .coerceIn(planetSize.value / 2f + 3f, w.value - planetSize.value / 2f - 3f)
+            val py = (orbitCenterY + kotlin.math.sin(angle).toFloat() * radius)
+                .coerceIn(64f + planetSize.value / 2f, 440f - planetSize.value / 2f)
             Box(Modifier.offset(x = (px - planetSize.value / 2f).dp,
                 y = (py - planetSize.value / 2f).dp)
-                .size(planetSize + if (name == "Saturn") 20.dp else 0.dp)
+                .size(planetSize + if (spec.name == "Saturn") 24.dp else 0.dp)
                 .clickable { items.getOrNull(index)?.let(onSelect) },
                 contentAlignment = Alignment.Center) {
-                PlanetVisual(name, planetSize, orbitPulse)
+                PlanetVisual(spec.name, planetSize, orbitPulse)
             }
         }
         if (centerItem != null) {
-            Box(Modifier.offset(x = centerX - 30.dp, y = centerY - 30.dp)
-                .size(centerSize + 60.dp).drawBehind {
+            // Layered radial bloom: no outline, stroke or semi-transparent border.
+            Box(Modifier.offset(x = centerX - 56.dp, y = centerY - 56.dp)
+                .size(centerSize + 112.dp).drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    drawCircle(Brush.radialGradient(
-                        listOf(Color(0xFFFFD27A).copy(alpha = .58f), Color(0xFFFF765F).copy(alpha = .30f),
-                            Color(0xFFB34DFF).copy(alpha = .16f), Color.Transparent),
-                        glow, size.minDimension * .50f), size.minDimension * .50f, glow)
-                    drawCircle(Color(0xFFFFA66F).copy(alpha = .13f), size.minDimension * .44f, glow)
+                    val radius = size.minDimension * .5f
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to Color(0xFFFFE1A1).copy(alpha = .32f),
+                            .22f to Color(0xFFFFA06F).copy(alpha = .25f),
+                            .48f to Color(0xFFFF68A7).copy(alpha = .15f),
+                            .76f to Color(0xFFB34DFF).copy(alpha = .07f),
+                            1f to Color.Transparent,
+                            center = glow, radius = radius
+                        ), radius, glow
+                    )
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(Color(0xFFFFB76C).copy(alpha = .20f), Color.Transparent),
+                            glow, radius * .66f
+                        ), radius * .66f, glow
+                    )
                 })
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .clip(CircleShape).background(Color(0xFF171126))) {
@@ -789,42 +817,39 @@ private fun AllervueMockupHero(
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
                     onArtworkColor = onArtworkColor)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color.Transparent, .42f to Color.Transparent, .72f to Color(0xAA080611),
-                    1f to Color(0xF5080611))))
-                Text(shownCenterItem?.name ?: centerItem.name,
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = if (compact) 16.dp else 22.dp),
-                    color = Color.White, fontSize = if (compact) 17.sp else if (device.isTablet) 25.sp else 21.sp,
-                    lineHeight = if (compact) 20.sp else 27.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = .2.sp,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    0f to Color.Transparent, .68f to Color.Transparent, 1f to Color(0x66080611))))
             }
-            Column(Modifier.offset(y = centerY + centerSize + 8.dp).fillMaxWidth()
-                .padding(horizontal = if (compact) 20.dp else if (device.isTablet) 150.dp else 64.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(shownCenterItem?.overview?.takeIf { it.isNotBlank() }
-                    ?: "A new story is waiting to be discovered.",
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xAA0B0718)).padding(horizontal = 14.dp, vertical = 9.dp),
-                    color = Color(0xFFF8F3FF), fontSize = if (compact) 12.sp else if (device.isTablet) 15.sp else 13.sp,
-                    lineHeight = if (compact) 16.sp else 19.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.width(if (compact) 148.dp else 184.dp).height(if (compact) 40.dp else 46.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
-                    .clickable { shownCenterItem?.let(onPlay) }, contentAlignment = Alignment.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("▶", color = Color.White, fontSize = 17.sp)
-                        Spacer(Modifier.width(9.dp))
-                        Text("Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
+            // The play action intentionally overlaps the bottom edge of the artwork.
+            Box(Modifier.offset(x = (w - 174.dp) / 2, y = centerY + centerSize - 21.dp)
+                .width(if (compact) 158.dp else 174.dp).height(43.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
+                .clickable { shownCenterItem?.let(onPlay) },
+                contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("▶", color = Color.White, fontSize = 17.sp)
+                    Spacer(Modifier.width(9.dp))
+                    Text("Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+            // Title and synopsis sit below the complete circular orbit, aligned left.
+            Column(Modifier.offset(y = 458.dp).fillMaxWidth()
+                .padding(horizontal = if (compact) 22.dp else if (device.isTablet) 52.dp else 34.dp),
+                horizontalAlignment = Alignment.Start) {
+                Text(shownCenterItem?.name ?: centerItem.name,
+                    color = Color.White, fontSize = if (compact) 21.sp else if (device.isTablet) 28.sp else 24.sp,
+                    lineHeight = if (compact) 26.sp else 32.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(5.dp))
+                Text(shownCenterItem?.overview?.takeIf { it.isNotBlank() }
+                    ?: "A new story is waiting to be discovered.",
+                    Modifier.fillMaxWidth(),
+                    color = Color(0xFFE7DFEF), fontSize = if (compact) 12.sp else if (device.isTablet) 15.sp else 13.sp,
+                    lineHeight = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp),
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             repeat(5) { index ->
                 Box(Modifier.size(if (index == 0) 9.dp else 8.dp).clip(CircleShape)
