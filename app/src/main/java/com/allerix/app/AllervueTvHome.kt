@@ -346,7 +346,7 @@ private fun TvSolarSystemHero(
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().drawBehind {
                             drawCircle(Color.White.copy(alpha = if (focused) .30f else .16f),
-                                minOf(size.width, size.height) * .48f, style = Stroke(width = 1.2.dp.toPx()))
+                                size.toPx() * .48f, style = Stroke(width = 1.2.dp.toPx()))
                         })
                     }
                 }
