@@ -80,6 +80,10 @@ object Downloads {
                     it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
                 )
             }
+            val legacyFile = File(rec.file)
+            return if (legacyFile.exists() && legacyFile.length() > 0L)
+                DlState(DownloadManager.STATUS_SUCCESSFUL, legacyFile.length(), legacyFile.length())
+            else DlState(DownloadManager.STATUS_FAILED, 0L, 0L, 1004)
         }
         val f = File(rec.file)
         if (rec.status == DownloadManager.STATUS_SUCCESSFUL && f.exists()) {
@@ -165,7 +169,11 @@ object Downloads {
             if (existing != null) {
                 val current = state(ctx, existing)
                 if (current.status == DownloadManager.STATUS_SUCCESSFUL) return "Already downloaded"
-                if (current.status == DownloadManager.STATUS_PENDING || current.status == DownloadManager.STATUS_RUNNING) return "Download already in progress"
+                if (existing.dmId == 0L &&
+                    (current.status == DownloadManager.STATUS_PENDING || current.status == DownloadManager.STATUS_RUNNING)
+                ) return "Download already in progress"
+                // Stop any older system DownloadManager transfer and replace it with
+                // the silent in-app downloader so no system notification is posted.
                 remove(ctx, existing)
             }
             val full = Api.item(item.id)
