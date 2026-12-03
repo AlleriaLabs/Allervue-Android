@@ -305,7 +305,6 @@ internal fun AllervueHome(
     }
     var loading by remember(Api.userId) { mutableStateOf(cachedHome == null) }
     var failure by remember { mutableStateOf(false) }
-    val orbitRotation = remember { mutableFloatStateOf(0f) }
     val orbitZoom = remember { mutableFloatStateOf(1f) }
     // The solar system always has the same eight planets; pinch gestures adjust
     // the composition scale rather than adding/removing arbitrary orbiting nodes.
