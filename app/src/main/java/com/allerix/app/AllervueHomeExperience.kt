@@ -694,17 +694,17 @@ private fun AllervueMockupHero(
     onArtworkColor: (Color) -> Unit
 ) {
     val device = LocalAllervueDeviceProfile.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 470.dp else 420.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 570.dp else 535.dp)) {
         val w = maxWidth
         val h = maxHeight
         val compact = w < 430.dp
-        val centerSize = if (compact) 150.dp else if (device.isTablet) 224.dp else 190.dp
+        val centerSize = if (compact) 190.dp else if (device.isTablet) 292.dp else 238.dp
         val centerX = (w - centerSize) / 2
-        val centerY = if (compact) 86.dp else 92.dp
-        val names = listOf("Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune")
-        val xs = listOf(.075f, .155f, .245f, .335f, .665f, .765f, .865f, .945f)
-        val ys = listOf(.72f, .61f, .50f, .43f, .38f, .48f, .49f, .59f)
-        val sizes = listOf(34.dp, 48.dp, 58.dp, 42.dp, 76.dp, 68.dp, 56.dp, 54.dp)
+        val centerY = if (compact) 88.dp else if (device.isTablet) 102.dp else 94.dp
+        val names = SolarPlanets.map { it.name }
+        val sizes = SolarPlanets.map { solarPlanetSize(it) }
+        val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
+            automaticRotation / 360.0 * 365.256
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * .5f
             val cy = size.height * .48f
@@ -754,54 +754,64 @@ private fun AllervueMockupHero(
                 contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 20.sp) }
         }
         names.forEachIndexed { index, name ->
-            val planetSize = if (compact) sizes[index] * .78f else sizes[index]
-            val x = (w * xs[index] - planetSize / 2).coerceIn(0.dp, (w - planetSize).coerceAtLeast(0.dp))
-            val y = (h * ys[index] - planetSize / 2).coerceIn(82.dp, (h - planetSize - 18.dp).coerceAtLeast(82.dp))
-            Column(Modifier.offset(x = x, y = y).width(planetSize + 22.dp)
+            val spec = SolarPlanets[index]
+            val pos = solarPosition(spec, daysSinceJ2000)
+            val orbit = solarOrbitFraction(spec.semiMajorAxisAu)
+            val planetSize = (sizes[index].value * if (compact) .78f else 1f).dp
+            val px = (w.value * .5f + pos.xAu / 30.07f * w.value * .91f)
+                .coerceIn(planetSize.value / 2f + 4f, w.value - planetSize.value / 2f - 4f)
+            val py = (h.value * .48f + pos.yAu / 30.07f * h.value * 1.48f)
+                .coerceIn(86f + planetSize.value / 2f, h.value - planetSize.value / 2f - 90f)
+            Box(Modifier.offset(x = (px - planetSize.value / 2f).dp,
+                y = (py - planetSize.value / 2f).dp)
+                .size(planetSize + if (name == "Saturn") 20.dp else 0.dp)
                 .clickable { items.getOrNull(index)?.let(onSelect) },
-                horizontalAlignment = Alignment.CenterHorizontally) {
+                contentAlignment = Alignment.Center) {
                 PlanetVisual(name, planetSize, orbitPulse)
-                Text(name, color = Color.White, fontSize = if (compact) 9.sp else 11.sp,
-                    fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
         if (centerItem != null) {
-            Box(Modifier.offset(x = centerX - 18.dp, y = centerY - 18.dp).size(centerSize + 36.dp)
-                .drawBehind {
+            Box(Modifier.offset(x = centerX - 30.dp, y = centerY - 30.dp)
+                .size(centerSize + 60.dp).drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC56D).copy(alpha = .82f),
-                        Color(0xFFFF7D61).copy(alpha = .32f), Color(0xFFB34DFF).copy(alpha = .12f),
-                        Color.Transparent), glow, size.minDimension * .52f), size.minDimension * .52f, glow)
+                    drawCircle(Brush.radialGradient(
+                        listOf(Color(0xFFFFD27A).copy(alpha = .58f), Color(0xFFFF765F).copy(alpha = .30f),
+                            Color(0xFFB34DFF).copy(alpha = .16f), Color.Transparent),
+                        glow, size.minDimension * .50f), size.minDimension * .50f, glow)
+                    drawCircle(Color(0xFFFFA66F).copy(alpha = .13f), size.minDimension * .44f, glow)
                 })
-            Box(Modifier.offset(x = centerX, y = centerY).size(centerSize).clip(CircleShape)
-                .background(Brush.sweepGradient(listOf(Color(0xFFFFE18A), Color(0xFFFF865B), Color(0xFFFFD77A))))
-                .padding(4.dp)) {
-                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFF171126))) {
-                    HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                        Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
-                        fallbackModel = Api.heroImage(centerItem),
-                        onModelLoaded = { onCenterArtworkLoaded(centerItem) },
-                        onArtworkColor = onArtworkColor)
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Transparent, Color(0xDD100817)))))
-                    Text(shownCenterItem?.name ?: centerItem.name,
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                        color = Color.White, fontSize = if (compact) 14.sp else 18.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
+            Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
+                .clip(CircleShape).background(Color(0xFF171126))) {
+                HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
+                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
+                    fallbackModel = Api.heroImage(centerItem),
+                    onModelLoaded = { onCenterArtworkLoaded(centerItem) },
+                    onArtworkColor = onArtworkColor)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    0f to Color.Transparent, .42f to Color.Transparent, .72f to Color(0xAA080611),
+                    1f to Color(0xF5080611))))
+                Text(shownCenterItem?.name ?: centerItem.name,
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = if (compact) 16.dp else 22.dp),
+                    color = Color.White, fontSize = if (compact) 17.sp else if (device.isTablet) 25.sp else 21.sp,
+                    lineHeight = if (compact) 20.sp else 27.sp,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = .2.sp,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-            Column(Modifier.offset(y = centerY + centerSize - 1.dp).fillMaxWidth()
-                .padding(horizontal = if (compact) 50.dp else 110.dp),
+            Column(Modifier.offset(y = centerY + centerSize + 8.dp).fillMaxWidth()
+                .padding(horizontal = if (compact) 20.dp else if (device.isTablet) 150.dp else 64.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(shownCenterItem?.overview?.takeIf { it.isNotBlank() }
                     ?: "A new story is waiting to be discovered.",
-                    color = Color.White, fontSize = if (compact) 10.sp else 12.sp,
-                    lineHeight = if (compact) 13.sp else 16.sp, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xAA0B0718)).padding(horizontal = 14.dp, vertical = 9.dp),
+                    color = Color(0xFFF8F3FF), fontSize = if (compact) 12.sp else if (device.isTablet) 15.sp else 13.sp,
+                    lineHeight = if (compact) 16.sp else 19.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.width(if (compact) 138.dp else 178.dp).height(if (compact) 40.dp else 48.dp)
+                Box(Modifier.width(if (compact) 148.dp else 184.dp).height(if (compact) 40.dp else 46.dp)
                     .clip(RoundedCornerShape(30.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
                     .clickable { shownCenterItem?.let(onPlay) }, contentAlignment = Alignment.Center) {
@@ -825,41 +835,90 @@ private fun AllervueMockupHero(
 
 @Composable
 internal fun PlanetVisual(name: String, planetSize: androidx.compose.ui.unit.Dp, pulse: Float) {
-    val colors = when (name) {
-        "Mercury" -> listOf(Color(0xFFB7B0B8), Color(0xFF625A70), Color(0xFF28243A))
-        "Venus" -> listOf(Color(0xFFFFD27B), Color(0xFFB76B25), Color(0xFF60331F))
-        "Earth" -> listOf(Color(0xFF67C8FF), Color(0xFF1761A5), Color(0xFF09254F))
-        "Mars" -> listOf(Color(0xFFFF865A), Color(0xFFB83B28), Color(0xFF55202B))
-        "Jupiter" -> listOf(Color(0xFFFFD19A), Color(0xFFB36D42), Color(0xFF663A37))
-        "Saturn" -> listOf(Color(0xFFFFE3A4), Color(0xFFC08C4E), Color(0xFF70452F))
-        "Uranus" -> listOf(Color(0xFF9BF4F4), Color(0xFF38B6CB), Color(0xFF17617D))
-        else -> listOf(Color(0xFF4C8CFF), Color(0xFF1749C6), Color(0xFF071C69))
+    val palette = when (name) {
+        "Mercury" -> listOf(Color(0xFFE0D6CE), Color(0xFF817A82), Color(0xFF292B3C))
+        "Venus" -> listOf(Color(0xFFFFE0A0), Color(0xFFD28B42), Color(0xFF6E3926))
+        "Earth" -> listOf(Color(0xFFB2E9FF), Color(0xFF287CC4), Color(0xFF09254F))
+        "Mars" -> listOf(Color(0xFFFFB18A), Color(0xFFD44B32), Color(0xFF55202B))
+        "Jupiter" -> listOf(Color(0xFFFFE3BE), Color(0xFFC27A4C), Color(0xFF663A37))
+        "Saturn" -> listOf(Color(0xFFFFEBC0), Color(0xFFC99B61), Color(0xFF70452F))
+        "Uranus" -> listOf(Color(0xFFD0FFFF), Color(0xFF62C9D7), Color(0xFF17617D))
+        else -> listOf(Color(0xFF8DB8FF), Color(0xFF2459D6), Color(0xFF071C69))
     }
-    Box(Modifier.size(planetSize + if (name == "Saturn") 24.dp else 0.dp), contentAlignment = Alignment.Center) {
-        if (name == "Saturn") {
-            Box(Modifier.width(planetSize * 1.65f).height(planetSize * .42f).rotate(-22f)
-                .border(4.dp, Color(0xFFD9A76E).copy(alpha = .92f), CircleShape))
+    val ringed = name == "Saturn"
+    Box(Modifier.size(planetSize + if (ringed) 34.dp else 0.dp), contentAlignment = Alignment.Center) {
+        if (ringed) {
+            Box(Modifier.width(planetSize * 1.9f).height(planetSize * .58f).rotate(-22f)
+                .border(5.dp, Color(0xFFE8C18D).copy(alpha = .82f), CircleShape))
+            Box(Modifier.width(planetSize * 1.72f).height(planetSize * .42f).rotate(-22f)
+                .border(2.dp, Color(0xFF8F684D).copy(alpha = .9f), CircleShape))
         }
-        Box(Modifier.size(planetSize).clip(CircleShape).background(Brush.radialGradient(
-            listOf(Color.White.copy(alpha = .78f), colors[0], colors[1], colors[2]),
-            center = androidx.compose.ui.geometry.Offset(planetSize.value * .32f, planetSize.value * .27f),
-            radius = planetSize.value * .9f)).drawBehind {
-            drawCircle(Color.White.copy(alpha = .10f + pulse * .07f), size.minDimension * .48f)
-            if (name == "Earth") {
-                drawOval(Color(0xFF5ECF83).copy(alpha = .8f),
-                    androidx.compose.ui.geometry.Offset(size.width * .18f, size.height * .34f),
-                    androidx.compose.ui.geometry.Size(size.width * .28f, size.height * .18f))
-                drawOval(Color(0xFF5ECF83).copy(alpha = .7f),
-                    androidx.compose.ui.geometry.Offset(size.width * .52f, size.height * .56f),
-                    androidx.compose.ui.geometry.Size(size.width * .22f, size.height * .16f))
-            }
-            if (name == "Jupiter" || name == "Saturn") {
-                for (band in 0..3) drawLine(Color(0xFFFFE4C2).copy(alpha = .30f),
-                    androidx.compose.ui.geometry.Offset(0f, size.height * (.28f + band * .14f)),
-                    androidx.compose.ui.geometry.Offset(size.width, size.height * (.28f + band * .14f)),
-                    size.height * .055f)
-            }
-        })
+        Box(Modifier.size(planetSize).clip(CircleShape)
+            .background(Brush.radialGradient(
+                0f to palette[0], .34f to palette[1], .78f to palette[2], 1f to Color(0xFF080A1A),
+                center = androidx.compose.ui.geometry.Offset(planetSize.value * .30f, planetSize.value * .24f),
+                radius = planetSize.value * .92f
+            )).drawBehind {
+                val w = size.width
+                val h = size.height
+                // Realistic atmospheric limb and soft directional light.
+                drawCircle(Color.White.copy(alpha = .14f + pulse * .06f),
+                    radius = size.minDimension * .47f,
+                    center = androidx.compose.ui.geometry.Offset(w * .40f, h * .38f),
+                    style = Stroke(width = size.minDimension * .018f))
+                when (name) {
+                    "Earth" -> {
+                        drawOval(Color(0xFF54B978), androidx.compose.ui.geometry.Offset(w*.12f,h*.31f),
+                            androidx.compose.ui.geometry.Size(w*.32f,h*.23f))
+                        drawOval(Color(0xFF64C984), androidx.compose.ui.geometry.Offset(w*.51f,h*.52f),
+                            androidx.compose.ui.geometry.Size(w*.25f,h*.18f))
+                        drawOval(Color(0xFFB7F1E8).copy(alpha=.75f), androidx.compose.ui.geometry.Offset(w*.08f,h*.12f),
+                            androidx.compose.ui.geometry.Size(w*.34f,h*.09f))
+                    }
+                    "Jupiter", "Saturn" -> {
+                        for (band in 0..7) {
+                            val y = h * (.18f + band * .09f)
+                            drawLine(if (band % 2 == 0) Color(0xFFFFE7C9).copy(alpha=.48f)
+                                else Color(0xFF8E503D).copy(alpha=.36f),
+                                androidx.compose.ui.geometry.Offset(w*.04f,y),
+                                androidx.compose.ui.geometry.Offset(w*.96f,y), h*.055f)
+                        }
+                        if (name == "Jupiter") drawOval(Color(0xFFB9573D).copy(alpha=.9f),
+                            androidx.compose.ui.geometry.Offset(w*.58f,h*.57f),
+                            androidx.compose.ui.geometry.Size(w*.23f,h*.12f))
+                    }
+                    "Uranus", "Neptune" -> {
+                        for (band in 0..4) {
+                            val y = h * (.25f + band * .12f)
+                            drawLine(Color.White.copy(alpha=.12f),
+                                androidx.compose.ui.geometry.Offset(0f,y),
+                                androidx.compose.ui.geometry.Offset(w,y), h*.025f)
+                        }
+                    }
+                    "Mars", "Mercury" -> {
+                        val crater = if (name == "Mars") Color(0xFF692C2C) else Color(0xFF44404B)
+                        for (i in 0..5) {
+                            val x = w * ((i * 37 % 83 + 8) / 100f)
+                            val y = h * ((i * 23 % 79 + 10) / 100f)
+                            drawCircle(crater.copy(alpha=.32f), w*.055f, androidx.compose.ui.geometry.Offset(x,y))
+                            drawCircle(Color.White.copy(alpha=.10f), w*.043f,
+                                androidx.compose.ui.geometry.Offset(x-w*.012f,y-h*.012f), style=Stroke(width=1.dp.toPx()))
+                        }
+                    }
+                    "Venus" -> {
+                        for (band in 0..5) {
+                            val y = h * (.18f + band * .12f)
+                            drawLine(Color(0xFFFFE9B7).copy(alpha=.20f),
+                                androidx.compose.ui.geometry.Offset(0f,y),
+                                androidx.compose.ui.geometry.Offset(w,y-h*.04f), h*.035f)
+                        }
+                    }
+                }
+                drawCircle(Brush.radialGradient(
+                    listOf(Color.Transparent, Color(0xFF050716).copy(alpha=.08f), Color(0xFF02030A).copy(alpha=.62f)),
+                    center = androidx.compose.ui.geometry.Offset(w*.56f,h*.56f), radius = size.minDimension*.72f),
+                    size.minDimension*.72f, androidx.compose.ui.geometry.Offset(w*.56f,h*.56f))
+            })
     }
 }
 
