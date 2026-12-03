@@ -1187,7 +1187,7 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                                     Text(
                                         when {
                                             isDownloaded -> "Downloaded"
-                                            isDownloading -> if (currentDownload?.total ?: 0L > 0L) "Downloading · $downloadPercent%" else "Downloading…"
+                                            isDownloading -> if ((currentDownload?.total ?: 0L) > 0L) "Downloading · $downloadPercent%" else "Downloading…"
                                             currentDownload?.status == DownloadManager.STATUS_FAILED -> "Retry Download"
                                             else -> "Download"
                                         },
