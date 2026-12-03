@@ -647,7 +647,8 @@ internal fun AllervueHome(
             onCenterArtworkLoaded = { item ->
                 if (selected?.id == item.id) displayedCenterItem = item
             },
-            onArtworkColor = { }
+            onArtworkColor = { },
+            pageIndex = synchronizedCycle % 5
         )
 
         AllervueMockupShelves(
@@ -691,17 +692,20 @@ private fun AllervueMockupHero(
     onOpenNotification: (String) -> Unit,
     onSettings: () -> Unit,
     onCenterArtworkLoaded: (Item) -> Unit,
-    onArtworkColor: (Color) -> Unit
+    onArtworkColor: (Color) -> Unit,
+    pageIndex: Int
 ) {
     val device = LocalAllervueDeviceProfile.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 680.dp else 650.dp)) {
+    val orbitThumbnails = remember(items, centerItem?.id) { items.filter { it.id != centerItem?.id }.shuffled().take(8) }
+    val dotOrder = remember(pageIndex) { (0 until 5).shuffled() }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
         val w = maxWidth
         val compact = w < 430.dp
         val orbitDiameter = minOf(w.value * .94f, if (device.isTablet) 500f else 390f)
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
         val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 174.dp else if (device.isTablet) 226.dp else 204.dp
+        val centerSize = if (compact) 214.dp else if (device.isTablet) 286.dp else 252.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
@@ -773,6 +777,7 @@ private fun AllervueMockupHero(
             val orbitFraction = solarOrbitFraction(spec.semiMajorAxisAu)
             val angle = kotlin.math.atan2(position.yAu, position.xAu)
             val planetSize = (solarPlanetSize(spec).value * if (compact) .72f else .86f).dp
+            val orbitItem = orbitThumbnails.getOrNull(index)
             val radius = orbitRadius * orbitFraction
             val px = (orbitCenterX + kotlin.math.cos(angle).toFloat() * radius)
                 .coerceIn(planetSize.value / 2f + 3f, w.value - planetSize.value / 2f - 3f)
@@ -783,28 +788,38 @@ private fun AllervueMockupHero(
                 .size(planetSize + if (spec.name == "Saturn") 24.dp else 0.dp)
                 .clickable { items.getOrNull(index)?.let(onSelect) },
                 contentAlignment = Alignment.Center) {
-                PlanetVisual(spec.name, planetSize, orbitPulse)
+                if (orbitItem != null) {
+                    Box(Modifier.size(planetSize).clip(CircleShape).background(Color(0xFF171126))) {
+                        HomeArtwork(Api.poster(orbitItem), orbitItem.name,
+                            Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
+                            fallbackModel = Api.landscape(orbitItem))
+                        Box(Modifier.fillMaxSize().drawBehind {
+                            drawCircle(Color.White.copy(alpha = .16f), size.minDimension * .48f,
+                                style = Stroke(width = 1.dp.toPx()))
+                        })
+                    }
+                }
             }
         }
         if (centerItem != null) {
             // Layered radial bloom: no outline, stroke or semi-transparent border.
-            Box(Modifier.offset(x = centerX - 56.dp, y = centerY - 56.dp)
-                .size(centerSize + 112.dp).drawBehind {
+            Box(Modifier.offset(x = centerX - 84.dp, y = centerY - 84.dp)
+                .size(centerSize + 168.dp).drawBehind {
                     val glow = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val radius = size.minDimension * .5f
                     drawCircle(
                         Brush.radialGradient(
-                            0f to Color(0xFFFFE1A1).copy(alpha = .32f),
-                            .22f to Color(0xFFFFA06F).copy(alpha = .25f),
-                            .48f to Color(0xFFFF68A7).copy(alpha = .15f),
-                            .76f to Color(0xFFB34DFF).copy(alpha = .07f),
+                            0f to Color(0xFFFFF0B8).copy(alpha = .55f),
+                            .18f to Color(0xFFFFA06F).copy(alpha = .42f),
+                            .42f to Color(0xFFFF68A7).copy(alpha = .28f),
+                            .70f to Color(0xFFB34DFF).copy(alpha = .16f),
                             1f to Color.Transparent,
                             center = glow, radius = radius
                         ), radius, glow
                     )
                     drawCircle(
                         Brush.radialGradient(
-                            listOf(Color(0xFFFFB76C).copy(alpha = .20f), Color.Transparent),
+                            listOf(Color(0xFFFFD58A).copy(alpha = .38f), Color(0xFFFF7F9F).copy(alpha = .16f), Color.Transparent),
                             glow, radius * .66f
                         ), radius * .66f, glow
                     )
@@ -812,7 +827,7 @@ private fun AllervueMockupHero(
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .clip(CircleShape).background(Color(0xFF171126))) {
                 HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
+                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Fit,
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
                     onArtworkColor = onArtworkColor)
@@ -821,19 +836,16 @@ private fun AllervueMockupHero(
             }
             // The play action intentionally overlaps the bottom edge of the artwork.
             Box(Modifier.offset(x = (w - 174.dp) / 2, y = centerY + centerSize - 21.dp)
-                .width(if (compact) 158.dp else 174.dp).height(43.dp)
-                .clip(RoundedCornerShape(30.dp))
+                .size(if (compact) 52.dp else 60.dp)
+                .clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Color(0xFFFF5F91), Color(0xFF9227D1))))
                 .clickable { shownCenterItem?.let(onPlay) },
                 contentAlignment = Alignment.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("▶", color = Color.White, fontSize = 17.sp)
-                    Spacer(Modifier.width(9.dp))
-                    Text("Play Now", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = Color.White,
+                    modifier = Modifier.size(30.dp))
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
-            Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 16f).dp).fillMaxWidth()
+            Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 10f).dp).fillMaxWidth()
                 .padding(horizontal = if (compact) 22.dp else if (device.isTablet) 52.dp else 34.dp),
                 horizontalAlignment = Alignment.Start) {
                 Text(shownCenterItem?.name ?: centerItem.name,
@@ -851,9 +863,9 @@ private fun AllervueMockupHero(
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            repeat(5) { index ->
-                Box(Modifier.size(if (index == 0) 9.dp else 8.dp).clip(CircleShape)
-                    .background(if (index == 0) Color(0xFFFF6C9E) else Color.White.copy(alpha = .38f)))
+            dotOrder.forEachIndexed { slot, dot ->
+                Box(Modifier.size(if (dot == pageIndex) 10.dp else 8.dp).clip(CircleShape)
+                    .background(if (dot == pageIndex) Color(0xFFFF6C9E) else Color.White.copy(alpha = .38f)))
             }
         }
     }
@@ -1036,7 +1048,7 @@ private fun AllervueMockupShelves(
         }
     }
     val sectionStyle = Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-        .background(Color(0x66100A20)).padding(horizontal = 14.dp, vertical = 12.dp)
+        .background(Color(0x66100A20)).padding(horizontal = 14.dp, vertical = 6.dp)
     if (wide) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
@@ -1044,8 +1056,8 @@ private fun AllervueMockupShelves(
             FeaturedSection(Modifier.weight(.61f).then(sectionStyle))
         }
     } else {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)) {
             ContinueSection(Modifier.fillMaxWidth().then(sectionStyle))
             FeaturedSection(Modifier.fillMaxWidth().then(sectionStyle))
         }
