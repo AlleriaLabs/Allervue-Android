@@ -294,7 +294,6 @@ class PlayerActivity : ComponentActivity() {
             },
             onReady = { engineId ->
                 DiagnosticLog.record(this, "Playback engine ready: $engineId")
-                showHud("Playing with $engineId", 1800)
             },
             onBuffering = { buffering -> spinner.visibility = if (buffering) View.VISIBLE else View.GONE },
             onEnded = { engineId ->
@@ -1533,7 +1532,6 @@ class PlayerActivity : ComponentActivity() {
             playbackEngineManager.selectSubtitleTrack(playbackTrack(st, imageBased = true))
         }
         updateSubtitle()
-        showHud("Image subtitles: " + streamLabel(st), 1500)
     }
 
     private fun selectSubStream(i: Int) {
@@ -1563,7 +1561,6 @@ class PlayerActivity : ComponentActivity() {
                 updateSubtitle()
                 DiagnosticLog.record(this@PlayerActivity,
                     "Subtitle loaded: item=$requestedItemId stream=${st.index} codec=${st.codec} bytes=${bytes.size} cues=${parsed.size} first=${parsed.firstOrNull()?.startMs}ms")
-                showHud("Subtitles: " + streamLabel(st), 1500)
             } catch (e: Exception) {
                 if (requestedItemId == itemId && requestedSourceId == sourceId) {
                     DiagnosticLog.record(this@PlayerActivity,
