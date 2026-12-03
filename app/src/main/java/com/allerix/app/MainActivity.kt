@@ -118,18 +118,22 @@ fun App() {
     var forgotPassword by remember { mutableStateOf(false) }
     var pendingCrashReport by remember { mutableStateOf(DiagnosticLog.pendingFatalReport(ctx)) }
     LaunchedEffect(Unit) {
-        // Advance only as the local startup checks complete; this is a real
-        // determinate startup indicator, not an endlessly looping fake bar.
-        splashProgress = 0.22f
+        // Keep the animated solar-system intro on screen for about 2.5 seconds,
+        // while still completing the local session and recovery checks immediately.
+        splashProgress = 0.16f
         val sessionReady = Api.token.isNotEmpty()
-        splashProgress = 0.58f
+        delay(550)
+        splashProgress = 0.42f
         val recoveryReport = DiagnosticLog.pendingFatalReport(ctx)
         loggedIn = sessionReady
         pendingCrashReport = recoveryReport
-        splashProgress = 0.86f
-        delay(260)
+        delay(650)
+        splashProgress = 0.72f
+        delay(650)
+        splashProgress = 0.94f
+        delay(450)
         splashProgress = 1f
-        delay(220)
+        delay(200)
         splash = false
     }
 
