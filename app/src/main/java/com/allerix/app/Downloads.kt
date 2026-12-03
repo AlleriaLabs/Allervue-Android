@@ -33,7 +33,7 @@ data class DownloadRec(
 
 data class DlState(val status: Int, val done: Long, val total: Long, val reason: Int = 0)
 
-/** Private, in-app offline downloads. No Android DownloadManager notification is created. */
+/** Private, in-app offline downloads with persisted byte progress. No system download notification is created. */
 object Downloads {
     private val json = Json { ignoreUnknownKeys = true }
     private val ser = ListSerializer(DownloadRec.serializer())
