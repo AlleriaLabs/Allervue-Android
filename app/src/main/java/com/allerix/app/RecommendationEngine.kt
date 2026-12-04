@@ -67,6 +67,45 @@ object RecommendationEngine {
             .take(limit.coerceAtLeast(0)).map { it.first }
     }
 
+    /** Explains the strongest taste signal shared with this user's watched or saved titles. */
+    fun explanation(candidate: Item, history: List<Item>, favorites: List<Item>): String {
+        val weights = HashMap<String, Double>()
+        fun collect(item: Item, multiplier: Double) {
+            item.genres.orEmpty().forEach { add(weights, "genre", it, multiplier * 1.8) }
+            item.tags.orEmpty().forEach { add(weights, "tag", it, multiplier * 0.9) }
+            item.people.orEmpty().take(10).forEach { person ->
+                val kind = if (person.type.equals("Director", true)) "director" else "person"
+                add(weights, kind, person.name, multiplier * if (kind == "director") 1.0 else 0.25)
+            }
+            item.studios.orEmpty().forEach { add(weights, "studio", it.name, multiplier * 0.65) }
+            item.productionLocations.orEmpty().forEach { add(weights, "country", it, multiplier * 0.35) }
+        }
+        history.forEachIndexed { index, item ->
+            val recency = 1.0 / (1.0 + index / 16.0)
+            val repeats = 1.0 + ln(1.0 + item.userData?.playCount?.coerceAtLeast(0)?.toDouble().orZero()) * 0.22
+            collect(item, recency * repeats)
+        }
+        favorites.forEach { collect(it, 2.2) }
+        val candidateFeatures = buildList {
+            candidate.genres.orEmpty().forEach { add("genre" to it) }
+            candidate.tags.orEmpty().forEach { add("tag" to it) }
+            candidate.people.orEmpty().take(10).forEach { add((if (it.type.equals("Director", true)) "director" else "person") to it.name) }
+            candidate.studios.orEmpty().forEach { add("studio" to it.name) }
+            candidate.productionLocations.orEmpty().forEach { add("country" to it) }
+        }
+        val match = candidateFeatures.mapNotNull { (type, value) ->
+            value.takeIf { it.isNotBlank() }?.let { Triple(type, it, weights[key(type, it)] ?: 0.0) }
+        }.filter { it.third > 0.0 }.maxByOrNull { it.third }
+            ?: return "A fresh pick from your library"
+        return when (match.first) {
+            "genre" -> "Because you enjoy " + match.second
+            "director" -> "From a director you enjoy"
+            "person" -> "Featuring someone you've watched"
+            "studio" -> "From a studio you enjoy"
+            "tag" -> "Matches themes you watch"
+            else -> "Matches your viewing taste"
+        }
+    }
     private fun features(item: Item): Set<String> = buildSet {
         item.genres.orEmpty().forEach { add(key("genre", it)) }
         item.tags.orEmpty().forEach { add(key("tag", it)) }
