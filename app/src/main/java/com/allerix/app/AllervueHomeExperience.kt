@@ -1140,20 +1140,72 @@ private fun AllervueMockupShelves(
             }
         }
     }
-    // One shared background tile contains all five Home shelves.
+    // One continuous, full-bleed premium glass panel for all five Home shelves.
     Column(
         Modifier.fillMaxWidth()
-            // Full-bleed shelf card: no side gutters or rounded outer corners.
             .padding(vertical = 12.dp)
             .clip(RoundedCornerShape(0.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xDD211A38), Color(0xCC17152C), Color(0xBB2B1938))
+                    colorStops = arrayOf(
+                        0.0f to Color(0xF51A1730),
+                        0.42f to Color(0xF0181832),
+                        1.0f to Color(0xF522142F)
+                    )
                 )
             )
-            .border(1.dp, Color(0x44FF83B4), RoundedCornerShape(0.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .drawBehind {
+                // Soft ambient coral and violet light, kept behind the content.
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0x44FF5C9A), Color(0x14FF5C9A), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.08f),
+                        radius = size.width * 0.78f
+                    )
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0x333D9DFF), Color(0x123D9DFF), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.04f, size.height * 0.72f),
+                        radius = size.width * 0.62f
+                    )
+                )
+                // Fine glass highlights and a restrained lower edge glow.
+                drawRect(
+                    Brush.verticalGradient(
+                        0.0f to Color.White.copy(alpha = 0.075f),
+                        0.012f to Color.White.copy(alpha = 0.018f),
+                        0.08f to Color.Transparent,
+                        0.90f to Color.Transparent,
+                        1.0f to Color(0x22FF5C9A)
+                    )
+                )
+                drawLine(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0x99FF8CB8), Color(0x668D8BFF), Color.Transparent)
+                    ),
+                    start = androidx.compose.ui.geometry.Offset(0f, 0.5.dp.toPx()),
+                    end = androidx.compose.ui.geometry.Offset(size.width, 0.5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+                drawLine(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0x44FF78AA), Color.Transparent)
+                    ),
+                    start = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()),
+                    end = androidx.compose.ui.geometry.Offset(size.width, size.height - 1.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            .border(
+                width = 1.dp,
+                brush = Brush.horizontalGradient(
+                    listOf(Color(0x44A8A5FF), Color(0x99FF80B0), Color(0x5578DFFF))
+                ),
+                shape = RoundedCornerShape(0.dp)
+            )
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         ContinueSection(Modifier.fillMaxWidth())
         FeaturedSection(Modifier.fillMaxWidth())
