@@ -1077,14 +1077,30 @@ private fun AllervueMockupShelves(
                                 AsyncImage(Api.landscape(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 Box(
                                     Modifier.align(Alignment.Center)
-                                        .size(width = 62.dp, height = 44.dp)
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
-                                        .border(1.dp, Color.White.copy(alpha = .58f), RoundedCornerShape(24.dp))
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    Color(0xFFFFA66B).copy(alpha = .62f),
+                                                    Color(0xFFFF548F).copy(alpha = .58f),
+                                                    Color(0xFFD43DB4).copy(alpha = .62f)
+                                                )
+                                            )
+                                        )
+                                        .border(1.dp, Color.White.copy(alpha = .72f), CircleShape)
                                         .clickable { onPlay(item) },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("▶", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                    Canvas(Modifier.size(19.dp)) {
+                                        val play = androidx.compose.ui.graphics.Path().apply {
+                                            moveTo(size.width * .30f, size.height * .12f)
+                                            lineTo(size.width * .88f, size.height * .50f)
+                                            lineTo(size.width * .30f, size.height * .88f)
+                                            close()
+                                        }
+                                        drawPath(play, Color.White)
+                                    }
                                 }
                                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxWidth(progress / 100f).fillMaxHeight().background(Color(0xFFFF4F91))) }
                             }
