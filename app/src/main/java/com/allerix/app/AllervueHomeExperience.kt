@@ -1145,9 +1145,27 @@ private fun AllervueMockupShelves(
         ContinueSection(Modifier.fillMaxWidth())
         FeaturedSection(Modifier.fillMaxWidth())
     }
-    AllervueNewlyAddedShelf("Newly Added Movies", latestMovies, wide, onOpen)
-    AllervueNewlyAddedShelf("Newly Added Series", latestSeries, wide, onOpen)
-    AllervueNewlyAddedShelf("Newly Added Anime", latestAnime, wide, onOpen)
+    // Newly Added sits directly below Featured For You in its own unified
+    // background tile, keeping all three library categories visually grouped.
+    if (latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xDD211A38), Color(0xCC17152C), Color(0xBB2B1938))
+                    )
+                )
+                .border(1.dp, Color(0x44FF83B4), RoundedCornerShape(22.dp))
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            AllervueNewlyAddedShelf("Newly Added Movies", latestMovies, wide, onOpen)
+            AllervueNewlyAddedShelf("Newly Added Series", latestSeries, wide, onOpen)
+            AllervueNewlyAddedShelf("Newly Added Anime", latestAnime, wide, onOpen)
+        }
+    }
 }
 
 @Composable
