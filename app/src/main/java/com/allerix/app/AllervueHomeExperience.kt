@@ -1186,7 +1186,7 @@ private fun AllervueMockupShelves(
         Column(modifier) {
             SectionTitle("Featured For You")
             Text(
-                "Personalized from your Jellyfin watch history",
+                "Personalized from your Allervue watch history",
                 color = Color(0xFFBEB3CC), fontSize = 9.sp,
                 modifier = Modifier.padding(top = 2.dp, bottom = 7.dp)
             )
