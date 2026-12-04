@@ -1143,14 +1143,15 @@ private fun AllervueMockupShelves(
     // One shared background tile contains all five Home shelves.
     Column(
         Modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(22.dp))
+            // Full-bleed shelf card: no side gutters or rounded outer corners.
+            .padding(vertical = 12.dp)
+            .clip(RoundedCornerShape(0.dp))
             .background(
                 Brush.linearGradient(
                     listOf(Color(0xDD211A38), Color(0xCC17152C), Color(0xBB2B1938))
                 )
             )
-            .border(1.dp, Color(0x44FF83B4), RoundedCornerShape(22.dp))
+            .border(1.dp, Color(0x44FF83B4), RoundedCornerShape(0.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -1187,7 +1188,7 @@ private fun AllervueNewlyAddedShelf(
         }
         Spacer(Modifier.height(10.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(entries, key = { it.id }) { item ->
