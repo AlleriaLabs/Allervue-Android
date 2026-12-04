@@ -1387,7 +1387,7 @@ private fun RebuildSettingsScreen(
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(displayName, color = Color(0xFFF5F0FA), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Jellyfin account", color = Color(0xFFB8B0C6), fontSize = 13.sp)
+                        Text("Allervue account", color = Color(0xFFB8B0C6), fontSize = 13.sp)
                     }
                     Text("›", color = Color(0xFFB8B0C6), fontSize = 30.sp)
                 }
@@ -1425,7 +1425,7 @@ private fun RebuildSettingsScreen(
             item { RebuildSettingsLabel("DOWNLOADS") }
             item {
                 RebuildSettingsGroup {
-                    RebuildSettingsActionRow("Download quality", "Original source", onPlayback)
+                    RebuildSettingsInfoRow("Download quality", "Original source")
                     RebuildSettingsDivider()
                     RebuildSettingsSwitchRow("Wi-Fi only", wifiOnly) { enabled ->
                         wifiOnly = enabled
@@ -1588,6 +1588,15 @@ private fun RebuildSettingsActionRow(title: String, value: String?, onClick: () 
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!value.isNullOrBlank()) Text(value, color = Color(0xFFB8B0C6), fontSize = 14.sp)
         Text("›", color = Color(0xFFB8B0C6), fontSize = 26.sp, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+@Composable
+private fun RebuildSettingsInfoRow(title: String, value: String) {
+    Row(Modifier.fillMaxWidth().height(55.dp).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = Color(0xFFF5F0FA), fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(value, color = Color(0xFFB8B0C6), fontSize = 14.sp)
     }
 }
 
