@@ -1037,6 +1037,65 @@ internal fun PlanetVisual(name: String, planetSize: androidx.compose.ui.unit.Dp,
 }
 
 @Composable
+private fun AllervueHomeShelfTile(
+    accent: Color,
+    secondary: Color,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xF51B1832),
+                        Color(0xF019172D),
+                        Color(0xF5221935)
+                    )
+                )
+            )
+            .drawBehind {
+                // Separate, softly illuminated corner blooms give each shelf its own identity.
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = .22f), accent.copy(alpha = .07f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * .94f, size.height * .08f),
+                        radius = size.width * .78f
+                    )
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(secondary.copy(alpha = .15f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * .04f, size.height * .92f),
+                        radius = size.width * .68f
+                    )
+                )
+                drawRect(
+                    Brush.verticalGradient(
+                        0.0f to Color.White.copy(alpha = .065f),
+                        .06f to Color.Transparent,
+                        .90f to Color.Transparent,
+                        1.0f to accent.copy(alpha = .10f)
+                    )
+                )
+            }
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        accent.copy(alpha = .58f),
+                        Color.White.copy(alpha = .13f),
+                        secondary.copy(alpha = .42f)
+                    )
+                ),
+                shape = RoundedCornerShape(22.dp)
+            )
+            .padding(horizontal = 14.dp, vertical = 15.dp),
+        content = content
+    )
+}
+
+@Composable
 private fun AllervueMockupShelves(
     resume: List<Item>,
     featuredItems: List<Item>,
@@ -1140,78 +1199,42 @@ private fun AllervueMockupShelves(
             }
         }
     }
-    // One continuous, full-bleed premium glass panel for all five Home shelves.
+    // Five independent premium glass tiles create a clearer Home hierarchy.
+    // Each tile keeps the same visual language but gets its own ambient accent.
     Column(
-        Modifier.fillMaxWidth()
-            .padding(vertical = 12.dp)
-            .clip(RoundedCornerShape(0.dp))
-            .background(
-                Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0xF51A1730),
-                        0.42f to Color(0xF0181832),
-                        1.0f to Color(0xF522142F)
-                    )
-                )
-            )
-            .drawBehind {
-                // Soft ambient coral and violet light, kept behind the content.
-                drawRect(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0x44FF5C9A), Color(0x14FF5C9A), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.08f),
-                        radius = size.width * 0.78f
-                    )
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0x333D9DFF), Color(0x123D9DFF), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(size.width * 0.04f, size.height * 0.72f),
-                        radius = size.width * 0.62f
-                    )
-                )
-                // Fine glass highlights and a restrained lower edge glow.
-                drawRect(
-                    Brush.verticalGradient(
-                        0.0f to Color.White.copy(alpha = 0.075f),
-                        0.012f to Color.White.copy(alpha = 0.018f),
-                        0.08f to Color.Transparent,
-                        0.90f to Color.Transparent,
-                        1.0f to Color(0x22FF5C9A)
-                    )
-                )
-                drawLine(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0x99FF8CB8), Color(0x668D8BFF), Color.Transparent)
-                    ),
-                    start = androidx.compose.ui.geometry.Offset(0f, 0.5.dp.toPx()),
-                    end = androidx.compose.ui.geometry.Offset(size.width, 0.5.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-                drawLine(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0x44FF78AA), Color.Transparent)
-                    ),
-                    start = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()),
-                    end = androidx.compose.ui.geometry.Offset(size.width, size.height - 1.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-            .border(
-                width = 1.dp,
-                brush = Brush.horizontalGradient(
-                    listOf(Color(0x44A8A5FF), Color(0x99FF80B0), Color(0x5578DFFF))
-                ),
-                shape = RoundedCornerShape(0.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ContinueSection(Modifier.fillMaxWidth())
-        FeaturedSection(Modifier.fillMaxWidth())
-        AllervueNewlyAddedShelf("Newly Added Movies", latestMovies, wide, onOpen)
-        AllervueNewlyAddedShelf("Newly Added Series", latestSeries, wide, onOpen)
-        AllervueNewlyAddedShelf("Newly Added Anime", latestAnime, wide, onOpen)
+        AllervueHomeShelfTile(
+            accent = Color(0xFFFF5C91),
+            secondary = Color(0xFF9B5BFF)
+        ) {
+            ContinueSection(Modifier.fillMaxWidth())
+        }
+        AllervueHomeShelfTile(
+            accent = Color(0xFF7D8CFF),
+            secondary = Color(0xFFFF78B4)
+        ) {
+            FeaturedSection(Modifier.fillMaxWidth())
+        }
+        AllervueHomeShelfTile(
+            accent = Color(0xFFFF719D),
+            secondary = Color(0xFFFFB36B)
+        ) {
+            AllervueNewlyAddedShelf("Newly Added Movies", latestMovies, wide, onOpen)
+        }
+        AllervueHomeShelfTile(
+            accent = Color(0xFF8D78FF),
+            secondary = Color(0xFF59C8E8)
+        ) {
+            AllervueNewlyAddedShelf("Newly Added Series", latestSeries, wide, onOpen)
+        }
+        AllervueHomeShelfTile(
+            accent = Color(0xFF54D6CF),
+            secondary = Color(0xFF9B78FF)
+        ) {
+            AllervueNewlyAddedShelf("Newly Added Anime", latestAnime, wide, onOpen)
+        }
     }
 }
 
