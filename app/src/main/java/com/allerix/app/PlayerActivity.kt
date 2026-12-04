@@ -275,7 +275,8 @@ class PlayerActivity : ComponentActivity() {
         playerView = PlayerView(this).apply {
             player = this@PlayerActivity.player
             useController = false
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Start playback in Stretch mode by default; users can still cycle Fit/Stretch/Crop.
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
         exoEngine = ExoPlayerEngine(this, player, playerView)
         buildUi()
@@ -901,7 +902,7 @@ class PlayerActivity : ComponentActivity() {
             visibility = View.GONE
         }
         aspectHud = TextView(this).apply {
-            text = "FIT"; textSize = 12f; letterSpacing = 0.12f
+            text = "STRETCH"; textSize = 12f; letterSpacing = 0.12f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(0xFF180D19.toInt()); gravity = Gravity.CENTER
             setPadding(dp(18), dp(8), dp(18), dp(8))
@@ -2354,7 +2355,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun aspectName(): String {
         val i = resizeModes.indexOfFirst { it == playerView.resizeMode }
-        return resizeNames[if (i < 0) 0 else i]
+        return resizeNames[if (i < 0) 1 else i]
     }
 
     private fun cycleAspect() {
