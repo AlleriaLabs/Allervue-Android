@@ -691,7 +691,7 @@ internal fun AllervueHome(
 
         AllervueMockupShelves(
             resume = resume,
-            featuredItems = (picks + recent + listOfNotNull(featured)).distinctBy { it.id },
+            featuredItems = (if (picks.isNotEmpty()) picks else (listOfNotNull(featured) + recent)).distinctBy { it.id },
             latestMovies = latestMovies,
             latestSeries = latestSeries,
             latestAnime = latestAnime,
@@ -1185,7 +1185,12 @@ private fun AllervueMockupShelves(
     fun FeaturedSection(modifier: Modifier) {
         Column(modifier) {
             SectionTitle("Featured For You")
-            if (featuredItems.isEmpty()) Text("Your recommendations will appear here", color = Color(0xFFBEB3CC), fontSize = 12.sp)
+            Text(
+                "Personalized from your Jellyfin watch history",
+                color = Color(0xFFBEB3CC), fontSize = 9.sp,
+                modifier = Modifier.padding(top = 2.dp, bottom = 7.dp)
+            )
+            if (featuredItems.isEmpty()) Text("Watch a few titles to build your personal recommendations", color = Color(0xFFBEB3CC), fontSize = 12.sp)
             else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(featuredItems.take(12), key = { it.id }) { item ->
                     Column(Modifier.width(if (wide) 112.dp else 104.dp).clickable { onOpen(item) }) {
@@ -1194,6 +1199,12 @@ private fun AllervueMockupShelves(
                         }
                         Spacer(Modifier.height(5.dp))
                         Text(item.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            Api.personalizedReason(item.id) ?: "A fresh pick from your library",
+                            color = Color(0xFFFFB3C8), fontSize = 8.sp, lineHeight = 10.sp,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
