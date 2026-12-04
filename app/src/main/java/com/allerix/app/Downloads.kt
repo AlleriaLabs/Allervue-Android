@@ -3,14 +3,17 @@ package com.allerix.app
 import android.app.DownloadManager
 import android.content.Context
 import android.os.Environment
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import java.io.IOException
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.io.FileOutputStream
 import kotlinx.serialization.Serializable
@@ -37,8 +40,6 @@ data class DlState(val status: Int, val done: Long, val total: Long, val reason:
 object Downloads {
     private val json = Json { ignoreUnknownKeys = true }
     private val ser = ListSerializer(DownloadRec.serializer())
-    private val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val jobs = ConcurrentHashMap<String, Job>()
     private val client = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
 
     // App-specific storage requires no storage or notification permission.
@@ -106,7 +107,7 @@ object Downloads {
     }
 
     fun remove(ctx: Context, rec: DownloadRec) {
-        jobs.remove(rec.id)?.cancel()
+        WorkManager.getInstance(ctx).cancelUniqueWork(workName(rec.id))
         if (rec.dmId > 0L) {
             val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             runCatching { dm.remove(rec.dmId) }
@@ -162,7 +163,9 @@ object Downloads {
         e.apply()
     }
 
-    /** Queue a private in-app download and return immediately to the detail screen. */
+    private fun workName(id: String) = "allervue-offline-$id"
+
+    /** Queue a persistent private download; WorkManager survives process death and applies network constraints. */
     suspend fun start(ctx: Context, item: Item): String {
         try {
             val existing = list(ctx).firstOrNull { it.id == item.id }
@@ -195,17 +198,19 @@ object Downloads {
                 status = DownloadManager.STATUS_PENDING
             )
             save(ctx, list(ctx).filterNot { it.id == item.id } + rec)
-            val appContext = ctx.applicationContext
-            jobs[item.id] = workerScope.launch {
-                downloadMedia(appContext, rec)
-                val finishedRecord = list(appContext).firstOrNull { it.id == rec.id }
-                if (finishedRecord?.status == DownloadManager.STATUS_SUCCESSFUL) {
-                    saveSubtitles(appContext, full)
-                    runCatching { saveCover(appContext, full) }.getOrNull()?.let { cover ->
-                        if (cover.isNotEmpty()) update(appContext, rec.id) { it.copy(cover = cover) }
-                    }
-                }
-            }
+            val wifiOnly = prefs(ctx).getBoolean("wifi_only", true)
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<AllervueOfflineDownloadWorker>()
+                .setInputData(workDataOf(AllervueOfflineDownloadWorker.ITEM_ID to item.id))
+                .setConstraints(constraints)
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .addTag(workName(item.id))
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniqueWork(
+                workName(item.id), ExistingWorkPolicy.REPLACE, request
+            )
             return "Download started"
         } catch (e: Exception) {
             return "Couldn't start download (" + e.message + ")"
@@ -215,6 +220,19 @@ object Downloads {
     private fun update(ctx: Context, id: String, transform: (DownloadRec) -> DownloadRec) {
         synchronized(this) {
             save(ctx, list(ctx).map { if (it.id == id) transform(it) else it })
+        }
+    }
+
+    internal suspend fun performQueuedDownload(ctx: Context, id: String) {
+        val rec = list(ctx).firstOrNull { it.id == id } ?: throw IllegalStateException("Download record not found")
+        Api.load(ctx)
+        val full = Api.item(id)
+        downloadMedia(ctx, rec)
+        if (list(ctx).firstOrNull { it.id == id }?.status == DownloadManager.STATUS_SUCCESSFUL) {
+            runCatching { saveSubtitles(ctx, full) }
+            runCatching { saveCover(ctx, full) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { cover ->
+                update(ctx, id) { it.copy(cover = cover) }
+            }
         }
     }
 
@@ -230,7 +248,12 @@ object Downloads {
                 .header("X-Emby-Authorization", auth)
                 .build()
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IllegalStateException("HTTP " + response.code)
+                if (!response.isSuccessful) {
+                    if (response.code == 408 || response.code == 429 || response.code >= 500) {
+                        throw IOException("Temporary server response HTTP ${response.code}")
+                    }
+                    throw IllegalStateException("HTTP " + response.code)
+                }
                 val body = response.body ?: throw IllegalStateException("Empty server response")
                 val total = body.contentLength().coerceAtLeast(0L)
                 update(ctx, rec.id) { it.copy(totalBytes = total, status = DownloadManager.STATUS_RUNNING) }
@@ -272,8 +295,7 @@ object Downloads {
             update(ctx, rec.id) {
                 it.copy(status = DownloadManager.STATUS_FAILED, failureReason = 1004)
             }
-        } finally {
-            jobs.remove(rec.id)
+            throw e
         }
     }
 
@@ -297,5 +319,28 @@ object Downloads {
             }
         }
         update(ctx, full.id) { it.copy(subtitles = savedSubs) }
+    }
+}
+
+
+/** Persistent background worker for offline media. It reloads the signed-in session after process recreation. */
+class AllervueOfflineDownloadWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val itemId = inputData.getString(ITEM_ID) ?: return Result.failure()
+        return try {
+            Downloads.performQueuedDownload(applicationContext, itemId)
+            Result.success()
+        } catch (error: IOException) {
+            if (runAttemptCount < 5) Result.retry() else Result.failure()
+        } catch (error: Exception) {
+            Result.failure()
+        }
+    }
+
+    companion object {
+        const val ITEM_ID = "allervue_item_id"
     }
 }
