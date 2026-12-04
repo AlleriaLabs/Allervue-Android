@@ -427,7 +427,7 @@ private fun RebuildCatalog(
         when (sort) {
             "Z–A" -> base.sortedByDescending { it.name.lowercase() }
             "Year" -> base.sortedByDescending { it.year ?: 0 }
-            "Recently added" -> base.sortedByDescending { it.year ?: 0 }
+            "Recently added" -> base.sortedByDescending { it.dateCreated.orEmpty() }
             else -> base.sortedBy { it.name.lowercase() }
         }
     }
@@ -1326,7 +1326,11 @@ private fun RebuildSettingsScreen(
             "%.1f GB used".format(used / 1_000_000_000.0)
         }.getOrDefault("Unavailable")
     }
-    val displayName = Api.username.ifBlank { "Jellyfin user" }
+    val displayName = Api.username.ifBlank { "Allervue user" }
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "Unknown"
+    }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0A16))) {
         Canvas(Modifier.fillMaxSize()) {
@@ -1421,7 +1425,7 @@ private fun RebuildSettingsScreen(
             item { RebuildSettingsLabel("DOWNLOADS") }
             item {
                 RebuildSettingsGroup {
-                    RebuildSettingsActionRow("Download quality", "High", onPlayback)
+                    RebuildSettingsActionRow("Download quality", "Original source", onPlayback)
                     RebuildSettingsDivider()
                     RebuildSettingsSwitchRow("Wi-Fi only", wifiOnly) { enabled ->
                         wifiOnly = enabled
@@ -1463,7 +1467,7 @@ private fun RebuildSettingsScreen(
                 }
             }
             item {
-                Text("ALLERVUE  ·  1.4.0", color = Color(0x88D0C7D7), fontSize = 10.sp,
+                Text("ALLERVUE  ·  $appVersion", color = Color(0x88D0C7D7), fontSize = 10.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
