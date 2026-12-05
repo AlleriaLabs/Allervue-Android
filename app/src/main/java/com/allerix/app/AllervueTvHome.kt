@@ -387,8 +387,8 @@ private fun TvSolarSystemHero(
                         AsyncImage(model = Api.poster(item), contentDescription = item.name,
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().drawBehind {
-                            drawCircle(Color(0xCCFF8EBB).copy(alpha = if (focused) .75f else .16f),
-                                size.toPx() * .48f, style = Stroke(width = if (focused) 2.2.dp.toPx() else 1.2.dp.toPx()))
+                            drawCircle(Color(0xCCFF8EBB).copy(alpha = .16f),
+                                size.toPx() * .48f, style = Stroke(width = 1.2.dp.toPx()))
                         })
                     }
                 }
