@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
 
 // Ten-foot Home layout: resume-first hero followed by remote-focusable horizontal shelves.
@@ -56,6 +58,15 @@ internal fun AllervueTvHome(
     onSearch: () -> Unit,
     onSettings: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var notificationEntries by remember(Api.userId) {
+        mutableStateOf(AllervueNotificationStore.load(context))
+    }
+    LaunchedEffect(Api.userId) {
+        notificationEntries = runCatching { AllervueNotificationStore.sync(context) }
+            .getOrDefault(AllervueNotificationStore.load(context))
+    }
     val hero = resume.firstOrNull() ?: selected ?: featured ?: candidates.firstOrNull()
     val picks = remember(candidates, resume, hero) {
         candidates.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
@@ -88,7 +99,18 @@ internal fun AllervueTvHome(
             Text(".", color = TvCoral, fontSize = 29.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.weight(1f))
             TvHeaderAction("Search", onSearch)
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(10.dp))
+            AllervueNotificationBell(
+                entries = notificationEntries,
+                onRefresh = {
+                    notificationEntries = runCatching { AllervueNotificationStore.sync(context) }
+                        .getOrDefault(AllervueNotificationStore.load(context))
+                },
+                onOpenContent = { itemId ->
+                    scope.launch { runCatching { Api.item(itemId) }.getOrNull()?.let(onOpen) }
+                }
+            )
+            Spacer(Modifier.width(10.dp))
             TvHeaderAction("Profile", onSettings)
         }
 
