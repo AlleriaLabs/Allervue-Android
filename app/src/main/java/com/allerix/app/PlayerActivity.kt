@@ -1431,8 +1431,7 @@ class PlayerActivity : ComponentActivity() {
             shownText = ""
             return
         }
-        // The active decoder may be ExoPlayer, libmpv, or LibVLC. Read the shared
-        // engine position so custom text subtitles stay synchronized after engine fallback.
+        // Read the ExoPlayer position so custom text subtitles remain synchronized.
         val subtitlePositionMs = playbackPositionMs() - subDelayMs
         val txt = SubParser.activeText(cues, subtitlePositionMs)
         if (txt != shownText) {
