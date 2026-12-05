@@ -4,6 +4,7 @@ package com.allerix.app
 
 import android.app.DownloadManager
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -86,16 +87,20 @@ fun RebuildMainShell(onLogout: () -> Unit) {
     var tab by remember { mutableStateOf(RebuildTab.HOME) }
     val stack = remember { mutableStateListOf<Nav>() }
     val onPlay: (Item) -> Unit = { target ->
-        scope.launch {
+        if (!ParentalControls.isAllowed(ctx, target)) {
+            Toast.makeText(ctx, "Blocked by parental controls", Toast.LENGTH_SHORT).show()
+        } else scope.launch {
             val playable = if (target.type == "Series" || target.type == "Season")
                 runCatching { Api.nextEpisode(target.id, target.type) }.getOrNull() else target
-            if (playable != null) ctx.startActivity(
+            if (playable != null && ParentalControls.isAllowed(ctx, playable)) ctx.startActivity(
                 Intent(ctx, PlayerActivity::class.java).putExtra("id", playable.id).putExtra("title", playable.name)
-            )
+            ) else if (playable != null) Toast.makeText(ctx, "This episode is blocked by parental controls", Toast.LENGTH_SHORT).show()
         }
     }
     val onOpen: (Item) -> Unit = { target ->
-        stack.add(if (target.type in rebuildDetailTypes || !target.isFolder) Nav.Detail(target) else Nav.Grid(target))
+        if (!ParentalControls.isAllowed(ctx, target)) {
+            Toast.makeText(ctx, "Blocked by parental controls", Toast.LENGTH_SHORT).show()
+        } else stack.add(if (target.type in rebuildDetailTypes || !target.isFolder) Nav.Detail(target) else Nav.Grid(target))
     }
     val back: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     val signOut: () -> Unit = { stack.clear(); onLogout() }
@@ -143,6 +148,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             onAbout = { stack.add(Nav.About) },
                             onProfile = { stack.add(Nav.Profile) },
                             onAppearance = { stack.add(Nav.Appearance) },
+                            onParental = { stack.add(Nav.ParentalControls) },
                             onSignOut = signOut,
                             onWeb = { u, t -> stack.add(Nav.Web(u, t)) }
                         )
@@ -153,6 +159,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             onSignOut = signOut
                         )
                         Nav.Appearance -> AppearanceSettingsScreen(back)
+                        Nav.ParentalControls -> ParentalControlsScreen(back)
                         Nav.RequestShow -> RequestShowScreen(back)
                         Nav.ClientSettings -> ClientSettingsScreen(
                             back, onServerChanged = signOut, loggedIn = true,
@@ -332,30 +339,30 @@ private fun RebuildTvHome(
         val accountId = Api.userId
         try {
             coroutineScope {
-                val featuredTask = async { runCatching { Api.featured().firstOrNull() }.getOrNull() }
+                val featuredTask = async { runCatching { Api.featured().firstOrNull()?.takeIf { ParentalControls.isAllowed(context, it) } }.getOrNull() }
                 val resumeTask = async {
                     runCatching {
-                        Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) }
+                        ParentalControls.filter(context, Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) })
                     }.getOrDefault(emptyList())
                 }
-                val recentTask = async { runCatching { Api.trending() }.getOrDefault(emptyList()) }
+                val recentTask = async { runCatching { ParentalControls.filter(context, Api.trending()) }.getOrDefault(emptyList()) }
                 val moviesTask = async {
                     runCatching {
                         Api.latestFromLibraries(
                             listOf("Jellyfin Movies Library", "Jellyfin Kid's Movies Library"),
                             listOf("Movie")
                         )
-                    }.getOrDefault(emptyList())
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
                 }
                 val seriesTask = async {
                     runCatching {
                         Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series"))
-                    }.getOrDefault(emptyList())
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
                 }
                 val animeTask = async {
                     runCatching {
                         Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
-                    }.getOrDefault(emptyList())
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
                 }
 
                 featured = featuredTask.await()
@@ -481,6 +488,7 @@ private fun RebuildCatalog(
     modifier: Modifier = Modifier, onBack: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var entries by remember(type) { mutableStateOf(emptyList<Item>()) }
     var loading by remember(type) { mutableStateOf(true) }
     var query by remember(type) { mutableStateOf("") }
@@ -509,6 +517,7 @@ private fun RebuildCatalog(
             }.getOrDefault(emptyList())
             else -> emptyList()
         }
+        entries = ParentalControls.filter(context, entries)
         loading = false
     }
 
@@ -1057,6 +1066,7 @@ private fun formatCollectionBytes(bytes: Long): String {
 }
 @Composable
 private fun RebuildSearch(onOpen: (Item) -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Item>()) }
     var busy by remember { mutableStateOf(false) }
@@ -1072,7 +1082,7 @@ private fun RebuildSearch(onOpen: (Item) -> Unit, back: () -> Unit) {
         delay(350)
         busy = true
         try {
-            results = Api.search(term)
+            results = ParentalControls.filter(context, Api.search(term))
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -1418,7 +1428,7 @@ private fun RebuildFolderScreen(folder: Item, onOpen: (Item) -> Unit, back: () -
 private fun RebuildSettingsScreen(
     back: () -> Unit, onRequest: () -> Unit, onClient: () -> Unit,
     onPlayback: () -> Unit, onDiagnostics: () -> Unit, onAbout: () -> Unit,
-    onProfile: () -> Unit, onAppearance: () -> Unit,
+    onProfile: () -> Unit, onAppearance: () -> Unit, onParental: () -> Unit,
     onSignOut: () -> Unit, onWeb: (String, String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1504,6 +1514,8 @@ private fun RebuildSettingsScreen(
             item {
                 RebuildSettingsGroup {
                     RebuildSettingsActionRow("Appearance", "Theme & display", onAppearance)
+                    RebuildSettingsDivider()
+                    RebuildSettingsActionRow("Parental Controls", if (ParentalControls.hasPin(context)) "PIN protected" else "Set up a PIN", onParental)
                 }
             }
             item { RebuildSettingsLabel("PLAYBACK") }
