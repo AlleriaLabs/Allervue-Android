@@ -118,17 +118,6 @@ internal fun AllervueTvHome(
             TvHeaderAction("Profile", onSettings)
         }
 
-        // Put the personalized feature directly under the app header so it
-        // is the first destination users see when Home opens.
-        Text(
-            "FEATURED FOR YOU",
-            color = Color(0xFFFF9AB8),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp,
-            modifier = Modifier.padding(start = 34.dp, top = 8.dp, bottom = 2.dp)
-        )
-
         // Ten-foot solar-system hero: large center feature with eight
         // remote-focusable content planets arranged in stable orbital lanes.
         TvSolarSystemHero(
@@ -139,23 +128,13 @@ internal fun AllervueTvHome(
             onOpen = onOpen
         )
 
-        if (resume.isNotEmpty() || picks.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
+        if (resume.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     .background(Color(0x66100A20))
                     .padding(vertical = 12.dp)
             ) {
-                if (picks.isNotEmpty()) {
-                    TvHomeShelf(
-                        title = "Featured For You",
-                        items = picks,
-                        resumeItems = false,
-                        onFocusItem = onSelect,
-                        onOpen = onOpen,
-                        onPlay = onPlay
-                    )
-                }
                 if (resume.isNotEmpty()) {
                     TvHomeShelf(
                         title = "Continue Watching",
@@ -178,7 +157,7 @@ internal fun AllervueTvHome(
             }
         }
 
-        if (resume.isEmpty() && picks.isEmpty() && latestMovies.isEmpty() && latestSeries.isEmpty() && latestAnime.isEmpty()) {
+        if (resume.isEmpty() && latestMovies.isEmpty() && latestSeries.isEmpty() && latestAnime.isEmpty()) {
             Text(
                 "Your Jellyfin library is ready. Add titles to discover something to watch.",
                 color = TvMuted,
@@ -360,11 +339,11 @@ private fun TvSolarSystemHero(
         }
     }
     val rotation = orbitRotation.value
-    BoxWithConstraints(Modifier.fillMaxWidth().height(570.dp).padding(horizontal = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(520.dp).padding(horizontal = 24.dp)) {
         val w = maxWidth
         val orbitRadius = minOf(w.value * .34f, 218f)
         val orbitCenterX = w.value * .70f
-        val orbitCenterY = 275f
+        val orbitCenterY = 245f
         val centerSize = 326.dp
         val centerX = (orbitCenterX - centerSize.value / 2f).dp
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
@@ -408,7 +387,7 @@ private fun TvSolarSystemHero(
             val px = (orbitCenterX + kotlin.math.cos(phase).toFloat() * radius)
                 .coerceIn(size.value / 2f + 2f, w.value - size.value / 2f - 2f)
             val py = (orbitCenterY + kotlin.math.sin(phase).toFloat() * radius)
-                .coerceIn(24f + size.value / 2f, 535f - size.value / 2f)
+                .coerceIn(18f + size.value / 2f, 490f - size.value / 2f)
             var focused by remember { mutableStateOf(false) }
             Box(Modifier.offset(x = (px - size.value / 2f).dp, y = (py - size.value / 2f).dp)
                 .size(size + if (name == "Saturn") 24.dp else 0.dp)
@@ -485,7 +464,7 @@ private fun TvSolarSystemHero(
                         Color.Transparent, Color(0xFF10091D).copy(alpha = .30f))))
                 })
             }
-            Box(Modifier.offset(x = 20.dp, y = 414.dp)
+            Box(Modifier.offset(x = 20.dp, y = 380.dp)
                 .size(width = 190.dp, height = 80.dp)
                 .drawBehind {
                     val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
@@ -509,15 +488,12 @@ private fun TvSolarSystemHero(
                 }
             }
             Column(
-                Modifier.offset(x = 22.dp, y = 120.dp)
+                Modifier.offset(x = 22.dp, y = 24.dp)
                     .width((w * .34f).coerceAtLeast(220.dp))
-                    .height(250.dp),
+                    .height(230.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.Start
             ) {
-                Text("FEATURED FOR YOU", color = TvCoral, fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                Spacer(Modifier.height(14.dp))
                 Text(featured.name, color = Color.White, fontSize = 31.sp, lineHeight = 37.sp,
                     fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))

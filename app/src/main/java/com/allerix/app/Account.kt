@@ -1066,43 +1066,36 @@ fun ProfileScreen(
 @Composable
 fun AppearanceSettingsScreen(back: () -> Unit) {
     val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("allervue_appearance", Context.MODE_PRIVATE) }
-    var mode by remember { mutableStateOf(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM") }
-    val options = listOf("SYSTEM" to "Follow device", "DARK" to "Dark", "LIGHT" to "Light")
-    Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF351719), Color(0xFF21142D), Color(0xFF24145A), Color(0xFF061B20)))).verticalScroll(rememberScrollState())) {
+    // Normalize any previously saved Light/System preference to the app-wide dark theme.
+    LaunchedEffect(Unit) {
+        ctx.getSharedPreferences("allervue_appearance", Context.MODE_PRIVATE)
+            .edit().putString("theme_mode", "DARK").apply()
+    }
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.linearGradient(listOf(Color(0xFF351719), Color(0xFF21142D), Color(0xFF24145A), Color(0xFF061B20))))
+            .verticalScroll(rememberScrollState())
+    ) {
         ScreenHeader("Appearance", back)
         Text("THEME", color = DriftMuted, fontSize = 12.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
             modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp))
-        options.forEach { (value, label) ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(DriftPanel)
-                    .border(1.dp, if (mode == value) DriftCoral.copy(alpha = .72f) else DriftBorder, RoundedCornerShape(18.dp)).clickable {
-                    mode = value
-                    prefs.edit().putString("theme_mode", value).apply()
-                    (ctx as? android.app.Activity)?.recreate()
-                }.padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, color = DriftText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(when (value) {
-                        "DARK" -> "Always use the dark Allervue interface"
-                        "LIGHT" -> "Always use the light Allervue interface"
-                        else -> "Match your Android display setting"
-                    }, color = Grey, fontSize = 12.sp)
-                }
-                RadioButton(selected = mode == value, onClick = {
-                    mode = value
-                    prefs.edit().putString("theme_mode", value).apply()
-                    (ctx as? android.app.Activity)?.recreate()
-                }, colors = RadioButtonDefaults.colors(selectedColor = DriftCoral, unselectedColor = DriftMuted))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(DriftPanel)
+                .border(1.dp, DriftCoral.copy(alpha = .72f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Dark", color = DriftText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Allervue uses the same dark interface across every screen and device.",
+                    color = Grey, fontSize = 12.sp)
             }
-            Spacer(Modifier.height(5.dp))
+            Text("✓", color = DriftCoral, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        Text("The selected theme is saved on this device and applied immediately.",
+        Text("The dark appearance is fixed to keep Home, Library, settings, dialogs, and playback visually consistent.",
             color = Grey, fontSize = 12.sp, modifier = Modifier.padding(20.dp))
     }
 }

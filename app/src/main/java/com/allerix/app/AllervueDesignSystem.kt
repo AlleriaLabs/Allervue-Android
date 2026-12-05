@@ -1,12 +1,10 @@
 package com.allerix.app
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -46,43 +44,21 @@ internal object AllervueDesign {
 
 @Composable
 internal fun AllervueTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val mode = context.getSharedPreferences("allervue_appearance", android.content.Context.MODE_PRIVATE)
-        .getString("theme_mode", "SYSTEM") ?: "SYSTEM"
-    val dark = when (mode) {
-        "DARK" -> true
-        "LIGHT" -> false
-        else -> isSystemInDarkTheme()
-    }
-    val colors = if (dark) {
-        darkColorScheme(
-            primary = AllervueDesign.Cyan,
-            secondary = AllervueDesign.Violet,
-            tertiary = AllervueDesign.Gold,
-            background = AllervueDesign.DarkBackground,
-            surface = AllervueDesign.DarkSurface,
-            surfaceVariant = AllervueDesign.DarkSurfaceElevated,
-            onPrimary = Color(0xFF071014),
-            onBackground = AllervueDesign.DarkText,
-            onSurface = AllervueDesign.DarkText,
-            onSurfaceVariant = AllervueDesign.DarkMuted,
-            error = AllervueDesign.Danger
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(0xFF168F8A),
-            secondary = Color(0xFF7061D8),
-            tertiary = Color(0xFF9A7436),
-            background = AllervueDesign.LightBackground,
-            surface = AllervueDesign.LightSurface,
-            surfaceVariant = AllervueDesign.LightSurfaceElevated,
-            onPrimary = Color.White,
-            onBackground = AllervueDesign.LightText,
-            onSurface = AllervueDesign.LightText,
-            onSurfaceVariant = AllervueDesign.LightMuted,
-            error = AllervueDesign.Danger
-        )
-    }
+    // Allervue is intentionally dark-only so every destination stays visually
+    // consistent regardless of Android's system appearance or older saved settings.
+    val colors = darkColorScheme(
+        primary = AllervueDesign.Cyan,
+        secondary = AllervueDesign.Violet,
+        tertiary = AllervueDesign.Gold,
+        background = AllervueDesign.DarkBackground,
+        surface = AllervueDesign.DarkSurface,
+        surfaceVariant = AllervueDesign.DarkSurfaceElevated,
+        onPrimary = Color(0xFF071014),
+        onBackground = AllervueDesign.DarkText,
+        onSurface = AllervueDesign.DarkText,
+        onSurfaceVariant = AllervueDesign.DarkMuted,
+        error = AllervueDesign.Danger
+    )
     MaterialTheme(
         colorScheme = colors,
         shapes = Shapes(
