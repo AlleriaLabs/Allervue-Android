@@ -22,8 +22,8 @@ android {
         applicationId = "com.allerix.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 39
-        versionName = "3.1.0"
+        versionCode = 40
+        versionName = "3.1.1"
     }
     signingConfigs {
         if (hasReleaseSigning) {
