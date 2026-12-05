@@ -1090,10 +1090,6 @@ fun rememberDownloadStarter(): (Item) -> Unit {
         if (item != null) go(item)
     }
     return { item ->
-        if (!ParentalControls.isAllowed(ctx, item)) {
-            Toast.makeText(ctx, "Download blocked by parental controls", Toast.LENGTH_SHORT).show()
-            return@return
-        }
         val missing = Downloads.requiredPermissions().filter {
             ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED
         }
