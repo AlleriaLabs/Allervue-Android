@@ -48,6 +48,7 @@ internal fun AllervueTvHome(
     featured: Item?,
     selected: Item?,
     candidates: List<Item>,
+    personalizedPicks: List<Item>,
     resume: List<Item>,
     latestMovies: List<Item>,
     latestSeries: List<Item>,
@@ -68,8 +69,11 @@ internal fun AllervueTvHome(
             .getOrDefault(AllervueNotificationStore.load(context))
     }
     val hero = resume.firstOrNull() ?: selected ?: featured ?: candidates.firstOrNull()
-    val picks = remember(candidates, resume, hero) {
-        candidates.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
+    // Use the same watch-history/favorites ranked recommendations as mobile.
+    // General candidates are only a fallback for accounts with no recommendations yet.
+    val picks = remember(personalizedPicks, candidates, resume, hero) {
+        val source = personalizedPicks.ifEmpty { candidates }
+        source.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
             .distinctBy { it.id }.take(16)
     }
     val progress = hero?.let { item ->
