@@ -376,8 +376,8 @@ private fun RebuildTvHome(
                     Api.personalizedPicks((resume + recent).map { it.id }.toSet())
                 }.getOrDefault(emptyList())
                 if (Api.userId == accountId) {
-                    picks = ranked
-                    selected = ranked.firstOrNull() ?: featured ?: resume.firstOrNull() ?: recent.firstOrNull()
+                    picks = ParentalControls.filter(context, ranked)
+                    selected = picks.firstOrNull() ?: featured ?: resume.firstOrNull() ?: recent.firstOrNull()
                 }
             }
         } catch (error: Exception) {
@@ -1157,15 +1157,17 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                 runCatching { Api.children(firstSeason.id) }
                     .getOrDefault(emptyList())
                     .filter { it.type == "Episode" }
+                    .let { ParentalControls.filter(ctx, it) }
                     .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
             } else emptyList()
         } else if (base.type == "Season") {
             episodes = runCatching { Api.children(base.id) }
                 .getOrDefault(emptyList())
                 .filter { it.type == "Episode" }
+                .let { ParentalControls.filter(ctx, it) }
                 .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
         }
-        similar = runCatching { Api.similar(base.id) }.getOrDefault(emptyList())
+        similar = runCatching { ParentalControls.filter(ctx, Api.similar(base.id)) }.getOrDefault(emptyList())
     }
 
     val video = item.mediaSources?.firstOrNull()?.streams?.firstOrNull { it.type == "Video" }
@@ -1365,6 +1367,7 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                                         episodes = runCatching { Api.children(seasons[i].id) }
                                             .getOrDefault(emptyList())
                                             .filter { it.type == "Episode" }
+                                            .let { ParentalControls.filter(ctx, it) }
                                             .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
                                     }
                                 }.padding(horizontal=14.dp,vertical=9.dp),fontSize=12.sp)
