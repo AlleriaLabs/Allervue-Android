@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
@@ -123,7 +125,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                 RebuildNavigationRail(tab, isTv = device.isTv, onSelect = selectTab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Clip each destination's scrolling content to its own pane.
+                // The primary navigation remains outside this viewport and pinned.
+                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     when (top) {
                         null -> when (tab) {
                             RebuildTab.HOME -> if (device.isTv) {
@@ -182,6 +186,7 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
     Column(
         Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
+            .verticalScroll(rememberScrollState())
             .focusGroup()
             .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -236,7 +241,6 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                     maxLines = 1)
             }
         }
-        Spacer(Modifier.weight(1f))
         Text("ALLERVUE", color = Color(0xFF887D96), fontSize = 8.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     }
