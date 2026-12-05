@@ -349,13 +349,13 @@ private fun TvSolarSystemHero(
         }
     }
     val rotation = orbitRotation.value
-    BoxWithConstraints(Modifier.fillMaxWidth().height(650.dp).padding(horizontal = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(570.dp).padding(horizontal = 24.dp)) {
         val w = maxWidth
-        val orbitRadius = minOf(w.value * .46f, 218f)
-        val orbitCenterX = w.value * .5f
-        val orbitCenterY = 250f
+        val orbitRadius = minOf(w.value * .34f, 218f)
+        val orbitCenterX = w.value * .70f
+        val orbitCenterY = 275f
         val centerSize = 326.dp
-        val centerX = (w - centerSize) / 2
+        val centerX = (orbitCenterX - centerSize.value / 2f).dp
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
             val cx = orbitCenterX.dp.toPx()
@@ -397,7 +397,7 @@ private fun TvSolarSystemHero(
             val px = (orbitCenterX + kotlin.math.cos(phase).toFloat() * radius)
                 .coerceIn(size.value / 2f + 2f, w.value - size.value / 2f - 2f)
             val py = (orbitCenterY + kotlin.math.sin(phase).toFloat() * radius)
-                .coerceIn(30f + size.value / 2f, 455f - size.value / 2f)
+                .coerceIn(24f + size.value / 2f, 535f - size.value / 2f)
             var focused by remember { mutableStateOf(false) }
             Box(Modifier.offset(x = (px - size.value / 2f).dp, y = (py - size.value / 2f).dp)
                 .size(size + if (name == "Saturn") 24.dp else 0.dp)
@@ -469,7 +469,7 @@ private fun TvSolarSystemHero(
                         Color.Transparent, Color(0xFF10091D).copy(alpha = .30f))))
                 })
             }
-            Box(Modifier.offset(x = (w - 190.dp) / 2, y = centerY + centerSize - 24.dp)
+            Box(Modifier.offset(x = 20.dp, y = 414.dp)
                 .size(width = 190.dp, height = 80.dp)
                 .drawBehind {
                     val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
@@ -489,15 +489,23 @@ private fun TvSolarSystemHero(
                     }
                 }
             }
-            Column(Modifier.offset(y = 468.dp).fillMaxWidth()
-                .padding(horizontal = 48.dp), horizontalAlignment = Alignment.Start) {
-                Text(featured.name, color = Color.White, fontSize = 28.sp, lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
+            Column(
+                Modifier.offset(x = 22.dp, y = 142.dp)
+                    .width((w * .34f).coerceAtLeast(220.dp))
+                    .height(250.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text("FEATURED FOR YOU", color = TvCoral, fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(14.dp))
+                Text(featured.name, color = Color.White, fontSize = 31.sp, lineHeight = 37.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(12.dp))
                 Text(featured.overview?.takeIf { it.isNotBlank() }
                     ?: "A new story is waiting to be discovered.",
-                    color = Color(0xFFE7DFEF), fontSize = 16.sp, lineHeight = 22.sp,
-                    fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    color = Color(0xFFE7DFEF), fontSize = 16.sp, lineHeight = 23.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 5, overflow = TextOverflow.Ellipsis)
             }
         }
     }
