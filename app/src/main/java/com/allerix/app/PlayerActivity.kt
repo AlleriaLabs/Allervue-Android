@@ -1957,9 +1957,9 @@ class PlayerActivity : ComponentActivity() {
                         }
                         return
                     }
-remove switch fallback branch                    PlaybackAction.STOP -> {
+                    PlaybackAction.STOP -> {
                         val hint = if (kind == PlaybackFailureKind.CODEC_OR_CONTAINER)
-                            " This format needs another playback engine." else " Check the connection and try again."
+                            " The selected format could not be decoded." else " Check the connection and try again."
                         showHud("Playback error: ${error.errorCodeName}$detail$hint", 8000)
                     }
                 }
