@@ -12,7 +12,7 @@ Version 3.0.1 is a major experience update focused on navigation, discovery, pla
 
 - **Redesigned navigation** — dedicated experiences for Discover, Catalog, Saved, Downloads, Search, Details, and Settings.
 - **Personalized discovery** — *Picked for You* recommendations informed by local Jellyfin watch history and favorites.
-- **Custom video player** — landscape playback with ExoPlayer as the primary engine and LibVLC as the fallback.
+- **Custom video player** — landscape playback using AndroidX Media3 / ExoPlayer.
 - **Smarter track selection** — improved audio and subtitle matching using stream IDs, language, and track titles.
 - **Adaptive interfaces** — layouts for phones and tablets, plus Android TV navigation and remote-focus support.
 - **Playback refinements** — improved playback interactions and controls.
@@ -108,7 +108,7 @@ Production releases are handled by the **Allervue Android Release** workflow. Re
 | Compile / target SDK | 34 |
 | Java target | 17 |
 | Primary playback | AndroidX Media3 / ExoPlayer |
-| Fallback playback | VideoLAN LibVLC |
+| Playback | AndroidX Media3 / ExoPlayer |
 | Networking | OkHttp |
 | Serialization | kotlinx.serialization |
 | Media backend | Jellyfin |
