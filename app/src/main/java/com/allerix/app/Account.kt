@@ -274,15 +274,15 @@ fun ForgotPasswordScreen(initialPin: String = "", onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var username by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf(initialPin) }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var stage by remember { mutableIntStateOf(if (initialPin.isNotBlank()) 1 else 0) }
     LaunchedEffect(initialPin) {
         if (initialPin.isNotBlank()) {
             pin = initialPin
             stage = 1
         }
     }
-    var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    var stage by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
