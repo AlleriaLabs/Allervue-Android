@@ -118,7 +118,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Keep the animated Home background inside the content pane; tablet
         // navigation remains a stable rail alongside it.
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().focusGroup()) {
             if (railMode) {
                 RebuildNavigationRail(tab, isTv = device.isTv, onSelect = selectTab)
             }
@@ -204,6 +204,7 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                     .clip(RoundedCornerShape(17.dp))
                     .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
                     .clickable { onSelect(destination) }
+                    .focusable()
                     .onFocusChanged { focused = it.isFocused }
                     .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
                     .padding(vertical = if (isTv) 15.dp else 11.dp),
