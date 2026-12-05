@@ -24,9 +24,9 @@ Android TV remote behavior is still subject to physical-device validation.
 
 Allervue manages playback automatically; the player does not expose a manual engine switch.
 
-1. Allervue attempts playback with AndroidX Media3 / ExoPlayer.
-2. When required, it can retry through Jellyfin's playback/transcoding path.
-3. LibVLC is available as a fallback when the primary playback path cannot handle the stream.
+1. Allervue uses AndroidX Media3 / ExoPlayer for playback.
+2. When supported by the server and selected media, playback can use the server's direct-play or transcoding path.
+3. Experimental LibVLC and libmpv engines are not part of the current player build.
 
 Actual direct-play, transcoding, codec, HDR, audio, and subtitle support depends on the media, Jellyfin server configuration, and Android device.
 
@@ -107,7 +107,7 @@ Production releases are handled by the **Allervue Android Release** workflow. Re
 | Minimum Android | 7.0 (API 24) |
 | Compile / target SDK | 34 |
 | Java target | 17 |
-| Primary playback | AndroidX Media3 / ExoPlayer |
+| Playback | AndroidX Media3 / ExoPlayer |
 | Playback | AndroidX Media3 / ExoPlayer |
 | Networking | OkHttp |
 | Serialization | kotlinx.serialization |
