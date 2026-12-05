@@ -2,8 +2,8 @@ package com.allerix.app
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -201,15 +201,14 @@ internal fun AllervueNotificationBell(
                 .clip(CircleShape)
                 .background(if (bellFocused) Color(0x443A263D) else Color.Transparent)
                 .then(if (bellFocused) Modifier.border(2.dp, Color(0xFFFF91AA), CircleShape) else Modifier)
-                .onFocusChanged { bellFocused = it.isFocused }
-                .focusable(),
+                .onFocusChanged { bellFocused = it.isFocused },
             contentAlignment = Alignment.Center
         ) {
             Box(
                 Modifier.fillMaxSize().clickable {
                     expanded = true
                     scope.launch { onRefresh() }
-                },
+                }.onFocusChanged { bellFocused = it.isFocused },
                 contentAlignment = Alignment.Center
             ) {
                 CanvasBell(Modifier.size(22.dp))
