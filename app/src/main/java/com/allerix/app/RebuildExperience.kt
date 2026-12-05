@@ -185,6 +185,7 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
     Column(
         Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
+            .verticalScroll(rememberScrollState())
             .focusGroup()
             .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -239,7 +240,6 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                     maxLines = 1)
             }
         }
-        Spacer(Modifier.weight(1f))
         Text("ALLERVUE", color = Color(0xFF887D96), fontSize = 8.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     }
