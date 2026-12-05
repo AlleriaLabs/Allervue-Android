@@ -541,6 +541,16 @@ class PlayerActivity : ComponentActivity() {
                     setImageResource(res); setColorFilter(0xFFF4F5F7.toInt())
                     setPadding(dp(12), dp(12), dp(12), dp(12))
                     background = circleBg(0x4420162C, 0x667D718C)
+                    isFocusable = isTvPlayback
+                    isClickable = true
+                    if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                        view.scaleX = if (focused) 1.12f else 1f
+                        view.scaleY = if (focused) 1.12f else 1f
+                        view.background = circleBg(
+                            if (focused) 0xAAFF4F91.toInt() else 0x4420162C,
+                            if (focused) 0xFFFF8EBB.toInt() else 0x667D718C
+                        )
+                    }
                     setOnClickListener { click() }
                 }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(6) })
             }
@@ -569,11 +579,16 @@ class PlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(5), 0, dp(5))
                 isClickable = true
+                isFocusable = isTvPlayback
                 if (isTvPlayback) {
-                    isFocusable = true
                     setOnFocusChangeListener { view, focused ->
                         view.scaleX = if (focused) 1.10f else 1f
                         view.scaleY = if (focused) 1.10f else 1f
+                        view.background = GradientDrawable().apply {
+                            cornerRadius = dp(12).toFloat()
+                            setColor(if (focused) 0xAAFF4F91.toInt() else 0x00000000)
+                            if (focused) setStroke(dp(1), 0xFFFF8EBB.toInt())
+                        }
                     }
                 }
                 addView(ImageView(this@PlayerActivity).apply {
@@ -1759,10 +1774,16 @@ class PlayerActivity : ComponentActivity() {
         if (locked) return
         controlsVisible = true
         controls.visibility = View.VISIBLE
-        layoutSubtitle(); updateProgress(); scheduleHide()
+        layoutSubtitle(); updateProgress()
+        // On TV, keep the controls available while the remote is navigating them.
+        if (!isTvPlayback || !controls.hasFocus()) scheduleHide()
     }
 
     private fun hideControls() {
+        if (isTvPlayback && controls.hasFocus()) {
+            handler.removeCallbacks(autoHide)
+            return
+        }
         controlsVisible = false; controls.visibility = View.GONE
         handler.removeCallbacks(autoHide)
         layoutSubtitle()
@@ -2542,21 +2563,41 @@ class PlayerActivity : ComponentActivity() {
         if (::player.isInitialized) {
             when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    if (isTvPlayback) {
-                        if (locked) showLockOverlay() else togglePlayback()
+                    if (isTvPlayback && locked) {
+                        showLockOverlay()
                         return true
                     }
+                    // Once a player control has focus, let Android deliver click/activation
+                    // to that control instead of always toggling playback.
+                    if (isTvPlayback && controlsVisible && controls.hasFocus()) {
+                        return super.onKeyDown(keyCode, event)
+                    }
+                    if (isTvPlayback) { togglePlayback(); return true }
                 }
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (isTvPlayback) {
-                        if (locked) showLockOverlay() else showControls()
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (isTvPlayback && locked) {
+                        showLockOverlay()
                         return true
                     }
-                }
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (isTvPlayback) {
-                        if (locked) showLockOverlay() else if (controlsVisible) hideControls() else showControls()
+                    // DPAD navigation must be allowed to traverse the visible TV controls.
+                    // Only use transport seeking when focus is on the video surface itself.
+                    if (isTvPlayback && controlsVisible && controls.hasFocus()) {
+                        return super.onKeyDown(keyCode, event)
+                    }
+                    if (isTvPlayback && keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                        showControls()
                         return true
+                    }
+                    if (isTvPlayback && keyCode == KeyEvent.KEYCODE_DPAD_DOWN && controlsVisible) {
+                        hideControls()
+                        return true
+                    }
+                    if (isTvPlayback && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        seekBy(10_000); showHud("+10s"); return true
+                    }
+                    if (isTvPlayback && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                        seekBy(-10_000); showHud("-10s"); return true
                     }
                 }
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_SPACE -> {
