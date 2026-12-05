@@ -479,10 +479,12 @@ private fun TvSolarSystemHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
+                var playFocused by remember { mutableStateOf(false) }
+            Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
-                    .border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(26.dp))
-                    .onFocusChanged { focused -> if (focused.isFocused) Unit }
+                    .background(if (playFocused) Color(0x66FF4F91) else Color.Transparent)
+                    .border(1.dp, if (playFocused) Color(0xCCFF8EBB) else Color.White.copy(alpha = .35f), RoundedCornerShape(26.dp))
+                    .onFocusChanged { playFocused = it.isFocused }
                     .clickable { onPlay(featured) }.focusable(),
                     contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
