@@ -338,7 +338,9 @@ private fun TvSolarSystemHero(
             )
         }
     }
-    val rotation = orbitRotation.value
+    // Keep TV focus targets spatially stable; continuously moving targets are hard to
+    // acquire with a directional remote. The orbit rings and planet artwork remain visible.
+    val rotation = 0f
     BoxWithConstraints(Modifier.fillMaxWidth().height(520.dp).padding(horizontal = 24.dp)) {
         val w = maxWidth
         val orbitRadius = minOf(w.value * .34f, 218f)
@@ -391,10 +393,20 @@ private fun TvSolarSystemHero(
             var focused by remember { mutableStateOf(false) }
             Box(Modifier.offset(x = (px - size.value / 2f).dp, y = (py - size.value / 2f).dp)
                 .size(size + if (name == "Saturn") 24.dp else 0.dp)
-                .onFocusChanged { focused = it.isFocused }
-                .clickable { item?.let { onSelect(it); onOpen(it) } }
+                .clip(CircleShape)
+                .background(if (focused) Color(0x99FF4F91) else Color(0x33171026), CircleShape)
+                .border(
+                    width = if (focused) 3.dp else 1.dp,
+                    color = if (focused) Color(0xFFFFA6C5) else Color(0x99FF8EBB),
+                    shape = CircleShape
+                )
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) item?.let(onSelect)
+                }
+                .clickable(enabled = item != null) { item?.let { onSelect(it); onOpen(it) } }
                 .focusable().drawBehind {
-                    if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .62f)
+                    if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .72f)
                 }) {
                 if (item != null) {
                     Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF171126))) {
@@ -464,29 +476,6 @@ private fun TvSolarSystemHero(
                         Color.Transparent, Color(0xFF10091D).copy(alpha = .30f))))
                 })
             }
-            Box(Modifier.offset(x = 20.dp, y = 380.dp)
-                .size(width = 190.dp, height = 80.dp)
-                .drawBehind {
-                    val glowCenter = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                    drawCircle(Brush.radialGradient(
-                        listOf(Color(0xFF9B4DFF).copy(alpha = .62f), Color(0xFF7137D8).copy(alpha = .30f), Color.Transparent),
-                        glowCenter, size.maxDimension * .52f
-                    ), size.maxDimension * .52f, glowCenter)
-                }, contentAlignment = Alignment.Center) {
-                var playFocused by remember { mutableStateOf(false) }
-            Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
-                    .background(if (playFocused) Color(0x66FF4F91) else Color.Transparent)
-                    .border(1.dp, if (playFocused) Color(0xCCFF8EBB) else Color.White.copy(alpha = .35f), RoundedCornerShape(26.dp))
-                    .onFocusChanged { playFocused = it.isFocused }
-                    .clickable { onPlay(featured) }.focusable(),
-                    contentAlignment = Alignment.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("▶", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black)
-                        Text("Play Now", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            }
             Column(
                 Modifier.offset(x = 22.dp, y = 24.dp)
                     .width((w * .34f).coerceAtLeast(220.dp))
@@ -501,6 +490,10 @@ private fun TvSolarSystemHero(
                     ?: "A new story is waiting to be discovered.",
                     color = Color(0xFFE7DFEF), fontSize = 16.sp, lineHeight = 23.sp,
                     fontWeight = FontWeight.Medium, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                TvHeroButton(
+                    label = "▶  Play Now",
+                    modifier = Modifier.padding(top = 18.dp)
+                ) { onPlay(featured) }
             }
         }
     }
