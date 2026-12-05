@@ -48,6 +48,7 @@ internal fun AllervueTvHome(
     featured: Item?,
     selected: Item?,
     candidates: List<Item>,
+    personalizedPicks: List<Item>,
     resume: List<Item>,
     latestMovies: List<Item>,
     latestSeries: List<Item>,
@@ -68,8 +69,11 @@ internal fun AllervueTvHome(
             .getOrDefault(AllervueNotificationStore.load(context))
     }
     val hero = resume.firstOrNull() ?: selected ?: featured ?: candidates.firstOrNull()
-    val picks = remember(candidates, resume, hero) {
-        candidates.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
+    // Use the same watch-history/favorites ranked recommendations as mobile.
+    // General candidates are only a fallback for accounts with no recommendations yet.
+    val picks = remember(personalizedPicks, candidates, resume, hero) {
+        val source = personalizedPicks.ifEmpty { candidates }
+        source.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
             .distinctBy { it.id }.take(16)
     }
     val progress = hero?.let { item ->
@@ -207,11 +211,9 @@ private fun TvHomeShelf(
                 Column(
                     Modifier.width(255.dp)
                         .onFocusChanged { focused = it.isFocused }
-                        .then(
-                            if (focused) Modifier.border(3.dp, Color.White, RoundedCornerShape(15.dp))
-                            else Modifier
-                        )
                         .clip(RoundedCornerShape(15.dp))
+                        .background(if (focused) Color(0x66FF4F91) else Color.Transparent)
+                        .then(if (focused) Modifier.border(2.dp, Color(0xCCFF8EBB), RoundedCornerShape(15.dp)) else Modifier)
                         .clickable {
                             onFocusItem(item)
                             if (resumeItems) onPlay(item) else onOpen(item)
@@ -292,8 +294,8 @@ private fun TvHeaderAction(label: String, onClick: () -> Unit) {
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(22.dp))
-            .background(if (focused) Color(0x553A3049) else Color.Transparent)
-            .border(if (focused) 2.dp else 1.dp, if (focused) TvCoral else Color(0x557D748C), RoundedCornerShape(22.dp))
+            .background(if (focused) Color(0x66FF4F91) else Color.Transparent)
+            .border(1.dp, if (focused) Color(0x99FF8EBB) else Color(0x557D748C), RoundedCornerShape(22.dp))
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .focusable()
@@ -314,11 +316,9 @@ private fun TvHeroButton(label: String, secondary: Boolean = false, modifier: Mo
                 if (secondary) Modifier.background(Color(0xAA171326))
                 else Modifier.background(Brush.horizontalGradient(listOf(Color(0xFFFF875A), Color(0xFFFF3D7B))))
             )
-            .border(
-                if (focused) 3.dp else 1.dp,
-                if (focused) Color.White else if (secondary) Color(0x887E7891) else Color.Transparent,
-                RoundedCornerShape(28.dp)
-            )
+            .background(if (focused) Color(0x66FF4F91) else Color.Transparent)
+            .border(1.dp, if (focused) Color(0x99FF8EBB) else if (secondary) Color(0x887E7891) else Color.Transparent,
+                RoundedCornerShape(28.dp))
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .focusable()
@@ -403,14 +403,16 @@ private fun TvSolarSystemHero(
                 .size(size + if (name == "Saturn") 24.dp else 0.dp)
                 .onFocusChanged { focused = it.isFocused }
                 .clickable { item?.let { onSelect(it); onOpen(it) } }
-                .focusable().padding(if (focused) 2.dp else 0.dp)) {
+                .focusable().drawBehind {
+                    if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .62f)
+                }) {
                 if (item != null) {
                     Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF171126))) {
                         AsyncImage(model = Api.poster(item), contentDescription = item.name,
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().drawBehind {
-                            drawCircle(Color.White.copy(alpha = if (focused) .30f else .16f),
-                                size.toPx() * .48f, style = Stroke(width = 1.2.dp.toPx()))
+                            drawCircle(Color(0xCCFF8EBB).copy(alpha = if (focused) .75f else .16f),
+                                size.toPx() * .48f, style = Stroke(width = if (focused) 2.2.dp.toPx() else 1.2.dp.toPx()))
                         })
                     }
                 }
@@ -443,6 +445,7 @@ private fun TvSolarSystemHero(
                         androidx.compose.ui.geometry.Size(r*1.52f,r*1.52f),
                         style = Stroke(width = 2.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 })
+            var centerFocused by remember { mutableStateOf(false) }
             Box(Modifier.offset(x = centerX, y = centerY).size(centerSize)
                 .drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
@@ -453,6 +456,8 @@ private fun TvSolarSystemHero(
                 }
                 .padding(7.dp)
                 .clip(CircleShape)
+                .onFocusChanged { centerFocused = it.isFocused }
+                .background(if (centerFocused) Color(0x66FF4F91) else Color.Transparent, CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
                 AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
                     modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.FillBounds)
@@ -478,9 +483,12 @@ private fun TvSolarSystemHero(
                         glowCenter, size.maxDimension * .52f
                     ), size.maxDimension * .52f, glowCenter)
                 }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
+                var playFocused by remember { mutableStateOf(false) }
+            Box(Modifier.width(168.dp).height(48.dp).clip(RoundedCornerShape(26.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFFA66B), Color(0xFFFF548F), Color(0xFFD43DB4))))
-                    .border(1.dp, Color.White.copy(alpha = .52f), RoundedCornerShape(26.dp))
+                    .background(if (playFocused) Color(0x66FF4F91) else Color.Transparent)
+                    .border(1.dp, if (playFocused) Color(0xCCFF8EBB) else Color.White.copy(alpha = .35f), RoundedCornerShape(26.dp))
+                    .onFocusChanged { playFocused = it.isFocused }
                     .clickable { onPlay(featured) }.focusable(),
                     contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -490,7 +498,7 @@ private fun TvSolarSystemHero(
                 }
             }
             Column(
-                Modifier.offset(x = 22.dp, y = 142.dp)
+                Modifier.offset(x = 22.dp, y = 120.dp)
                     .width((w * .34f).coerceAtLeast(220.dp))
                     .height(250.dp),
                 verticalArrangement = Arrangement.Center,

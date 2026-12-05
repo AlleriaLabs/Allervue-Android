@@ -199,20 +199,39 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
             LaunchedEffect(active) {
                 if (active) runCatching { focusRequester.requestFocus() }
             }
+            val tabShape = RoundedCornerShape(17.dp)
             Column(
-                Modifier.fillMaxWidth().focusRequester(focusRequester)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                    .clickable { onSelect(destination) }
-                    .focusable()
+                Modifier.fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    // Observe the clickable focus target directly. The clickable
+                    // already handles DPAD focus; a second focusable node can
+                    // split focus from the visual state on Android TV.
                     .onFocusChanged { focused = it.isFocused }
-                    .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
+                    .shadow(if (focused && isTv) 8.dp else 0.dp, tabShape, clip = false)
+                    .clip(tabShape)
+                    .background(
+                        when {
+                            focused && isTv -> Brush.horizontalGradient(
+                                listOf(Color(0x66FF4F91), Color(0x66FF4F91))
+                            )
+                            active -> Brush.horizontalGradient(
+                                listOf(Color(0xAAFF794E), Color(0xAAFF397C))
+                            )
+                            else -> Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                        }
+                    )
+                    .then(
+                        if (focused && isTv) Modifier.border(1.dp, Color(0xCCFF8EBB), tabShape)
+                        else if (active) Modifier.border(1.dp, Color(0xFFFFA18F), tabShape)
+                        else Modifier
+                    )
+                    .clickable { onSelect(destination) }
                     .padding(vertical = if (isTv) 15.dp else 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                SmallIcon(destination.icon, if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 27 else 22)
-                Text(destination.label, color = if (active || focused) Color.White else Color(0xFFBEB5C9),
+                SmallIcon(destination.icon, if (focused && isTv) Color.White else if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 29 else 22)
+                Text(destination.label, color = if (focused || active) Color.White else Color(0xFFBEB5C9),
                     fontSize = if (isTv) 13.sp else 11.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1)
             }
@@ -393,6 +412,7 @@ private fun RebuildTvHome(
         featured = featured,
         selected = selected,
         candidates = candidates,
+        personalizedPicks = picks,
         resume = resume,
         latestMovies = latestMovies,
         latestSeries = latestSeries,
@@ -703,8 +723,13 @@ private fun RebuildCatalog(
                                 }
                             }
                             items(itemsForLetter, key = { it.id }) { item ->
+                                var rowFocused by remember(item.id) { mutableStateOf(false) }
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                                    Modifier.fillMaxWidth()
+                                        .onFocusChanged { rowFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(if (LocalAllervueDeviceProfile.current.isTv && rowFocused) Color(0x66FF4F91) else Color.Transparent)
+                                        .then(if (LocalAllervueDeviceProfile.current.isTv && rowFocused) Modifier.border(1.dp, Color(0x99FF8EBB), RoundedCornerShape(18.dp)) else Modifier)
                                         .clickable { onOpen(item) }.padding(vertical = 7.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -897,7 +922,12 @@ private fun RebuildSaved(onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, showHea
             horizontalArrangement=Arrangement.spacedBy(13.dp),verticalArrangement=Arrangement.spacedBy(17.dp)) {
             items(visible.size,key={visible[it].id}) { index ->
                 val item=visible[index]
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Color(0x33231B31))
+                var cardFocused by remember(item.id) { mutableStateOf(false) }
+                Column(Modifier.fillMaxWidth()
+                    .onFocusChanged { cardFocused = it.isFocused }
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(if (LocalAllervueDeviceProfile.current.isTv && cardFocused) Color(0x66FF4F91) else Color(0x33231B31))
+                    .then(if (LocalAllervueDeviceProfile.current.isTv && cardFocused) Modifier.border(1.dp, Color(0x99FF8EBB), RoundedCornerShape(15.dp)) else Modifier)
                     .clickable { onOpen(item) }.padding(7.dp)) {
                     Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(11.dp)).background(Color(0xFF30263C))) {
                         AsyncImage(Api.poster(item),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
