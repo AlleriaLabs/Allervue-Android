@@ -83,4 +83,40 @@ class AdaptiveDeviceProfileTest {
         assertEquals(1, profile.screenHeightDp)
         assertEquals(AllervueDeviceType.PHONE, profile.deviceType)
     }
+    @Test
+    fun televisionUiModeIsDetectedWithoutLeanbackFeature() {
+        assertTrue(isAllervueTelevisionDevice(
+            uiMode = android.content.res.Configuration.UI_MODE_TYPE_TELEVISION,
+            hasLeanbackFeature = false,
+            hasTelevisionFeature = false
+        ))
+    }
+
+    @Test
+    fun leanbackFeatureDetectsTvEvenWhenUiModeIsNotTelevision() {
+        assertTrue(isAllervueTelevisionDevice(
+            uiMode = android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+            hasLeanbackFeature = true,
+            hasTelevisionFeature = false
+        ))
+    }
+
+    @Test
+    fun televisionHardwareFeatureDetectsTv() {
+        assertTrue(isAllervueTelevisionDevice(
+            uiMode = android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+            hasLeanbackFeature = false,
+            hasTelevisionFeature = true
+        ))
+    }
+
+    @Test
+    fun ordinaryPhoneOrTabletIsNotClassifiedAsTv() {
+        assertTrue(!isAllervueTelevisionDevice(
+            uiMode = android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+            hasLeanbackFeature = false,
+            hasTelevisionFeature = false
+        ))
+    }
+
 }

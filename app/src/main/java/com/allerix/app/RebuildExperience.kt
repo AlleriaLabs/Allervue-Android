@@ -4,6 +4,7 @@ package com.allerix.app
 
 import android.app.DownloadManager
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -27,7 +28,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -46,8 +51,10 @@ import kotlin.math.sin
 import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
-private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_download) }
+private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
@@ -80,16 +87,20 @@ fun RebuildMainShell(onLogout: () -> Unit) {
     var tab by remember { mutableStateOf(RebuildTab.HOME) }
     val stack = remember { mutableStateListOf<Nav>() }
     val onPlay: (Item) -> Unit = { target ->
-        scope.launch {
+        if (!ParentalControls.isAllowed(ctx, target)) {
+            Toast.makeText(ctx, "Blocked by parental controls", Toast.LENGTH_SHORT).show()
+        } else scope.launch {
             val playable = if (target.type == "Series" || target.type == "Season")
                 runCatching { Api.nextEpisode(target.id, target.type) }.getOrNull() else target
-            if (playable != null) ctx.startActivity(
+            if (playable != null && ParentalControls.isAllowed(ctx, playable)) ctx.startActivity(
                 Intent(ctx, PlayerActivity::class.java).putExtra("id", playable.id).putExtra("title", playable.name)
-            )
+            ) else if (playable != null) Toast.makeText(ctx, "This episode is blocked by parental controls", Toast.LENGTH_SHORT).show()
         }
     }
     val onOpen: (Item) -> Unit = { target ->
-        stack.add(if (target.type in rebuildDetailTypes || !target.isFolder) Nav.Detail(target) else Nav.Grid(target))
+        if (!ParentalControls.isAllowed(ctx, target)) {
+            Toast.makeText(ctx, "Blocked by parental controls", Toast.LENGTH_SHORT).show()
+        } else stack.add(if (target.type in rebuildDetailTypes || !target.isFolder) Nav.Detail(target) else Nav.Grid(target))
     }
     val back: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     val signOut: () -> Unit = { stack.clear(); onLogout() }
@@ -99,7 +110,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
 
     val top = stack.lastOrNull()
     val device = LocalAllervueDeviceProfile.current
-    val showNav = (top == null && tab !in setOf(RebuildTab.MOVIES, RebuildTab.SHOWS, RebuildTab.ANIME)) || top is Nav.Detail || top is Nav.Grid
+    // Keep the same five primary destinations visible on every top-level screen
+    // across phone bottom navigation and tablet/TV navigation rails.
+    val showNav = top == null || top is Nav.Detail || top is Nav.Grid
     val railMode = device.isTablet || device.isTv
     val selectTab: (RebuildTab) -> Unit = { selected -> stack.clear(); tab = selected }
     Box(Modifier.fillMaxSize()) {
@@ -113,9 +126,13 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (top) {
                         null -> when (tab) {
-                            RebuildTab.HOME -> RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
+                            RebuildTab.HOME -> if (device.isTv) {
+                                RebuildTvHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut)
+                            } else {
+                                RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
+                            }
                             RebuildTab.MOVIES -> RebuildCatalog("Movies", "Movie", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
-                            RebuildTab.SHOWS -> RebuildCatalog("TV Shows", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
+                            RebuildTab.SHOWS -> RebuildCatalog("Series", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.ANIME -> RebuildCatalog("Anime", "Anime", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.COLLECTION -> RebuildCollection(onOpen, onPlay)
                         }
@@ -131,6 +148,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             onAbout = { stack.add(Nav.About) },
                             onProfile = { stack.add(Nav.Profile) },
                             onAppearance = { stack.add(Nav.Appearance) },
+                            onParental = { stack.add(Nav.ParentalControls) },
                             onSignOut = signOut,
                             onWeb = { u, t -> stack.add(Nav.Web(u, t)) }
                         )
@@ -141,6 +159,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             onSignOut = signOut
                         )
                         Nav.Appearance -> AppearanceSettingsScreen(back)
+                        Nav.ParentalControls -> ParentalControlsScreen(back)
                         Nav.RequestShow -> RequestShowScreen(back)
                         Nav.ClientSettings -> ClientSettingsScreen(
                             back, onServerChanged = signOut, loggedIn = true,
@@ -161,8 +180,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
 @Composable
 private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect: (RebuildTab) -> Unit) {
     Column(
-        Modifier.width(if (isTv) 112.dp else 92.dp).fillMaxHeight()
+        Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
+            .focusGroup()
             .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -175,19 +195,24 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
         RebuildTab.values().forEach { destination ->
             val active = destination == selected
             var focused by remember(destination) { mutableStateOf(false) }
+            val focusRequester = remember(destination) { FocusRequester() }
+            LaunchedEffect(active) {
+                if (active) runCatching { focusRequester.requestFocus() }
+            }
             Column(
-                Modifier.fillMaxWidth().focusable().onFocusChanged { focused = it.isFocused }
+                Modifier.fillMaxWidth().focusRequester(focusRequester)
                     .clip(RoundedCornerShape(17.dp))
                     .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                    .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
                     .clickable { onSelect(destination) }
-                    .padding(vertical = if (isTv) 17.dp else 12.dp),
+                    .onFocusChanged { focused = it.isFocused }
+                    .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
+                    .padding(vertical = if (isTv) 15.dp else 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 SmallIcon(destination.icon, if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 27 else 22)
                 Text(destination.label, color = if (active || focused) Color.White else Color(0xFFBEB5C9),
-                    fontSize = if (isTv) 13.sp else 10.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = if (isTv) 13.sp else 11.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1)
             }
         }
@@ -210,17 +235,17 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
             val active = destination == selected
             Row(
                 Modifier.weight(1f)
-                    .height(42.dp)
+                    .height(48.dp)
                     .clip(CircleShape)
                     .background(
                         if (active) Brush.horizontalGradient(
                             listOf(Color(0xFFFF794E), Color(0xFFFF397C))
                         ) else Brush.horizontalGradient(
-                            listOf(Color(0x332D243B), Color(0x332D243B))
+                            listOf(Color.Transparent, Color.Transparent)
                         )
                     )
-                    .clickable { onSelect(destination) }
-                    .padding(horizontal = 3.dp),
+                    .clickable { onSelect(destination) }.focusable()
+                    .padding(horizontal = 2.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -233,7 +258,7 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
                 Text(
                     destination.label,
                     color = if (active) Color(0xFF170C16) else Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1
                 )
@@ -283,6 +308,99 @@ private fun RebuildHome(
         onSettings = onSettings,
         onLogout = onLogout,
         onSeeAllContinueWatching = onSeeAllContinueWatching
+    )
+}
+
+
+/**
+ * Dedicated ten-foot Home data pipeline. The TV layout shares the same Jellyfin
+ * sources and recommendation ranking as mobile, but does not mount the touch-first
+ * Home composition or request phone-only location/weather permissions.
+ */
+@Composable
+private fun RebuildTvHome(
+    onOpen: (Item) -> Unit,
+    onPlay: (Item) -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val context = LocalContext.current
+    var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    var selected by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var recent by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var picks by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestMovies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+
+    LaunchedEffect(Api.userId) {
+        val accountId = Api.userId
+        try {
+            coroutineScope {
+                val featuredTask = async { runCatching { Api.featured().firstOrNull()?.takeIf { ParentalControls.isAllowed(context, it) } }.getOrNull() }
+                val resumeTask = async {
+                    runCatching {
+                        ParentalControls.filter(context, Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) })
+                    }.getOrDefault(emptyList())
+                }
+                val recentTask = async { runCatching { ParentalControls.filter(context, Api.trending()) }.getOrDefault(emptyList()) }
+                val moviesTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(
+                            listOf("Jellyfin Movies Library", "Jellyfin Kid's Movies Library"),
+                            listOf("Movie")
+                        )
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
+                }
+                val seriesTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series"))
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
+                }
+                val animeTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
+                    }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
+                }
+
+                featured = featuredTask.await()
+                resume = resumeTask.await()
+                recent = recentTask.await()
+                latestMovies = moviesTask.await()
+                latestSeries = seriesTask.await()
+                latestAnime = animeTask.await()
+
+                val ranked = runCatching {
+                    Api.personalizedPicks((resume + recent).map { it.id }.toSet())
+                }.getOrDefault(emptyList())
+                if (Api.userId == accountId) {
+                    picks = ParentalControls.filter(context, ranked)
+                    selected = picks.firstOrNull() ?: featured ?: resume.firstOrNull() ?: recent.firstOrNull()
+                }
+            }
+        } catch (error: Exception) {
+            if (error.message?.contains("401") == true) onLogout()
+        }
+    }
+
+    val candidates = remember(picks, recent, resume, featured) {
+        (picks + recent + resume + listOfNotNull(featured)).distinctBy { it.id }
+    }
+    AllervueTvHome(
+        featured = featured,
+        selected = selected,
+        candidates = candidates,
+        resume = resume,
+        latestMovies = latestMovies,
+        latestSeries = latestSeries,
+        latestAnime = latestAnime,
+        onSelect = { selected = it },
+        onPlay = onPlay,
+        onOpen = onOpen,
+        onSearch = onSearch,
+        onSettings = onSettings
     )
 }
 
@@ -370,17 +488,17 @@ private fun RebuildCatalog(
     modifier: Modifier = Modifier, onBack: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var entries by remember(type) { mutableStateOf(emptyList<Item>()) }
     var loading by remember(type) { mutableStateOf(true) }
     var query by remember(type) { mutableStateOf("") }
-    var view by remember(type) { mutableStateOf("Grid") }
+    val isTvCatalog = LocalAllervueDeviceProfile.current.isTv
     var filter by remember(type) { mutableStateOf("All") }
     var sortExpanded by remember { mutableStateOf(false) }
     var sort by remember(type) { mutableStateOf("A–Z") }
     var genre by remember(type) { mutableStateOf("All") }
     var genreExpanded by remember { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 
     LaunchedEffect(type) {
         loading = true
@@ -399,6 +517,7 @@ private fun RebuildCatalog(
             }.getOrDefault(emptyList())
             else -> emptyList()
         }
+        entries = ParentalControls.filter(context, entries)
         loading = false
     }
 
@@ -425,7 +544,7 @@ private fun RebuildCatalog(
         when (sort) {
             "Z–A" -> base.sortedByDescending { it.name.lowercase() }
             "Year" -> base.sortedByDescending { it.year ?: 0 }
-            "Recently added" -> base.sortedByDescending { it.year ?: 0 }
+            "Recently added" -> base.sortedByDescending { it.dateCreated.orEmpty() }
             else -> base.sortedBy { it.name.lowercase() }
         }
     }
@@ -434,10 +553,9 @@ private fun RebuildCatalog(
             .toSortedMap()
     }
     val letters = groups.keys.toList()
-    val gridIndex = { letter: String ->
+    val listIndex = { letter: String ->
         groups.keys.takeWhile { it != letter }.sumOf { 1 + (groups[it]?.size ?: 0) }
     }
-    val listIndex = gridIndex
 
     Box(
         modifier.fillMaxSize().background(
@@ -471,17 +589,17 @@ private fun RebuildCatalog(
                         cursorColor = Color(0xFFFF657D)
                     )
                 )
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(Color(0x44251B31))
-                        .border(1.dp, Color(0x66D6BBD6), CircleShape)
-                        .clickable { onSearch() }, contentAlignment = Alignment.Center
+                Row(
+                    Modifier.height(48.dp).clip(RoundedCornerShape(24.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D83))))
+                        .border(1.dp, Color(0x99FFB0C8), RoundedCornerShape(24.dp))
+                        .clickable { onSearch() }
+                        .padding(horizontal = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text("☷", color = Color.White, fontSize = 25.sp)
-                    Box(Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp)
-                        .size(17.dp).clip(CircleShape).background(Color(0xFFFF5575)),
-                        contentAlignment = Alignment.Center) {
-                        Text("1", color = Color(0xFF210D19), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text("⌕", color = Color(0xFF241020), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("Search", color = Color(0xFF241020), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -489,13 +607,6 @@ private fun RebuildCatalog(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    Modifier.size(78.dp).clip(CircleShape)
-                        .background(Brush.sweepGradient(listOf(Color(0xFFFE4F83), Color(0xFF8B5CFF), Color(0xFFFFB24A), Color(0xFFFE4F83)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Color(0xFFFFE8C6)))
-                }
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Text("${entries.size} titles", color = Color(0xFFBEB3C6), fontSize = 14.sp)
@@ -571,46 +682,6 @@ private fun RebuildCatalog(
                 } else if (filtered.isEmpty()) {
                     Text("No titles match these filters", color = Color(0xFFBEB3C6),
                         modifier = Modifier.align(Alignment.Center))
-                } else if (view == "Grid") {
-                    LazyVerticalGrid(
-                        state = gridState, columns = GridCells.Adaptive(minSize = when { LocalAllervueDeviceProfile.current.isTv -> 220.dp; LocalAllervueDeviceProfile.current.isTablet -> 168.dp; else -> 112.dp }),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 48.dp, top = 8.dp, bottom = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        groups.forEach { (letter, itemsForLetter) ->
-                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "header-$letter") {
-                                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(34.dp).clip(CircleShape)
-                                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF754D), Color(0xFFFF3E80)))),
-                                        contentAlignment = Alignment.Center) {
-                                        Text(letter, color = Color(0xFF210D19), fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("  ${itemsForLetter.size} titles", color = Color(0xFFBEB3C6), fontSize = 12.sp)
-                                    Spacer(Modifier.width(12.dp))
-                                    Box(Modifier.weight(1f).height(1.dp).background(Color(0x338F7A98)))
-                                }
-                            }
-                            items(itemsForLetter, key = { it.id }) { item ->
-                                Column(Modifier.fillMaxWidth().clickable { onOpen(item) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape)
-                                        .background(Color(0xFF152B3A))) {
-                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                                        val progress = item.userData?.playedPercentage?.toFloat() ?: 0f
-                                        if (progress in 0.1f..99.9f) {
-                                            CircularProgressIndicator(progress = { progress / 100f },
-                                                modifier = Modifier.fillMaxSize().padding(2.dp), color = Color(0xFFFF5A83),
-                                                trackColor = Color.Transparent, strokeWidth = 3.dp)
-                                        }
-                                    }
-                                    Text(item.name, color = Color(0xFFF5F0F8), fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 6.dp))
-                                }
-                            }
-                        }
-                    }
                 } else {
                     LazyColumn(
                         state = listState, modifier = Modifier.fillMaxSize(),
@@ -636,8 +707,14 @@ private fun RebuildCatalog(
                                         .clickable { onOpen(item) }.padding(vertical = 7.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(Modifier.size(82.dp).clip(CircleShape).background(Color(0xFF152B3A))) {
-                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                                    Box(
+                                        Modifier.padding(5.dp).size(width = if (LocalAllervueDeviceProfile.current.isTablet) 118.dp else 104.dp, height = 76.dp)
+                                            .shadow(18.dp, RoundedCornerShape(13.dp), ambientColor = Color(0x99A52BFF), spotColor = Color(0x99FF4D91))
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Brush.linearGradient(listOf(Color(0xFF8C35B8), Color(0xFFFF5A91))))
+                                            .border(1.dp, Color(0x99FF91B8), RoundedCornerShape(13.dp))
+                                    ) {
+                                        AsyncImage(Api.poster(item), null, Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
                                     }
                                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                         Text(item.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
@@ -666,9 +743,7 @@ private fun RebuildCatalog(
                             Text(letter, color = Color(0xFFBDB1C7), fontSize = 9.sp,
                                 modifier = Modifier.clickable {
                                     scope.launch {
-                                        val index = if (view == "Grid") gridIndex(letter) else listIndex(letter)
-                                        if (view == "Grid") gridState.animateScrollToItem(index)
-                                        else listState.animateScrollToItem(index)
+                                        listState.animateScrollToItem(listIndex(letter))
                                     }
                                 }.padding(vertical = 2.dp, horizontal = 3.dp))
                         }
@@ -683,20 +758,6 @@ private fun RebuildCatalog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                listOf("List", "Grid").forEach { mode ->
-                    val active = view == mode
-                    Box(
-                        Modifier.weight(if (mode == "List") 1.1f else 1.25f).clip(CircleShape)
-                            .background(if (active) Brush.horizontalGradient(listOf(Color(0xFFFF784F), Color(0xFFFF3D7E))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                            .clickable { view = mode }
-                            .padding(vertical = 13.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (mode == "List") "☰  List" else "▦  Grid",
-                            color = if (active) Color(0xFF1C0C19) else Color.White,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
-                    }
-                }
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { genreExpanded = true },
                     contentAlignment = Alignment.Center) { Text("☷", color = Color.White, fontSize = 22.sp) }
                 Box(
@@ -1005,6 +1066,7 @@ private fun formatCollectionBytes(bytes: Long): String {
 }
 @Composable
 private fun RebuildSearch(onOpen: (Item) -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Item>()) }
     var busy by remember { mutableStateOf(false) }
@@ -1020,7 +1082,7 @@ private fun RebuildSearch(onOpen: (Item) -> Unit, back: () -> Unit) {
         delay(350)
         busy = true
         try {
-            results = Api.search(term)
+            results = ParentalControls.filter(context, Api.search(term))
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -1067,6 +1129,14 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
     var similar by remember(base.id) { mutableStateOf(emptyList<Item>()) }
     var seasonIndex by remember(base.id) { mutableIntStateOf(0) }
     var saved by remember(base.id) { mutableStateOf(base.userData?.isFavorite == true) }
+    var downloadState by remember(base.id) { mutableStateOf<DlState?>(null) }
+    LaunchedEffect(base.id) {
+        while (true) {
+            val record = Downloads.list(ctx).firstOrNull { it.id == base.id }
+            downloadState = record?.let { Downloads.state(ctx, it) }
+            delay(500)
+        }
+    }
     var tab by remember(base.id) { mutableStateOf(if (base.type == "Series" || base.type == "Season") "Episodes" else "About") }
     val isShow = base.type == "Series" || base.type == "Season"
     val isEpisode = base.type == "Episode"
@@ -1074,12 +1144,30 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
     LaunchedEffect(base.id) {
         item = runCatching { Api.item(base.id) }.getOrDefault(base)
         if (base.type == "Series") {
-            seasons = runCatching { Api.children(base.id) }.getOrDefault(emptyList()).filter { it.type == "Season" }
-            if (seasons.size == 1) episodes = runCatching { Api.children(seasons.first().id) }.getOrDefault(emptyList())
+            // Always select and load the first available season on initial detail entry.
+            // Jellyfin can return seasons in a non-display order, so sort by season number.
+            val loadedSeasons = runCatching { Api.children(base.id) }
+                .getOrDefault(emptyList())
+                .filter { it.type == "Season" }
+                .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+            seasons = loadedSeasons
+            seasonIndex = 0
+            val firstSeason = loadedSeasons.firstOrNull()
+            episodes = if (firstSeason != null) {
+                runCatching { Api.children(firstSeason.id) }
+                    .getOrDefault(emptyList())
+                    .filter { it.type == "Episode" }
+                    .let { ParentalControls.filter(ctx, it) }
+                    .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+            } else emptyList()
         } else if (base.type == "Season") {
-            episodes = runCatching { Api.children(base.id) }.getOrDefault(emptyList())
+            episodes = runCatching { Api.children(base.id) }
+                .getOrDefault(emptyList())
+                .filter { it.type == "Episode" }
+                .let { ParentalControls.filter(ctx, it) }
+                .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
         }
-        similar = runCatching { Api.similar(base.id) }.getOrDefault(emptyList())
+        similar = runCatching { ParentalControls.filter(ctx, Api.similar(base.id)) }.getOrDefault(emptyList())
     }
 
     val video = item.mediaSources?.firstOrNull()?.streams?.firstOrNull { it.type == "Video" }
@@ -1204,7 +1292,54 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick={scope.launch { runCatching { Api.setFavorite(item.id,!saved) }; saved=!saved }},modifier=Modifier.weight(1f).height(48.dp),shape=CircleShape,colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Text(if(saved) "✓  Saved" else "＋  Save",maxLines=1) }
-                        OutlinedButton(onClick={startDownload(item)},modifier=Modifier.weight(1f).height(48.dp),shape=CircleShape,colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Text("↓  Download",maxLines=1) }
+                        val currentDownload = downloadState
+                        val isDownloading = currentDownload?.status == DownloadManager.STATUS_PENDING ||
+                            currentDownload?.status == DownloadManager.STATUS_RUNNING
+                        val isDownloaded = currentDownload?.status == DownloadManager.STATUS_SUCCESSFUL
+                        val downloadPercent = currentDownload?.let { state ->
+                            if (state.total > 0L) ((state.done * 100L) / state.total).toInt().coerceIn(0, 100) else 0
+                        } ?: 0
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            OutlinedButton(
+                                onClick = { startDownload(item) },
+                                enabled = !isDownloading && !isDownloaded,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = if (isDownloaded) Color(0xFF39D6C5) else Color.White,
+                                    disabledContentColor = if (isDownloaded) Color(0xFF39D6C5) else Color(0xFFFFB36B)
+                                )
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    when {
+                                        isDownloaded -> Text("✓", fontWeight = FontWeight.Bold)
+                                        isDownloading -> CircularProgressIndicator(
+                                            progress = { if ((currentDownload?.total ?: 0L) > 0L) downloadPercent / 100f else 0.18f },
+                                            modifier = Modifier.size(17.dp), strokeWidth = 2.dp,
+                                            color = Color(0xFFFFA45B), trackColor = Color(0x554F405D)
+                                        )
+                                        currentDownload?.status == DownloadManager.STATUS_FAILED -> Text("↻")
+                                        else -> Text("↓")
+                                    }
+                                    Text(
+                                        when {
+                                            isDownloaded -> "Downloaded"
+                                            isDownloading -> if ((currentDownload?.total ?: 0L) > 0L) "Downloading · $downloadPercent%" else "Downloading…"
+                                            currentDownload?.status == DownloadManager.STATUS_FAILED -> "Retry Download"
+                                            else -> "Download"
+                                        },
+                                        maxLines = 1, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            if (isDownloading) {
+                                LinearProgressIndicator(
+                                    progress = { if ((currentDownload?.total ?: 0L) > 0L) downloadPercent / 100f else 0.12f },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(3.dp),
+                                    color = Color(0xFFFFA45B), trackColor = Color(0x554F405D)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1227,7 +1362,14 @@ private fun RebuildDetail(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> 
                                 val active=i==seasonIndex
                                 Text(seasons[i].name,color=if(active)Color(0xFF1B0D1A) else Color.White,modifier=Modifier.clip(CircleShape).background(if(active)Color(0xFFFF647C) else Color(0x44352D47)).clickable {
                                     seasonIndex=i
-                                    scope.launch { episodes=runCatching { Api.children(seasons[i].id) }.getOrDefault(emptyList()) }
+                                    episodes = emptyList()
+                                    scope.launch {
+                                        episodes = runCatching { Api.children(seasons[i].id) }
+                                            .getOrDefault(emptyList())
+                                            .filter { it.type == "Episode" }
+                                            .let { ParentalControls.filter(ctx, it) }
+                                            .sortedWith(compareBy<Item> { it.index ?: Int.MAX_VALUE }.thenBy { it.name })
+                                    }
                                 }.padding(horizontal=14.dp,vertical=9.dp),fontSize=12.sp)
                             }
                         }
@@ -1289,7 +1431,7 @@ private fun RebuildFolderScreen(folder: Item, onOpen: (Item) -> Unit, back: () -
 private fun RebuildSettingsScreen(
     back: () -> Unit, onRequest: () -> Unit, onClient: () -> Unit,
     onPlayback: () -> Unit, onDiagnostics: () -> Unit, onAbout: () -> Unit,
-    onProfile: () -> Unit, onAppearance: () -> Unit,
+    onProfile: () -> Unit, onAppearance: () -> Unit, onParental: () -> Unit,
     onSignOut: () -> Unit, onWeb: (String, String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1305,7 +1447,11 @@ private fun RebuildSettingsScreen(
             "%.1f GB used".format(used / 1_000_000_000.0)
         }.getOrDefault("Unavailable")
     }
-    val displayName = Api.username.ifBlank { "Jellyfin user" }
+    val displayName = Api.username.ifBlank { "Allervue user" }
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "Unknown"
+    }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0A16))) {
         Canvas(Modifier.fillMaxSize()) {
@@ -1362,7 +1508,7 @@ private fun RebuildSettingsScreen(
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(displayName, color = Color(0xFFF5F0FA), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Jellyfin account", color = Color(0xFFB8B0C6), fontSize = 13.sp)
+                        Text("Allervue account", color = Color(0xFFB8B0C6), fontSize = 13.sp)
                     }
                     Text("›", color = Color(0xFFB8B0C6), fontSize = 30.sp)
                 }
@@ -1371,6 +1517,8 @@ private fun RebuildSettingsScreen(
             item {
                 RebuildSettingsGroup {
                     RebuildSettingsActionRow("Appearance", "Theme & display", onAppearance)
+                    RebuildSettingsDivider()
+                    RebuildSettingsActionRow("Parental Controls", if (ParentalControls.hasPin(context)) "PIN protected" else "Set up a PIN", onParental)
                 }
             }
             item { RebuildSettingsLabel("PLAYBACK") }
@@ -1400,7 +1548,7 @@ private fun RebuildSettingsScreen(
             item { RebuildSettingsLabel("DOWNLOADS") }
             item {
                 RebuildSettingsGroup {
-                    RebuildSettingsActionRow("Download quality", "High", onPlayback)
+                    RebuildSettingsInfoRow("Download quality", "Original source")
                     RebuildSettingsDivider()
                     RebuildSettingsSwitchRow("Wi-Fi only", wifiOnly) { enabled ->
                         wifiOnly = enabled
@@ -1424,6 +1572,10 @@ private fun RebuildSettingsScreen(
                     RebuildSettingsActionRow("Allervue website", null) {
                         onWeb("https://www.alleriafilmotheque.fyi", "Allervue")
                     }
+                    RebuildSettingsDivider()
+                    RebuildSettingsSwitchRow("TV Preview Mode", AllervueTvPreviewMode.enabled) { enabled ->
+                        AllervueTvPreviewMode.enabled = enabled
+                    }
                 }
             }
             item {
@@ -1438,7 +1590,7 @@ private fun RebuildSettingsScreen(
                 }
             }
             item {
-                Text("ALLERVUE  ·  1.4.0", color = Color(0x88D0C7D7), fontSize = 10.sp,
+                Text("ALLERVUE  ·  $appVersion", color = Color(0x88D0C7D7), fontSize = 10.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
@@ -1452,6 +1604,13 @@ fun AllervueAboutScreen(back: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: "Unknown"
     }
+    val highlights = listOf(
+        "Player volume controls" to "Hardware volume buttons now stay in sync with Allervue's on-screen volume control.",
+        "Silent downloads" to "Track download progress and completion directly on title details without system notification pop-ups.",
+        "Season loading" to "Series and anime details load the first season's episode list as soon as the page opens.",
+        "Solar-system splash" to "A refreshed animated orbital intro welcomes you into Allervue.",
+        "Adaptive experience" to "A consistent viewing experience across Android phones, tablets and TV."
+    )
     Column(Modifier.fillMaxSize().background(Color(0xFF0B0A16))) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Canvas(Modifier.fillMaxSize()) {
@@ -1488,27 +1647,34 @@ fun AllervueAboutScreen(back: () -> Unit) {
                 Text("allervue", color=Color(0xFFF5F0FA), fontSize=42.sp, fontWeight=FontWeight.ExtraBold)
                 Text("Version $version", color=Color(0xFFB8B0C6), fontSize=17.sp,
                     modifier=Modifier.padding(top=8.dp))
-                Spacer(Modifier.height(20.dp))
-                Row(Modifier.clip(CircleShape).background(Color(0x33221A3B))
-                    .border(1.dp,Color(0x554F4564),CircleShape).padding(horizontal=18.dp,vertical=12.dp),
-                    verticalAlignment=Alignment.CenterVertically) {
-                    Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.horizontalGradient(
-                        listOf(Color(0xFFFF704F),Color(0xFFFF3F8C)))),contentAlignment=Alignment.Center) {
-                        Text("✓",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                    }
-                    Text("  App information",color=Color(0xFFF5F0FA),fontSize=15.sp,fontWeight=FontWeight.SemiBold)
-                }
                 Spacer(Modifier.height(28.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xD91A1530)).border(1.dp,Color(0x554F4564),RoundedCornerShape(26.dp))) {
-                    listOf("What's new","Terms of service","Privacy policy","Open-source licenses","Rate Allervue","Contact support").forEachIndexed { i,label ->
-                        Row(Modifier.fillMaxWidth().height(64.dp).clickable {
-                            if (label == "What's new") back()
-                        }.padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text(label,color=Color(0xFFF5F0FA),fontSize=16.sp,modifier=Modifier.weight(1f))
-                            Text("›",color=Color(0xFFB8B0C6),fontSize=26.sp)
+                    .background(Color(0xD91A1530)).border(1.dp,Color(0x554F4564),RoundedCornerShape(26.dp))
+                    .padding(20.dp)) {
+                    Text("WHAT'S NEW", color=Color(0xFFFF987E), fontSize=11.sp,
+                        fontWeight=FontWeight.Bold, letterSpacing=2.sp)
+                    Text("Made for a smoother experience", color=Color(0xFFF5F0FA),
+                        fontSize=20.sp, fontWeight=FontWeight.Bold, modifier=Modifier.padding(top=8.dp))
+                    Text("Highlights for Allervue $version", color=Color(0xFFB8B0C6),
+                        fontSize=13.sp, modifier=Modifier.padding(top=5.dp, bottom=18.dp))
+                    highlights.forEachIndexed { index, highlight ->
+                        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),
+                            verticalAlignment=Alignment.Top) {
+                            Box(Modifier.padding(top=2.dp).size(30.dp).clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(0xFFFF704F),Color(0xFFFF3F8C)))),
+                                contentAlignment=Alignment.Center) {
+                                Text("✓", color=Color.White, fontSize=15.sp, fontWeight=FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f).padding(start=12.dp)) {
+                                Text(highlight.first, color=Color(0xFFF5F0FA), fontSize=15.sp,
+                                    fontWeight=FontWeight.SemiBold)
+                                Text(highlight.second, color=Color(0xFFB8B0C6), fontSize=12.sp,
+                                    lineHeight=18.sp, modifier=Modifier.padding(top=4.dp))
+                            }
                         }
-                        if(i!=5) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x334F4564)))
+                        if (index != highlights.lastIndex) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x334F4564)))
+                        }
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -1519,7 +1685,6 @@ fun AllervueAboutScreen(back: () -> Unit) {
         }
     }
 }
-
 @Composable
 private fun RebuildSettingsLabel(text: String) {
     Text(text, color = Color(0xFFB8B0C6), fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -1546,6 +1711,15 @@ private fun RebuildSettingsActionRow(title: String, value: String?, onClick: () 
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!value.isNullOrBlank()) Text(value, color = Color(0xFFB8B0C6), fontSize = 14.sp)
         Text("›", color = Color(0xFFB8B0C6), fontSize = 26.sp, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+@Composable
+private fun RebuildSettingsInfoRow(title: String, value: String) {
+    Row(Modifier.fillMaxWidth().height(55.dp).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = Color(0xFFF5F0FA), fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(value, color = Color(0xFFB8B0C6), fontSize = 14.sp)
     }
 }
 

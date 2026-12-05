@@ -104,7 +104,9 @@ class PlayerActivity : ComponentActivity() {
     private val accent = 0xFFFF4F78.toInt()
     private val isTvPlayback: Boolean
         get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
-            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature("android.hardware.type.television")
 
     private lateinit var player: ExoPlayer
     private lateinit var playerView: PlayerView
@@ -273,34 +275,20 @@ class PlayerActivity : ComponentActivity() {
         playerView = PlayerView(this).apply {
             player = this@PlayerActivity.player
             useController = false
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Start playback in Stretch mode by default; users can still cycle Fit/Stretch/Crop.
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
         exoEngine = ExoPlayerEngine(this, player, playerView)
         buildUi()
         attachEngineSurface(playerView)
         playbackEngineManager = PlaybackEngineManager(
-            context = this,
             initialEngine = exoEngine,
-            onSurfaceChanged = { engine -> attachEngineSurface(engine.view) },
             onFailure = { engineId, error ->
-                DiagnosticLog.record(this, "Playback engine $engineId failed: ${error.message}", error)
-                if (engineId == PlaybackEngineId.EXOPLAYER) {
-                    showHud("$engineId playback failed: ${error.message ?: "unknown error"}", 6000)
-                } else {
-                    handleFallbackEngineFailure(engineId, error)
-                }
+                DiagnosticLog.record(this, "ExoPlayer failed: ${error.message}", error)
+                showHud("Playback failed: ${error.message ?: "unknown error"}", 6000)
             },
-            onReady = { engineId ->
-                DiagnosticLog.record(this, "Playback engine ready: $engineId")
-                showHud("Playing with $engineId", 1800)
-            },
-            onBuffering = { buffering -> spinner.visibility = if (buffering) View.VISIBLE else View.GONE },
-            onEnded = { engineId ->
-                if (engineId != PlaybackEngineId.EXOPLAYER) {
-                    if (offlinePath != null) saveOfflinePosition()
-                    if (autoPlayNext && hasNext) switchTo(siblings[siblingIndex + 1].id) else finish()
-                }
-            }
+            onReady = { engineId -> DiagnosticLog.record(this, "Playback engine ready: $engineId") },
+            onBuffering = { buffering -> spinner.visibility = if (buffering) View.VISIBLE else View.GONE }
         )
         DiagnosticLog.record(this, "PlayerActivity: UI built")
         setupGestures()
@@ -438,6 +426,15 @@ class PlayerActivity : ComponentActivity() {
     private fun icon(res: Int, size: Int = 44, pad: Int = 10) = ImageView(this).apply {
         setImageResource(res); setColorFilter(Color.WHITE)
         setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused ->
+                view.scaleX = if (focused) 1.12f else 1f
+                view.scaleY = if (focused) 1.12f else 1f
+                view.alpha = if (focused) 1f else .88f
+            }
+        }
         layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
     }
 
@@ -447,6 +444,14 @@ class PlayerActivity : ComponentActivity() {
     /** 10-second skip button: a clean solid charcoal disc, with no glass treatment. */
     private fun skipButton(forward: Boolean): FrameLayout = FrameLayout(this).apply {
         background = circleBg(0xFF202024.toInt())
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused ->
+                view.scaleX = if (focused) 1.12f else 1f
+                view.scaleY = if (focused) 1.12f else 1f
+            }
+        }
         setPadding(dp(10), dp(10), dp(10), dp(10))
         addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_replay); setColorFilter(Color.WHITE)
@@ -564,6 +569,13 @@ class PlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(5), 0, dp(5))
                 isClickable = true
+                if (isTvPlayback) {
+                    isFocusable = true
+                    setOnFocusChangeListener { view, focused ->
+                        view.scaleX = if (focused) 1.10f else 1f
+                        view.scaleY = if (focused) 1.10f else 1f
+                    }
+                }
                 addView(ImageView(this@PlayerActivity).apply {
                     setImageResource(res)
                     setColorFilter(accent)
@@ -876,7 +888,7 @@ class PlayerActivity : ComponentActivity() {
             visibility = View.GONE
         }
         aspectHud = TextView(this).apply {
-            text = "FIT"; textSize = 12f; letterSpacing = 0.12f
+            text = "STRETCH"; textSize = 12f; letterSpacing = 0.12f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(0xFF180D19.toInt()); gravity = Gravity.CENTER
             setPadding(dp(18), dp(8), dp(18), dp(8))
@@ -1153,6 +1165,10 @@ class PlayerActivity : ComponentActivity() {
         }
         // Keep the outer transport slots in the layout even when unavailable.
         visibility = View.INVISIBLE
+        if (isTvPlayback) {
+            isFocusable = true
+            isClickable = true
+        }
     }
 
     private fun updateEpisodeButtons() {
@@ -1411,8 +1427,7 @@ class PlayerActivity : ComponentActivity() {
             shownText = ""
             return
         }
-        // The active decoder may be ExoPlayer, libmpv, or LibVLC. Read the shared
-        // engine position so custom text subtitles stay synchronized after engine fallback.
+        // Read the ExoPlayer position so custom text subtitles remain synchronized.
         val subtitlePositionMs = playbackPositionMs() - subDelayMs
         val txt = SubParser.activeText(cues, subtitlePositionMs)
         if (txt != shownText) {
@@ -1503,7 +1518,6 @@ class PlayerActivity : ComponentActivity() {
             playbackEngineManager.selectSubtitleTrack(playbackTrack(st, imageBased = true))
         }
         updateSubtitle()
-        showHud("Image subtitles: " + streamLabel(st), 1500)
     }
 
     private fun selectSubStream(i: Int) {
@@ -1533,7 +1547,6 @@ class PlayerActivity : ComponentActivity() {
                 updateSubtitle()
                 DiagnosticLog.record(this@PlayerActivity,
                     "Subtitle loaded: item=$requestedItemId stream=${st.index} codec=${st.codec} bytes=${bytes.size} cues=${parsed.size} first=${parsed.firstOrNull()?.startMs}ms")
-                showHud("Subtitles: " + streamLabel(st), 1500)
             } catch (e: Exception) {
                 if (requestedItemId == itemId && requestedSourceId == sourceId) {
                     DiagnosticLog.record(this@PlayerActivity,
@@ -1944,98 +1957,14 @@ class PlayerActivity : ComponentActivity() {
                         }
                         return
                     }
-                    PlaybackAction.SWITCH_TO_NEXT_ENGINE -> {
-                        val next = playbackOrchestrator.currentEngine
-                        val mediaUri = player.currentMediaItem?.localConfiguration?.uri
-                        if (mediaUri == null || !::playbackEngineManager.isInitialized) {
-                            showHud("Can't switch engine: playback source is unavailable", 6000)
-                            return
-                        }
-                        val current = exoEngine.snapshot()
-                        val request = currentPlaybackRequest(
-                            uri = mediaUri.toString(),
-                            mimeType = player.currentMediaItem?.localConfiguration?.mimeType,
-                            positionMs = current.positionMs,
-                            playWhenReady = current.playWhenReady
-                        )
-                        DiagnosticLog.record(this@PlayerActivity,
-                            "Switching playback engine EXOPLAYER -> $next at ${request.startPositionMs}ms")
-                        val switched = playbackEngineManager.switchTo(next, request)
-                        if (!switched) showHud("Couldn't start $next playback engine", 7000)
-                        return
-                    }
                     PlaybackAction.STOP -> {
                         val hint = if (kind == PlaybackFailureKind.CODEC_OR_CONTAINER)
-                            " This format needs another playback engine." else " Check the connection and try again."
+                            " The selected format could not be decoded." else " Check the connection and try again."
                         showHud("Playback error: ${error.errorCodeName}$detail$hint", 8000)
                     }
                 }
             }
         })
-    }
-
-    /**
-     * Applies the same fallback policy to libmpv and LibVLC failures.
-     * Jellyfin stream URLs already carry the api_key query parameter, so the
-     * fallback engines can reopen the same authenticated URL without losing auth.
-     */
-    private fun handleFallbackEngineFailure(engineId: PlaybackEngineId, error: Throwable) {
-        if (!::playbackEngineManager.isInitialized || isFinishing || isDestroyed) return
-        val message = (error.message ?: error.javaClass.simpleName).lowercase(Locale.ROOT)
-        val kind = when {
-            error is IOException || message.contains("timeout") ||
-                message.contains("network") || message.contains("http") ||
-                message.contains("connection") || message.contains("socket") ->
-                PlaybackFailureKind.NETWORK
-            listOf("codec", "decoder", "demux", "container", "unsupported format",
-                "not supported", "invalid data", "subtitle format").any(message::contains) ->
-                PlaybackFailureKind.CODEC_OR_CONTAINER
-            else -> PlaybackFailureKind.AMBIGUOUS
-        }
-        val action = playbackOrchestrator.decide(kind)
-        DiagnosticLog.record(this, "PLAYBACK_POLICY engine=$engineId failure=$kind action=$action", error)
-        val snapshot = runCatching { playbackEngineManager.snapshot() }.getOrNull()
-        val uri = plan?.url ?: player.currentMediaItem?.localConfiguration?.uri?.toString()
-        if (uri.isNullOrBlank()) {
-            showHud("$engineId failed and the stream URL is unavailable", 6500)
-            return
-        }
-        val request = currentPlaybackRequest(
-            uri = uri,
-            mimeType = if (plan?.hls == true) MimeTypes.APPLICATION_M3U8 else
-                player.currentMediaItem?.localConfiguration?.mimeType,
-            positionMs = snapshot?.positionMs ?: playbackPositionMs(),
-            playWhenReady = snapshot?.playWhenReady ?: player.playWhenReady
-        )
-        when (action) {
-            PlaybackAction.RETRY_SAME_ENGINE -> {
-                showHud("$engineId interrupted. Retrying…", 2500)
-                handler.postDelayed({
-                    if (isFinishing || isDestroyed || !::playbackEngineManager.isInitialized) return@postDelayed
-                    val ok = if (playbackEngineManager.activeEngine.id == engineId) {
-                        runCatching { playbackEngineManager.retryCurrent(request) }.isSuccess
-                    } else {
-                        playbackEngineManager.switchTo(engineId, request)
-                    }
-                    if (!ok) showHud("$engineId retry could not start", 6000)
-                }, 1000)
-            }
-            PlaybackAction.SWITCH_TO_NEXT_ENGINE -> {
-                val next = playbackOrchestrator.currentEngine
-                showHud("$engineId failed. Switching to $next…", 3000)
-                if (!playbackEngineManager.switchTo(next, request)) {
-                    showHud("Couldn't start $next playback engine", 7000)
-                }
-            }
-            PlaybackAction.TRY_FORMAT_VARIATION -> {
-                showHud("Trying an alternate stream format…", 3500)
-                if (offlinePath == null) fallbackTranscode()
-                else showHud("Format retry unavailable for offline media", 5000)
-            }
-            PlaybackAction.STOP -> {
-                showHud("Playback failed on $engineId: ${error.message ?: "unknown error"}", 7000)
-            }
-        }
     }
 
     private fun classifyPlaybackFailure(error: PlaybackException): PlaybackFailureKind {
@@ -2327,7 +2256,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun aspectName(): String {
         val i = resizeModes.indexOfFirst { it == playerView.resizeMode }
-        return resizeNames[if (i < 0) 0 else i]
+        return resizeNames[if (i < 0) 1 else i]
     }
 
     private fun cycleAspect() {
@@ -2651,18 +2580,30 @@ class PlayerActivity : ComponentActivity() {
                     seekBy(-10_000); showHud("-10s"); return true
                 }
                 KeyEvent.KEYCODE_VOLUME_UP -> {
-                    if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) >= maxVol() && boostPct < 200) {
-                        boostPct = minOf(200, boostPct + 10); applyBoost()
-                        showHud("Volume ${volumePercent()}%")
-                        return true
+                    val currentSystemVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    if (currentSystemVolume < maxVol()) {
+                        // Omit FLAG_SHOW_UI so Android does not draw its separate volume panel.
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                    } else if (boostPct < 200) {
+                        boostPct = minOf(200, boostPct + 10)
+                        applyBoost()
                     }
+                    val level = (currentVolumeLevel() / maxVol() * 100f).toInt().coerceIn(0, 200)
+                    volumeRailLevel?.invoke(level.coerceAtMost(100))
+                    showHud("Volume $level%")
+                    return true
                 }
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
                     if (boostPct > 100) {
-                        boostPct = maxOf(100, boostPct - 10); applyBoost()
-                        showHud("Volume ${volumePercent()}%")
-                        return true
+                        boostPct = maxOf(100, boostPct - 10)
+                        applyBoost()
+                    } else {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
                     }
+                    val level = (currentVolumeLevel() / maxVol() * 100f).toInt().coerceIn(0, 200)
+                    volumeRailLevel?.invoke(level.coerceAtMost(100))
+                    showHud("Volume $level%")
+                    return true
                 }
             }
         }

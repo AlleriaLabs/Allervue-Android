@@ -22,8 +22,8 @@ android {
         applicationId = "com.allerix.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 38
-        versionName = "3.0.1"
+        versionCode = 39
+        versionName = "3.1.0"
     }
     signingConfigs {
         if (hasReleaseSigning) {
@@ -47,8 +47,7 @@ android {
         }
     }
     buildFeatures { compose = true }
-    // LibVLC and libmpvKt both bundle the same C++ shared runtime.
-    // Package one copy to avoid duplicate native-library merge failures.
+    // Keep a single copy of the C++ shared runtime if a remaining native dependency bundles it.
     packaging {
         jniLibs {
             pickFirsts += "**/libc++_shared.so"
@@ -75,17 +74,13 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
-    // Last-resort playback backend for unusual containers and network streams.
-    implementation("org.videolan.android:libvlc-all:3.6.0")
-    // Published 0.3.0 Android View artifact; 0.4.0 renamed the artifact family.
-    implementation("io.github.yuroyami:libmpvkt-view:0.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
     implementation("io.coil-kt:coil-compose:2.6.0")
 
     testImplementation("junit:junit:4.13.2")
 }
-

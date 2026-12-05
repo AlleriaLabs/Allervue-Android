@@ -1,107 +1,45 @@
 package com.allerix.app
 
-import android.content.Context
-
 /**
- * Owns the active decoder and its surface. A previous engine is kept alive until
- * the replacement reports READY, so an asynchronous startup failure can roll back.
+ * Stable ExoPlayer-only playback facade. PlayerActivity owns the Media3 player,
+ * surface, controls, and session lifecycle; this facade keeps transport calls
+ * centralized without retaining experimental decoder fallback engines.
  */
 class PlaybackEngineManager(
-    context: Context,
     initialEngine: ExoPlayerEngine,
-    private val onSurfaceChanged: (PlayerEngine) -> Unit,
-    private val onFailure: (PlaybackEngineId, Throwable) -> Unit,
     private val onReady: (PlaybackEngineId) -> Unit = {},
     private val onBuffering: (Boolean) -> Unit = {},
-    private val onEnded: (PlaybackEngineId) -> Unit = {}
+    private val onFailure: (PlaybackEngineId, Throwable) -> Unit
 ) {
-    private val viewContext = context
     private val exoEngine = initialEngine
-    var activeEngine: PlayerEngine = initialEngine
-        private set
-    private var pendingPrevious: PlayerEngine? = null
+    val activeEngine: PlayerEngine get() = exoEngine
 
-    init { attachListener(initialEngine) }
-
-    private fun attachListener(engine: PlayerEngine) {
-        engine.setListener(object : PlayerEngine.Listener {
-            override fun onReady() {
-                if (activeEngine !== engine) return
-                pendingPrevious?.let { previous ->
-                    if (previous !== exoEngine) previous.release()
-                    pendingPrevious = null
-                }
-                onReady(engine.id)
-            }
-            override fun onBuffering(buffering: Boolean) {
-                if (activeEngine === engine) this@PlaybackEngineManager.onBuffering(buffering)
-            }
-            override fun onEnded() {
-                if (activeEngine === engine) onEnded(engine.id)
-            }
-            override fun onFailure(error: Throwable) {
-                if (activeEngine !== engine) return
-                val failed = activeEngine
-                val previous = pendingPrevious
-                if (previous != null) {
-                    activeEngine = previous
-                    pendingPrevious = null
-                    runCatching { onSurfaceChanged(previous) }
-                    if (failed !== exoEngine) runCatching { failed.release() }
-                }
-                onFailure(engine.id, error)
-            }
-            override fun onTracksChanged() { }
+    init {
+        exoEngine.setListener(object : PlayerEngine.Listener {
+            override fun onReady() = this@PlaybackEngineManager.onReady(PlaybackEngineId.EXOPLAYER)
+            override fun onBuffering(buffering: Boolean) = this@PlaybackEngineManager.onBuffering(buffering)
+            override fun onEnded() = Unit
+            override fun onFailure(error: Throwable) = this@PlaybackEngineManager.onFailure(PlaybackEngineId.EXOPLAYER, error)
+            override fun onTracksChanged() = Unit
         })
     }
 
     fun switchTo(engineId: PlaybackEngineId, request: PlaybackRequest): Boolean {
-        if (engineId == activeEngine.id) return true
-        val next = when (engineId) {
-            PlaybackEngineId.EXOPLAYER -> exoEngine
-            PlaybackEngineId.MPV -> MpvPlayerEngine(viewContext)
-            PlaybackEngineId.LIBVLC -> LibVlcPlayerEngine(viewContext)
-        }
-        val previous = activeEngine
-        return try {
-            attachListener(next)
-            pendingPrevious = previous
-            activeEngine = next
-            onSurfaceChanged(next)
-            next.setPlaybackSpeed(request.playbackSpeed)
-            next.play(request)
-            true
-        } catch (error: Throwable) {
-            activeEngine = previous
-            pendingPrevious = null
-            runCatching { onSurfaceChanged(previous) }
-            if (next !== exoEngine) runCatching { next.release() }
-            onFailure(engineId, error)
-            false
-        }
+        if (engineId != PlaybackEngineId.EXOPLAYER) return false
+        return runCatching { exoEngine.play(request) }.isSuccess
     }
 
-    /** Replays the last request on the current engine after a transient failure. */
-    fun retryCurrent(request: PlaybackRequest) {
-        activeEngine.play(request)
-    }
-
-    fun snapshot(): PlaybackSnapshot = activeEngine.snapshot()
-    fun pause() = activeEngine.pause()
-    fun resume() = activeEngine.resume()
-    fun isPlaying(): Boolean = activeEngine.snapshot().isPlaying
-    fun positionMs(): Long = activeEngine.snapshot().positionMs
-    fun durationMs(): Long = activeEngine.snapshot().durationMs
-    fun bufferedPositionMs(): Long = activeEngine.snapshot().bufferedPositionMs
-    fun seekTo(positionMs: Long) = activeEngine.seekTo(positionMs)
-    fun setPlaybackSpeed(speed: Float) = activeEngine.setPlaybackSpeed(speed)
-    fun selectAudioTrack(track: PlaybackTrackSelection?) = activeEngine.selectAudioTrack(track)
-    fun selectSubtitleTrack(track: PlaybackTrackSelection?) = activeEngine.selectSubtitleTrack(track)
-
-    fun release() {
-        pendingPrevious?.let { if (it !== exoEngine) it.release() }
-        pendingPrevious = null
-        if (activeEngine !== exoEngine) activeEngine.release()
-        activeEngine = exoEngine
-    }
+    fun retryCurrent(request: PlaybackRequest) = exoEngine.play(request)
+    fun snapshot(): PlaybackSnapshot = exoEngine.snapshot()
+    fun pause() = exoEngine.pause()
+    fun resume() = exoEngine.resume()
+    fun isPlaying(): Boolean = exoEngine.snapshot().isPlaying
+    fun positionMs(): Long = exoEngine.snapshot().positionMs
+    fun durationMs(): Long = exoEngine.snapshot().durationMs
+    fun bufferedPositionMs(): Long = exoEngine.snapshot().bufferedPositionMs
+    fun seekTo(positionMs: Long) = exoEngine.seekTo(positionMs)
+    fun setPlaybackSpeed(speed: Float) = exoEngine.setPlaybackSpeed(speed)
+    fun selectAudioTrack(track: PlaybackTrackSelection?) = exoEngine.selectAudioTrack(track)
+    fun selectSubtitleTrack(track: PlaybackTrackSelection?) = exoEngine.selectSubtitleTrack(track)
+    fun release() = exoEngine.release()
 }

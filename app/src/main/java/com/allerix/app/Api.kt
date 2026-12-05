@@ -43,6 +43,13 @@ object Api {
     private val http = OkHttpClient()
     private val loginBackgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+    @Volatile private var recommendationReasonsUserId: String = ""
+    @Volatile private var recommendationReasons: Map<String, String> = emptyMap()
+
+    /** Per-account, in-memory explanations for the current personalized Home shelf. */
+    fun personalizedReason(itemId: String): String? =
+        recommendationReasons.takeIf { recommendationReasonsUserId == userId }?.get(itemId)
+
 
     fun load(ctx: Context) {
         val p = ctx.getSharedPreferences("allerix", Context.MODE_PRIVATE)
@@ -62,7 +69,7 @@ object Api {
     private fun save(ctx: Context) = ctx.getSharedPreferences("allerix", Context.MODE_PRIVATE).edit()
         .putString("server", base).putString("token", token).putString("user", userId).putString("username", username).apply()
 
-    fun logout(ctx: Context) { token = ""; userId = ""; username = ""; save(ctx); SeerrApi.disconnect(ctx) }
+    fun logout(ctx: Context) { token = ""; userId = ""; username = ""; recommendationReasonsUserId = ""; recommendationReasons = emptyMap(); save(ctx); SeerrApi.disconnect(ctx) }
 
     fun normalize(raw: String): String {
         var s = raw.trim().trimEnd('/')
@@ -220,6 +227,28 @@ object Api {
         call("GET", "/Items?userId=$userId&recursive=true&includeItemTypes=Movie,Series&sortBy=DateCreated&sortOrder=Descending&limit=20&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId")
     ).items
 
+    /**
+     * Loads the newest titles from the exact Jellyfin libraries selected by Allervue.
+     * Each library is queried independently so Anime never leaks into Movies or Series.
+     */
+    suspend fun latestFromLibraries(libraryNames: List<String>, itemTypes: List<String>, limit: Int = 18): List<Item> {
+        val wanted = libraryNames.map(::normalizedLibraryName).toSet()
+        val libraries = views().filter { normalizedLibraryName(it.name) in wanted }
+        if (libraries.isEmpty()) return emptyList()
+        return coroutineScope {
+            libraries.map { library ->
+                async {
+                    json.decodeFromString<ItemsResult>(
+                        call("GET", "/Items?userId=$userId&parentId=${library.id}&recursive=true&includeItemTypes=${itemTypes.joinToString(",")}&sortBy=DateCreated&sortOrder=Descending&limit=$limit&fields=Overview,Genres,ImageTags,BackdropImageTags,ParentBackdropItemId,ProductionYear,DateCreated,RunTimeTicks,UserData,SeriesName,IndexNumber,ParentIndexNumber")
+                    ).items
+                }
+            }.flatMap { it.await() }
+                .distinctBy { it.id }
+                .sortedByDescending { it.dateCreated.orEmpty() }
+                .take(limit)
+        }
+    }
+
     suspend fun suggestions(): List<Item> = json.decodeFromString<ItemsResult>(
         call("GET", "/Items?userId=$userId&recursive=true&includeItemTypes=Movie,Series&sortBy=Random&limit=12")
     ).items
@@ -250,7 +279,13 @@ object Api {
                     "GET", "/Items?userId=$userId&recursive=true&includeItemTypes=Movie,Series&sortBy=Random&limit=300&fields=$fields"
                 )).items
             }
-            RecommendationEngine.rank(candidatesTask.await(), historyTask.await(), favoritesTask.await(), excludeIds)
+            val candidates = candidatesTask.await()
+            val history = historyTask.await()
+            val favorites = favoritesTask.await()
+            val ranked = RecommendationEngine.rank(candidates, history, favorites, excludeIds)
+            recommendationReasons = ranked.associate { it.id to RecommendationEngine.explanation(it, history, favorites) }
+            recommendationReasonsUserId = userId
+            ranked
         }
     }
 

@@ -17,6 +17,7 @@ import kotlinx.serialization.Serializable
     @SerialName("IsFolder") val isFolder: Boolean = false,
     @SerialName("Overview") val overview: String? = null,
     @SerialName("ProductionYear") val year: Int? = null,
+    @SerialName("DateCreated") val dateCreated: String? = null,
     @SerialName("CommunityRating") val rating: Double? = null,
     @SerialName("OfficialRating") val officialRating: String? = null,
     @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,

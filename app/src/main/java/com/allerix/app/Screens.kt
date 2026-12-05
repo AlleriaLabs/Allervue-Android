@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
@@ -28,6 +29,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -269,10 +271,14 @@ fun MediaCard(
     onMore: ((Item, String) -> Unit)? = null, onClick: () -> Unit
 ) {
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
-    Column(modifier.clickable(onClick = onClick)) {
+    var focused by remember(item.id) { mutableStateOf(false) }
+    val isTv = LocalAllervueDeviceProfile.current.isTv
+    Column(modifier.onFocusChanged { focused = it.isFocused }
+        .clickable(onClick = onClick).focusable()) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(if (landscape) 16f / 9f else 2f / 3f)
-                .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1F1F23))
+                .clip(RoundedCornerShape(if (isTv) 14.dp else 10.dp)).background(Color(0xFF1F1F23))
+                .then(if (isTv && focused) Modifier.border(3.dp, Color(0xFFFF668A), RoundedCornerShape(14.dp)) else Modifier)
         ) {
             AsyncImage(
                 if (landscape) Api.landscape(item) else Api.poster(item), item.name,
@@ -380,6 +386,7 @@ fun LibraryTab(
     var selectedResolution by remember(title) { mutableStateOf("Any") }
     var watchedFilter by remember(title) { mutableStateOf("Any") }
     var showFilter by remember(title) { mutableStateOf("All") }
+    var tvSelectedId by remember(title) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(title, type, libraryNames) {
         loading = true
@@ -468,6 +475,7 @@ fun LibraryTab(
         }
     }
 
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     AppBackground {
         Column(Modifier.fillMaxSize()) {
             TabHeader(title, onSearch, onSettings)
@@ -544,6 +552,94 @@ fun LibraryTab(
                 } else if (visible.isEmpty()) {
                     Text("No titles in this Jellyfin library yet.",
                         color = Grey, modifier = Modifier.align(Alignment.Center).padding(28.dp))
+                } else if (isTv) {
+                    val tvItems = visible.sortedBy { it.name.lowercase() }
+                    val selectedTvItem = tvItems.firstOrNull { it.id == tvSelectedId } ?: tvItems.firstOrNull()
+                    Row(Modifier.fillMaxSize().padding(start = 34.dp, end = 34.dp, bottom = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        LazyColumn(Modifier.weight(1.18f).fillMaxHeight(),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            items(tvItems, key = { it.id }) { media ->
+                                val focused = media.id == selectedTvItem?.id
+                                val firstInGroup = tvItems.firstOrNull { it.name.firstOrNull()?.uppercaseChar() == media.name.firstOrNull()?.uppercaseChar() }?.id == media.id
+                                Column {
+                                    if (firstInGroup) {
+                                        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Text(media.name.firstOrNull()?.uppercase() ?: "#",
+                                                color = Color(0xFF1B1020), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.size(30.dp).clip(CircleShape)
+                                                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF8150), Color(0xFFFF3F83))))
+                                                    .wrapContentSize(Alignment.Center))
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(tvItems.count { it.name.firstOrNull()?.uppercaseChar() == media.name.firstOrNull()?.uppercaseChar() }.toString() + " titles",
+                                                color = Color(0xFFBEB6C8), fontSize = 12.sp)
+                                            Spacer(Modifier.width(12.dp))
+                                            Box(Modifier.weight(1f).height(1.dp).background(Color(0x337D7891)))
+                                        }
+                                    }
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .background(if (focused) Color(0x553E304C) else Color.Transparent)
+                                        .then(if (focused) Modifier.border(2.dp, Color(0xFFFF668A), RoundedCornerShape(12.dp)) else Modifier)
+                                        .onFocusChanged { if (it.isFocused) tvSelectedId = media.id }
+                                        .clickable { tvSelectedId = media.id; onOpen(media) }
+                                        .focusable().padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        AsyncImage(Api.poster(media), media.name,
+                                            Modifier.size(58.dp, 66.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                            Text(media.name, color = Color.White, fontSize = 17.sp,
+                                                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(listOfNotNull(media.type, media.year?.toString()).joinToString(" · "),
+                                                color = Color(0xFFB9B2C2), fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Column(Modifier.width(38.dp).fillMaxHeight().clip(RoundedCornerShape(22.dp))
+                            .background(Color(0x332B3045)).padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly) {
+                            tvItems.mapNotNull { it.name.firstOrNull()?.uppercaseChar() }.distinct().forEach { letter ->
+                                val active = selectedTvItem?.name?.firstOrNull()?.uppercaseChar() == letter
+                                Text(letter.toString(), color = if (active) Color(0xFF1C0D1B) else Color(0xFFBDB7C9),
+                                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape)
+                                        .background(if (active) Color(0xFFFF668A) else Color.Transparent)
+                                        .clickable { tvSelectedId = tvItems.firstOrNull { it.name.startsWith(letter, true) }?.id }
+                                        .focusable().padding(horizontal = 8.dp, vertical = 5.dp))
+                            }
+                        }
+                        Column(Modifier.weight(.94f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xCC21182F), Color(0xBB111B2B))))
+                            .border(1.dp, Color(0x447D718D), RoundedCornerShape(24.dp))
+                            .padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            if (selectedTvItem != null) {
+                                AsyncImage(Api.poster(selectedTvItem), selectedTvItem.name,
+                                    Modifier.size(210.dp).clip(CircleShape)
+                                        .border(3.dp, Color(0xFFFF668A), CircleShape), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.height(18.dp))
+                                Text(selectedTvItem.type.uppercase() + " · " + (selectedTvItem.year?.toString() ?: ""),
+                                    color = Color(0xFFC6B9CF), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp)
+                                Text(selectedTvItem.name, color = Color.White, fontSize = 27.sp,
+                                    fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(top = 8.dp))
+                                Text(selectedTvItem.overview.orEmpty(), color = Color(0xFFD0C7D5),
+                                    fontSize = 14.sp, lineHeight = 20.sp, maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(top = 8.dp))
+                                Spacer(Modifier.height(16.dp))
+                                Button(onClick = { onOpen(selectedTvItem) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF557C), contentColor = Color(0xFF210D19)),
+                                    modifier = Modifier.focusable()) { Text("Details", fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                    }
                 } else if (isShows) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         items(showRows, key = { it.first }) { (category, shows) ->
@@ -572,6 +668,7 @@ fun LibraryTab(
 /** Folder-style browsing (collections, box sets, library folders). */
 @Composable
 fun GridScreen(parent: Item, onOpen: (Item) -> Unit, back: () -> Unit) {
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     var list by remember { mutableStateOf<List<Item>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(parent.id) {
@@ -586,7 +683,8 @@ fun GridScreen(parent: Item, onOpen: (Item) -> Unit, back: () -> Unit) {
             Box(Modifier.fillMaxSize()) {
                 if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Red)
                 LazyVerticalGrid(
-                    GridCells.Adaptive(110.dp), contentPadding = PaddingValues(12.dp),
+                    GridCells.Adaptive(if (isTv) 170.dp else 110.dp),
+                contentPadding = PaddingValues(if (isTv) 28.dp else 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(list, key = { it.id }) { MediaCard(it, Modifier.fillMaxWidth()) { onOpen(it) } }
@@ -609,6 +707,7 @@ private fun highlight(s: String, term: String): AnnotatedString = buildAnnotated
 @Composable
 fun SearchScreen(onOpen: (Item) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
+    val isTv = LocalAllervueDeviceProfile.current.isTv
     val focus = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val prefs = remember { ctx.getSharedPreferences("search", Context.MODE_PRIVATE) }
@@ -630,14 +729,14 @@ fun SearchScreen(onOpen: (Item) -> Unit, back: () -> Unit) {
 
     LaunchedEffect(Unit) {
         runCatching { delay(150); focusRequester.requestFocus() }
-        suggested = runCatching { Api.suggestions() }.getOrDefault(emptyList())
+        suggested = runCatching { ParentalControls.filter(ctx, Api.suggestions()) }.getOrDefault(emptyList())
     }
     LaunchedEffect(q) {
         if (q.trim().isEmpty()) {
             results = emptyList(); searched = false
         } else {
             delay(250)
-            results = runCatching { Api.search(q.trim()) }.getOrDefault(emptyList())
+            results = runCatching { ParentalControls.filter(ctx, Api.search(q.trim())) }.getOrDefault(emptyList())
             searched = true
         }
     }
@@ -979,6 +1078,10 @@ fun rememberDownloadStarter(): (Item) -> Unit {
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<Item?>(null) }
     fun go(item: Item) {
+        if (!ParentalControls.isAllowed(ctx, item)) {
+            Toast.makeText(ctx, "Download blocked by parental controls", Toast.LENGTH_SHORT).show()
+            return
+        }
         scope.launch { Toast.makeText(ctx, Downloads.start(ctx, item), Toast.LENGTH_SHORT).show() }
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
@@ -1154,12 +1257,28 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
         currentDownloadState?.status == android.app.DownloadManager.STATUS_PENDING
     val downloaded = currentDownloadState?.status == android.app.DownloadManager.STATUS_SUCCESSFUL
 
+    if (LocalAllervueDeviceProfile.current.isTv && isShow) {
+        AllervueTvSeasonExperience(
+            show = cur, seasons = seasons, episodes = episodes, selectedSeason = seasonIdx,
+            onSeasonSelected = { seasonIdx = it }, saved = saved,
+            onToggleSaved = {
+                scope.launch {
+                    runCatching { Api.setFavorite(cur.id, !saved) }
+                    saved = !saved
+                }
+            },
+            downloadStates = downloadStates, onPlay = onPlay,
+            onDownload = startDownload, back = back
+        )
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(
         Brush.linearGradient(listOf(Color(0xFF35151D), Color(0xFF28143A), Color(0xFF0B2028), Color(0xFF080A11)))
     )) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().height(510.dp)) {
+                Box(Modifier.fillMaxWidth().height(if (LocalAllervueDeviceProfile.current.isTv) 420.dp else 510.dp)) {
                     AsyncImage(Api.backdrop(cur), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Box(Modifier.fillMaxSize().background(
                         Brush.verticalGradient(0f to Color(0xAA100811), 0.28f to Color(0x55200D22), 0.72f to Color(0xAA101020), 1f to Color(0xFF24152E))
@@ -1279,11 +1398,12 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
             }
 
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).offset(y = (-2).dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = if (LocalAllervueDeviceProfile.current.isTv) 48.dp else 20.dp).offset(y = (-2).dp)) {
                     Text(metadata, color = Color(0xFFBDB3C7), fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
-                    Text(cur.seriesName ?: cur.name, color = Color(0xFFF7F2FA), fontSize = 34.sp,
+                    Text(cur.seriesName ?: cur.name, color = Color(0xFFF7F2FA),
+                        fontSize = if (LocalAllervueDeviceProfile.current.isTv) 42.sp else 34.sp,
                         lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (cur.seriesName != null) {
                         Text(cur.name, color = Color(0xFFC5B9CE), fontSize = 15.sp, modifier = Modifier.padding(top = 3.dp))
@@ -1358,7 +1478,7 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                     tabs.forEachIndexed { index, label ->
-                        Column(Modifier.clickable { tab = index }) {
+                        Column(Modifier.clickable { tab = index }.focusable()) {
                             Text(label, color = if (tab == index) Color.White else Color(0xFF9F95AC),
                                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(7.dp))
@@ -1379,7 +1499,7 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                                 Text(seasons[index].name, color = if (active) Color(0xFF1B0D1A) else Color.White,
                                     modifier = Modifier.clip(CircleShape)
                                         .background(if (active) Color(0xFFFF647C) else Color(0x44352D47))
-                                        .clickable { seasonIdx = index }.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        .clickable { seasonIdx = index }.focusable().padding(horizontal = 14.dp, vertical = 9.dp),
                                     fontSize = 12.sp)
                             }
                         }
@@ -1414,6 +1534,123 @@ fun DetailScreen(base: Item, onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, bac
                                 MediaCard(related, Modifier.width(118.dp)) { onOpen(related) }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllervueTvSeasonExperience(
+    show: Item, seasons: List<Item>, episodes: List<Item>, selectedSeason: Int,
+    onSeasonSelected: (Int) -> Unit, saved: Boolean, onToggleSaved: () -> Unit,
+    downloadStates: Map<String, DlState>, onPlay: (Item) -> Unit,
+    onDownload: (Item) -> Unit, back: () -> Unit
+) {
+    var selectedEpisodeId by remember(show.id) { mutableStateOf<String?>(null) }
+    val sortedEpisodes = episodes.sortedBy { it.index ?: Int.MAX_VALUE }
+    val selectedEpisode = sortedEpisodes.firstOrNull { it.id == selectedEpisodeId } ?: sortedEpisodes.firstOrNull()
+    val number = selectedEpisode?.index ?: 1
+    val download = selectedEpisode?.let { downloadStates[it.id] }
+    val position = selectedEpisode?.userData?.positionTicks ?: 0L
+    val runtime = selectedEpisode?.runTimeTicks ?: 0L
+    val remaining = if (runtime > position && position > 0L) fmtRuntime(runtime - position) else ""
+    val metadata = listOfNotNull(
+        "SERIES".takeIf { show.type == "Series" }, show.year?.toString(), show.officialRating
+    ).joinToString(" · ")
+
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+        listOf(Color(0xFF35151D), Color(0xFF25143B), Color(0xFF0A2028), Color(0xFF080A11))
+    ))) {
+        IconButton(onClick = back, modifier = Modifier.align(Alignment.TopStart)
+            .padding(start = 30.dp, top = 24.dp).size(54.dp).clip(CircleShape)
+            .background(Color(0x44342C49)).border(1.dp, Color(0x667F7890), CircleShape)) {
+            SmallIcon(R.drawable.ic_back, Color.White, 24)
+        }
+        Text("Back", color = Color.White, fontSize = 17.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 94.dp, top = 39.dp)
+                .clickable(onClick = back).focusable())
+        Row(Modifier.fillMaxSize().padding(start = 54.dp, end = 58.dp, top = 112.dp, bottom = 84.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
+            Column(Modifier.weight(.9f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (seasons.size > 1) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                        items(seasons.size) { index ->
+                            val active = index == selectedSeason
+                            Text(seasons[index].name, color = if (active) Color(0xFF200D1A) else Color.White,
+                                modifier = Modifier.clip(CircleShape)
+                                    .background(if (active) Color(0xFFFF668A) else Color(0x55342E4A))
+                                    .clickable { onSeasonSelected(index); selectedEpisodeId = null }
+                                    .focusable().padding(horizontal = 14.dp, vertical = 9.dp),
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Box(Modifier.size(420.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(Color(0x557F8CA9), size.minDimension * .44f,
+                            style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 12f))))
+                    }
+                    if (selectedEpisode != null) {
+                        AsyncImage(Api.poster(selectedEpisode), null,
+                            Modifier.size(220.dp).clip(CircleShape).border(4.dp,
+                                Brush.sweepGradient(listOf(Color(0xFF52D8D1), Color(0xFFFF8150), Color(0xFFFF3F83), Color(0xFF7847F5))),
+                                CircleShape), contentScale = ContentScale.Crop)
+                    } else Box(Modifier.size(220.dp).clip(CircleShape).background(Color(0xFF24152D)))
+                    val positions = listOf(Alignment.TopCenter, Alignment.TopEnd, Alignment.CenterEnd,
+                        Alignment.BottomEnd, Alignment.BottomCenter, Alignment.BottomStart, Alignment.CenterStart, Alignment.TopStart)
+                    sortedEpisodes.take(8).forEachIndexed { index, episode ->
+                        val active = episode.id == selectedEpisode?.id
+                        Box(Modifier.align(positions[index]).size(if (active) 62.dp else 52.dp)
+                            .clip(CircleShape)
+                            .background(if (active) Brush.linearGradient(listOf(Color(0xFFFF8150), Color(0xFFFF3F83)))
+                                else Brush.linearGradient(listOf(Color(0x66342E4A), Color(0x55302748))))
+                            .border(if (active) 4.dp else 1.dp, if (active) Color.White else Color(0x667F829A), CircleShape)
+                            .clickable { selectedEpisodeId = episode.id }.focusable(),
+                            contentAlignment = Alignment.Center) {
+                            Text((episode.index ?: index + 1).toString(),
+                                color = if (active) Color(0xFF210D19) else Color.White,
+                                fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+                Text("◀  ▲  ▼  ▶   Choose episode     OK  Play     Back  Return",
+                    color = Color(0xFFBEB7C9), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+            }
+            Column(Modifier.weight(1.12f), verticalArrangement = Arrangement.Center) {
+                Text(metadata.ifBlank { show.type.uppercase() }, color = Color(0xFFBDB3C7),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(selectedEpisode?.name ?: show.name, color = Color(0xFFF7F2FA),
+                    fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(18.dp))
+                Text(selectedEpisode?.overview?.takeIf { it.isNotBlank() }
+                    ?: show.overview.orEmpty().ifBlank { "Choose an episode to continue watching." },
+                    color = Color(0xFFD0C7D5), fontSize = 21.sp, lineHeight = 31.sp,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(22.dp))
+                if (selectedEpisode != null) {
+                    Text(if (remaining.isNotBlank()) "Resume · " + remaining + " left"
+                        else "Episode " + number + " · " + fmtRuntime(runtime),
+                        color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { onPlay(selectedEpisode) }, modifier = Modifier.height(62.dp).focusable(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF557C), contentColor = Color(0xFF210D19)),
+                            shape = CircleShape) {
+                            Text(if (position > 0L) "▶  Resume E" + number else "▶  Play E" + number,
+                                fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(onClick = onToggleSaved, modifier = Modifier.height(58.dp).focusable(),
+                            shape = CircleShape) { Text(if (saved) "✓ Saved" else "Save", fontSize = 16.sp) }
+                        OutlinedButton(onClick = { onDownload(selectedEpisode) },
+                            modifier = Modifier.height(58.dp).focusable(),
+                            enabled = download?.status != android.app.DownloadManager.STATUS_SUCCESSFUL &&
+                                download?.status != android.app.DownloadManager.STATUS_RUNNING &&
+                                download?.status != android.app.DownloadManager.STATUS_PENDING,
+                            shape = CircleShape) { Text("Download", fontSize = 16.sp) }
                     }
                 }
             }

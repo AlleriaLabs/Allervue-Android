@@ -1,8 +1,13 @@
 package com.allerix.app
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +33,14 @@ enum class AllervueWindowClass {
     COMPACT,
     MEDIUM,
     EXPANDED
+}
+
+/**
+ * Temporary in-app preview override for validating the TV layouts on phones/tablets.
+ * This is intentionally in-memory and does not change Android's real TV detection.
+ */
+object AllervueTvPreviewMode {
+    var enabled by mutableStateOf(false)
 }
 
 @Immutable
@@ -116,16 +129,33 @@ internal fun createAllervueDeviceProfile(
 }
 
 /**
+ * Centralized TV classification. Some Android TV devices report television UI mode;
+ * others expose Leanback/television system features without consistently reporting it.
+ * A regular phone connected to an HDMI display is intentionally not classified as a TV.
+ */
+internal fun isAllervueTelevisionDevice(
+    uiMode: Int,
+    hasLeanbackFeature: Boolean,
+    hasTelevisionFeature: Boolean
+): Boolean =
+    (uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
+        hasLeanbackFeature || hasTelevisionFeature
+
+/**
  * Re-evaluates automatically when Android reports a configuration/window
- * size change. TV mode is detected from the platform UI mode, while tablet
- * classification also considers the current window and smallest width.
+ * size change. TV classification combines platform UI mode and device features;
+ * tablet classification also considers the current window and smallest width.
  */
 @Composable
 fun rememberAllervueDeviceProfile(): AllervueDeviceProfile {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
-    val isTv = (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
-        Configuration.UI_MODE_TYPE_TELEVISION
+    val packageManager = context.packageManager
+    val isTv = isAllervueTelevisionDevice(
+        uiMode = configuration.uiMode,
+        hasLeanbackFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
+        hasTelevisionFeature = packageManager.hasSystemFeature("android.hardware.type.television")
+    ) || AllervueTvPreviewMode.enabled
     return createAllervueDeviceProfile(
         widthDp = configuration.screenWidthDp,
         heightDp = configuration.screenHeightDp,
