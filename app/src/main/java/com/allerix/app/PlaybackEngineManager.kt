@@ -9,7 +9,6 @@ class PlaybackEngineManager(
     initialEngine: ExoPlayerEngine,
     private val onReady: (PlaybackEngineId) -> Unit = {},
     private val onBuffering: (Boolean) -> Unit = {},
-    private val onEnded: (PlaybackEngineId) -> Unit = {},
     private val onFailure: (PlaybackEngineId, Throwable) -> Unit
 ) {
     private val exoEngine = initialEngine
@@ -19,7 +18,7 @@ class PlaybackEngineManager(
         exoEngine.setListener(object : PlayerEngine.Listener {
             override fun onReady() = this@PlaybackEngineManager.onReady(PlaybackEngineId.EXOPLAYER)
             override fun onBuffering(buffering: Boolean) = this@PlaybackEngineManager.onBuffering(buffering)
-            override fun onEnded() = this@PlaybackEngineManager.onEnded(PlaybackEngineId.EXOPLAYER)
+            override fun onEnded() = Unit
             override fun onFailure(error: Throwable) = this@PlaybackEngineManager.onFailure(PlaybackEngineId.EXOPLAYER, error)
             override fun onTracksChanged() = Unit
         })
