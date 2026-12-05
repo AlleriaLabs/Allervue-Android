@@ -199,20 +199,39 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
             LaunchedEffect(active) {
                 if (active) runCatching { focusRequester.requestFocus() }
             }
+            val tabShape = RoundedCornerShape(17.dp)
             Column(
-                Modifier.fillMaxWidth().focusRequester(focusRequester)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
-                    .clickable { onSelect(destination) }
-                    .focusable()
+                Modifier.fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    // Observe the clickable focus target directly. The clickable
+                    // already handles DPAD focus; a second focusable node can
+                    // split focus from the visual state on Android TV.
                     .onFocusChanged { focused = it.isFocused }
-                    .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
+                    .shadow(if (focused && isTv) 20.dp else 0.dp, tabShape, clip = false)
+                    .clip(tabShape)
+                    .background(
+                        when {
+                            focused && isTv -> Brush.horizontalGradient(
+                                listOf(Color(0xFFFF9A62), Color(0xFFFF397F), Color(0xFFD94BC1))
+                            )
+                            active -> Brush.horizontalGradient(
+                                listOf(Color(0xAAFF794E), Color(0xAAFF397C))
+                            )
+                            else -> Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                        }
+                    )
+                    .then(
+                        if (focused && isTv) Modifier.border(3.dp, Color.White, tabShape)
+                        else if (active) Modifier.border(1.dp, Color(0xFFFFA18F), tabShape)
+                        else Modifier
+                    )
+                    .clickable { onSelect(destination) }
                     .padding(vertical = if (isTv) 15.dp else 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                SmallIcon(destination.icon, if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 27 else 22)
-                Text(destination.label, color = if (active || focused) Color.White else Color(0xFFBEB5C9),
+                SmallIcon(destination.icon, if (focused && isTv) Color.White else if (active || focused) Color(0xFFFF9A83) else Color(0xFFBEB5C9), if (isTv) 29 else 22)
+                Text(destination.label, color = if (focused || active) Color.White else Color(0xFFBEB5C9),
                     fontSize = if (isTv) 13.sp else 11.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1)
             }
