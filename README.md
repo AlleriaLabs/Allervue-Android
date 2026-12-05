@@ -4,7 +4,16 @@
 
 > Allervue connects to your Jellyfin server. It does not host, supply, or include media.
 
-**Current release:** v3.1.0 (release candidate; signed production package pending)
+**Current release:** v3.1.1 (release candidate; signed production package pending)
+
+## What's new in v3.1.1
+
+Version 3.1.1 improves Android TV remote navigation focus handling.
+
+- **TV navigation focus fix** — navigation destinations are explicit D-pad focus targets, with the navigation rail and content pane grouped for more predictable remote traversal.
+- **Version update** — Android application versionCode 40 / versionName 3.1.1.
+
+Android TV physical remote acceptance and signed production release verification remain pending.
 
 ## What's new in v3.1.0
 
@@ -64,7 +73,7 @@ Allervue is a client application. Your account permissions, libraries, media ava
 
 ## Install
 
-The official v3.1.0 release will be published here after the signed release workflow succeeds:
+The official v3.1.1 release will be published here after the signed release workflow succeeds:
 
 https://github.com/AlleriaLabs/Allervue-Android/releases
 
