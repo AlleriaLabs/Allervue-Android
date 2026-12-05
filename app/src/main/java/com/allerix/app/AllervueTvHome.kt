@@ -453,8 +453,8 @@ private fun TvSolarSystemHero(
             Column(
                 Modifier.offset(x = 22.dp, y = 24.dp)
                     .width((w * .34f).coerceAtLeast(220.dp))
-                    .height(230.dp),
-                verticalArrangement = Arrangement.Center,
+                    .height(330.dp),
+                verticalArrangement = Arrangement.Top,
                 horizontalAlignment = Alignment.Start
             ) {
                 Text(featured.name, color = Color.White, fontSize = 31.sp, lineHeight = 37.sp,
