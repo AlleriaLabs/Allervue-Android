@@ -17,10 +17,10 @@ class PlaybackEngineManager(
 
     init {
         exoEngine.setListener(object : PlayerEngine.Listener {
-            override fun onReady() = onReady(PlaybackEngineId.EXOPLAYER)
-            override fun onBuffering(buffering: Boolean) = onBuffering(buffering)
-            override fun onEnded() = onEnded(PlaybackEngineId.EXOPLAYER)
-            override fun onFailure(error: Throwable) = onFailure(PlaybackEngineId.EXOPLAYER, error)
+            override fun onReady() = this@PlaybackEngineManager.onReady(PlaybackEngineId.EXOPLAYER)
+            override fun onBuffering(buffering: Boolean) = this@PlaybackEngineManager.onBuffering(buffering)
+            override fun onEnded() = this@PlaybackEngineManager.onEnded(PlaybackEngineId.EXOPLAYER)
+            override fun onFailure(error: Throwable) = this@PlaybackEngineManager.onFailure(PlaybackEngineId.EXOPLAYER, error)
             override fun onTracksChanged() = Unit
         })
     }
