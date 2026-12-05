@@ -68,8 +68,26 @@ sealed class Nav {
 }
 
 class MainActivity : FragmentActivity() {
+    private var incomingResetPin by mutableStateOf("")
+
+    private fun resetPinFrom(intent: Intent?): String {
+        val uri = intent?.data ?: return ""
+        if (uri.scheme != "https" ||
+            uri.host != "flixregister.alleriafilmotheque.fyi" ||
+            uri.path != "/reset"
+        ) return ""
+        return uri.getQueryParameter("pin")?.trim().orEmpty()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingResetPin = resetPinFrom(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        incomingResetPin = resetPinFrom(intent)
         // One process-wide image loader keeps artwork cached when users switch tabs
         // or leave and return to a page. Ignore restrictive Jellyfin cache headers:
         // authenticated artwork is safe to cache in this app's private cache folder.
@@ -102,7 +120,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             AllervueAdaptiveRoot {
                 AllervueTheme {
-                    Surface(color = MaterialTheme.colorScheme.background) { App() }
+                    Surface(color = MaterialTheme.colorScheme.background) { App(initialResetPin = incomingResetPin) }
                 }
             }
         }
@@ -110,13 +128,20 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-fun App() {
+fun App(initialResetPin: String = "") {
     val ctx = LocalContext.current
     var splash by remember { mutableStateOf(true) }
     var splashProgress by remember { mutableFloatStateOf(0f) }
     var loggedIn by remember { mutableStateOf(Api.token.isNotEmpty()) }
     var loginSettings by remember { mutableStateOf(false) }
-    var forgotPassword by remember { mutableStateOf(false) }
+    var forgotPassword by remember { mutableStateOf(initialResetPin.isNotBlank()) }
+    var resetPin by remember { mutableStateOf(initialResetPin) }
+    LaunchedEffect(initialResetPin) {
+        if (initialResetPin.isNotBlank()) {
+            resetPin = initialResetPin
+            forgotPassword = true
+        }
+    }
     var pendingCrashReport by remember { mutableStateOf(DiagnosticLog.pendingFatalReport(ctx)) }
     LaunchedEffect(Unit) {
         // Keep the animated solar-system intro on screen for about 2.5 seconds,
@@ -152,7 +177,7 @@ fun App() {
         } else if (loggedIn) {
             RebuildMainShell(onLogout = { Api.logout(ctx); loggedIn = false })
         } else if (forgotPassword) {
-            ForgotPasswordScreen(onBack = { forgotPassword = false })
+            ForgotPasswordScreen(initialPin = resetPin, onBack = { forgotPassword = false; resetPin = "" })
         } else if (loginSettings) {
             BackHandler { loginSettings = false }
             ClientSettingsScreen(back = { loginSettings = false }, onServerChanged = { loginSettings = false }, loggedIn = false)
