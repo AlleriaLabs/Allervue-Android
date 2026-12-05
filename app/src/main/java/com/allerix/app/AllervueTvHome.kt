@@ -118,6 +118,17 @@ internal fun AllervueTvHome(
             TvHeaderAction("Profile", onSettings)
         }
 
+        // Put the personalized feature directly under the app header so it
+        // is the first destination users see when Home opens.
+        Text(
+            "FEATURED FOR YOU",
+            color = Color(0xFFFF9AB8),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp,
+            modifier = Modifier.padding(start = 34.dp, top = 8.dp, bottom = 2.dp)
+        )
+
         // Ten-foot solar-system hero: large center feature with eight
         // remote-focusable content planets arranged in stable orbital lanes.
         TvSolarSystemHero(
@@ -135,21 +146,21 @@ internal fun AllervueTvHome(
                     .background(Color(0x66100A20))
                     .padding(vertical = 12.dp)
             ) {
-                if (resume.isNotEmpty()) {
-                    TvHomeShelf(
-                        title = "Continue Watching",
-                        items = resume,
-                        resumeItems = true,
-                        onFocusItem = onSelect,
-                        onOpen = onOpen,
-                        onPlay = onPlay
-                    )
-                }
                 if (picks.isNotEmpty()) {
                     TvHomeShelf(
                         title = "Featured For You",
                         items = picks,
                         resumeItems = false,
+                        onFocusItem = onSelect,
+                        onOpen = onOpen,
+                        onPlay = onPlay
+                    )
+                }
+                if (resume.isNotEmpty()) {
+                    TvHomeShelf(
+                        title = "Continue Watching",
+                        items = resume,
+                        resumeItems = true,
                         onFocusItem = onSelect,
                         onOpen = onOpen,
                         onPlay = onPlay
