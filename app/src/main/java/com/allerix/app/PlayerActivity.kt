@@ -509,12 +509,12 @@ class PlayerActivity : ComponentActivity() {
         }
         titleView = TextView(this).apply {
             text = intent.getStringExtra("title") ?: ""
-            setTextColor(0xFFF4F5F7.toInt()); textSize = 17f
+            setTextColor(0xFFF4F5F7.toInt()); textSize = if (isTvPlayback) 22f else 17f
             setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL), Typeface.NORMAL)
             maxLines = 1; maxWidth = dp(250); ellipsize = TextUtils.TruncateAt.END
         }
         subTitle = TextView(this).apply {
-            textSize = 10f; setTextColor(0xFF65D6D0.toInt())
+            textSize = if (isTvPlayback) 12f else 10f; setTextColor(0xFF65D6D0.toInt())
             text = nowPlayingText(true); letterSpacing = 0.04f; maxLines = 1
         }
         topPlaybackInfo = TextView(this).apply {
@@ -539,7 +539,7 @@ class PlayerActivity : ComponentActivity() {
             fun action(res: Int, click: () -> Unit) {
                 addView(ImageView(this@PlayerActivity).apply {
                     setImageResource(res); setColorFilter(0xFFF4F5F7.toInt())
-                    setPadding(dp(12), dp(12), dp(12), dp(12))
+                    setPadding(dp(if (isTvPlayback) 15 else 12), dp(if (isTvPlayback) 15 else 12), dp(if (isTvPlayback) 15 else 12), dp(if (isTvPlayback) 15 else 12))
                     background = circleBg(0x4420162C, 0x667D718C)
                     isFocusable = isTvPlayback
                     isClickable = true
@@ -552,7 +552,7 @@ class PlayerActivity : ComponentActivity() {
                         )
                     }
                     setOnClickListener { click() }
-                }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(6) })
+                }, LinearLayout.LayoutParams(dp(if (isTvPlayback) 50 else 40), dp(if (isTvPlayback) 50 else 40)).apply { leftMargin = dp(if (isTvPlayback) 10 else 6) })
             }
             action(R.drawable.ic_cast) { openCast() }
             action(R.drawable.ic_aspect) { cycleAspect(); showHud("Aspect · " + aspectName()) }
@@ -560,7 +560,7 @@ class PlayerActivity : ComponentActivity() {
         }
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), dp(16), dp(8))
+            setPadding(0, dp(if (isTvPlayback) 22 else 12), dp(if (isTvPlayback) 34 else 16), dp(if (isTvPlayback) 12 else 8))
             addView(backBtn, LinearLayout.LayoutParams(dp(24), dp(36)))
             addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f))
             addView(badgeRow, LinearLayout.LayoutParams(-2, -2))
@@ -641,8 +641,8 @@ class PlayerActivity : ComponentActivity() {
             }
         }.also { progressRing = it }
         val playControl = FrameLayout(this).apply {
-            addView(ring, FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER))
-            addView(playBtn, FrameLayout.LayoutParams(dp(78), dp(78), Gravity.CENTER))
+            addView(ring, FrameLayout.LayoutParams(dp(if (isTvPlayback) 136 else 112), dp(if (isTvPlayback) 136 else 112), Gravity.CENTER))
+            addView(playBtn, FrameLayout.LayoutParams(dp(if (isTvPlayback) 96 else 78), dp(if (isTvPlayback) 96 else 78), Gravity.CENTER))
         }
         val fwdBtn = skipButton(true).apply {
             background = circleBg(0xAA21182F.toInt(), 0x55FFFFFF); (getChildAt(0) as? ImageView)?.setColorFilter(0xFFE7EBF0.toInt()); setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -654,22 +654,22 @@ class PlayerActivity : ComponentActivity() {
                     leftMargin = dp(left); rightMargin = dp(right); gravity = Gravity.CENTER_VERTICAL
                 })
             }
-            slot(prevEpisodeBtn, 26, 48, right = 10)
-            slot(rewBtn, 46, 46, right = 10)
-            slot(playControl, 112, 112, right = 10)
-            slot(fwdBtn, 46, 46, right = 8)
-            slot(nextEpisodeBtn, 26, 48)
+            slot(prevEpisodeBtn, if (isTvPlayback) 42 else 26, if (isTvPlayback) 60 else 48, right = if (isTvPlayback) 22 else 10)
+            slot(rewBtn, if (isTvPlayback) 58 else 46, if (isTvPlayback) 58 else 46, right = if (isTvPlayback) 22 else 10)
+            slot(playControl, if (isTvPlayback) 136 else 112, if (isTvPlayback) 136 else 112, right = if (isTvPlayback) 22 else 10)
+            slot(fwdBtn, if (isTvPlayback) 58 else 46, if (isTvPlayback) 58 else 46, right = if (isTvPlayback) 18 else 8)
+            slot(nextEpisodeBtn, if (isTvPlayback) 42 else 26, if (isTvPlayback) 60 else 48)
         }
         val centerControls = FrameLayout(this).apply {
             addView(transport, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         }
 
         curTime = TextView(this).apply {
-            text = "00:00"; setTextColor(0xFFF4F0F7.toInt()); textSize = 14f
+            text = "00:00"; setTextColor(0xFFF4F0F7.toInt()); textSize = if (isTvPlayback) 17f else 14f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER_VERTICAL
         }
         durTime = TextView(this).apply {
-            text = "--:--"; setTextColor(0xFFF4F0F7.toInt()); textSize = 14f
+            text = "--:--"; setTextColor(0xFFF4F0F7.toInt()); textSize = if (isTvPlayback) 17f else 14f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER_VERTICAL
         }
         seek = SeekBar(this).apply {
@@ -712,24 +712,26 @@ class PlayerActivity : ComponentActivity() {
         })
         seekHost = FrameLayout(this).apply {
             clipChildren = false
-            addView(seek, FrameLayout.LayoutParams(-1, dp(26), Gravity.CENTER))
+            addView(seek, FrameLayout.LayoutParams(-1, dp(if (isTvPlayback) 38 else 26), Gravity.CENTER))
         }
         val timeline = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(28), dp(7), dp(28), dp(1))
-            addView(curTime, LinearLayout.LayoutParams(-2, dp(26)))
-            addView(seekHost, LinearLayout.LayoutParams(0, dp(26), 1f).apply { leftMargin = dp(10); rightMargin = dp(10) })
-            addView(durTime, LinearLayout.LayoutParams(-2, dp(26)))
+            setPadding(dp(if (isTvPlayback) 64 else 28), dp(if (isTvPlayback) 14 else 7), dp(if (isTvPlayback) 64 else 28), dp(if (isTvPlayback) 8 else 1))
+            addView(curTime, LinearLayout.LayoutParams(-2, dp(if (isTvPlayback) 38 else 26)))
+            addView(seekHost, LinearLayout.LayoutParams(0, dp(if (isTvPlayback) 38 else 26), 1f).apply { leftMargin = dp(16); rightMargin = dp(16) })
+            addView(durTime, LinearLayout.LayoutParams(-2, dp(if (isTvPlayback) 38 else 26)))
         }
         val utilityDock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(5), dp(16), dp(6)); clipToPadding = false
             fun pill(label: String, click: () -> Unit, emphasized: Boolean = false, width: Int = 0) {
                 val v = TextView(this@PlayerActivity).apply {
-                    text = label; textSize = 10f; gravity = Gravity.CENTER
+                    text = label; textSize = if (isTvPlayback) 13f else 10f; gravity = Gravity.CENTER
+                    minHeight = dp(if (isTvPlayback) 46 else 32)
+                    isFocusable = isTvPlayback; isClickable = true
                     setTextColor(if (emphasized) 0xFF180D19.toInt() else 0xFFF5F1F8.toInt())
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setPadding(dp(9), dp(5), dp(9), dp(5))
+                    setPadding(dp(if (isTvPlayback) 16 else 9), dp(if (isTvPlayback) 9 else 5), dp(if (isTvPlayback) 16 else 9), dp(if (isTvPlayback) 9 else 5))
                     background = GradientDrawable().apply {
                         cornerRadius = dp(30).toFloat()
                         if (emphasized) {
@@ -739,10 +741,19 @@ class PlayerActivity : ComponentActivity() {
                             setColor(0x331A1429); setStroke(dp(1), 0x887D718C.toInt())
                         }
                     }
+                    if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                    view.scaleX = if (focused) 1.06f else 1f
+                    view.scaleY = if (focused) 1.06f else 1f
+                    view.background = GradientDrawable().apply {
+                        cornerRadius = dp(14).toFloat()
+                        setColor(if (focused) 0xAAFF4F91.toInt() else if (emphasized) 0xFFFF5B82.toInt() else 0x331A1429)
+                        if (focused) setStroke(dp(2), 0xFFFFA0C0.toInt())
+                    }
+                }
                     setOnClickListener { click() }
                 }
-                addView(v, LinearLayout.LayoutParams(if (width > 0) dp(width) else -2, dp(32)).apply {
-                    rightMargin = dp(8)
+                addView(v, LinearLayout.LayoutParams(if (width > 0) dp(if (isTvPlayback) maxOf(width, 112) else width) else -2, dp(if (isTvPlayback) 48 else 32)).apply {
+                    rightMargin = dp(if (isTvPlayback) 12 else 8)
                 })
             }
             pill("▤  Subtitles", { showPlaybackSettings("SUBTITLES") })
@@ -760,6 +771,11 @@ class PlayerActivity : ComponentActivity() {
                     setStroke(dp(1), 0x887D718C.toInt())
                 }
                 visibility = View.GONE
+                isFocusable = isTvPlayback; isClickable = true
+                if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                    view.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (focused) 0xAAFF4F91.toInt() else 0x331A1429); if (focused) setStroke(dp(2), 0xFFFFA0C0.toInt()) }
+                    view.scaleX = if (focused) 1.05f else 1f; view.scaleY = if (focused) 1.05f else 1f
+                }
                 setOnClickListener { showEpisodeSheet() }
             }
             addView(episodesAction, LinearLayout.LayoutParams(-2, dp(32)).apply { rightMargin = dp(6) })
@@ -776,6 +792,11 @@ class PlayerActivity : ComponentActivity() {
                     colors = intArrayOf(0xFFFF704F.toInt(), 0xFFFF3F7B.toInt())
                 }
                 visibility = View.GONE
+                isFocusable = isTvPlayback; isClickable = true
+                if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                    view.scaleX = if (focused) 1.05f else 1f; view.scaleY = if (focused) 1.05f else 1f
+                    view.alpha = if (focused) 1f else .96f
+                }
                 setOnClickListener { if (hasNext) switchTo(siblings[siblingIndex + 1].id) }
             }
             addView(nextEpisodeAction, LinearLayout.LayoutParams(-2, dp(32)).apply { leftMargin = dp(9) })
@@ -888,9 +909,11 @@ class PlayerActivity : ComponentActivity() {
         val rightRailWithFullscreen = rightRail
         controls = FrameLayout(this).apply {
             addView(topPanel, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-            addView(centerControls, FrameLayout.LayoutParams(-1, dp(150), Gravity.CENTER))
-            addView(leftRail, FrameLayout.LayoutParams(dp(48), -2, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(22); topMargin = -dp(22) })
-            addView(rightRailWithFullscreen, FrameLayout.LayoutParams(dp(48), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply { rightMargin = dp(22); topMargin = -dp(22) })
+            addView(centerControls, FrameLayout.LayoutParams(-1, dp(if (isTvPlayback) 190 else 150), Gravity.CENTER))
+            if (!isTvPlayback) {
+                addView(leftRail, FrameLayout.LayoutParams(dp(48), -2, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(22); topMargin = -dp(22) })
+                addView(rightRailWithFullscreen, FrameLayout.LayoutParams(dp(48), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply { rightMargin = dp(22); topMargin = -dp(22) })
+            }
             addView(bottomPanel, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         }
         subText = TextView(this).apply {
@@ -1036,19 +1059,24 @@ class PlayerActivity : ComponentActivity() {
                 val label = SpannableString((if (selected) "●" else "○") + "   " + text)
                 if (selected) label.setSpan(ForegroundColorSpan(0xFFFF4F78.toInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 this.text = label
-                textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(40); setPadding(dp(14), dp(6), dp(10), dp(6))
+                textSize = if (isTvPlayback) 17f else 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(if (isTvPlayback) 56 else 40); isFocusable = isTvPlayback; isClickable = true
+                setPadding(dp(if (isTvPlayback) 22 else 14), dp(8), dp(10), dp(8))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(15).toFloat()
                     setColor(if (selected) 0x443F354E else Color.TRANSPARENT)
                 }
+                if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                    view.background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(if (focused) 0xAAFF4F91.toInt() else if (selected) 0x443F354E else Color.TRANSPARENT); if (focused) setStroke(dp(2), 0xFFFFA0C0.toInt()) }
+                }
                 setOnClickListener { action() }
             }
-            parent.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2) })
+            parent.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (isTvPlayback) 6 else 2) })
         }
         fun choice(parent: LinearLayout, text: String, selected: Boolean, action: () -> Unit) {
             val v = TextView(this).apply {
-                this.text = text; textSize = 13f; gravity = Gravity.CENTER
+                this.text = text; textSize = if (isTvPlayback) 16f else 13f; gravity = Gravity.CENTER
+                isFocusable = isTvPlayback; isClickable = true
                 setTextColor(if (selected) 0xFF210D19.toInt() else Color.WHITE)
                 background = GradientDrawable().apply {
                     cornerRadius = dp(30).toFloat()
@@ -1059,9 +1087,13 @@ class PlayerActivity : ComponentActivity() {
                         setColor(0x222C243B); setStroke(dp(1), 0x667D718C)
                     }
                 }
+                if (isTvPlayback) setOnFocusChangeListener { view, focused ->
+                    view.scaleX = if (focused) 1.04f else 1f; view.scaleY = if (focused) 1.04f else 1f
+                    view.background = GradientDrawable().apply { cornerRadius = dp(30).toFloat(); setColor(if (focused) 0xAAFF4F91.toInt() else if (selected) 0xFFFF5B82.toInt() else 0x222C243B); if (focused) setStroke(dp(2), 0xFFFFA0C0.toInt()) }
+                }
                 setOnClickListener { action() }
             }
-            parent.addView(v, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            parent.addView(v, LinearLayout.LayoutParams(0, dp(if (isTvPlayback) 54 else 42), 1f).apply {
                 leftMargin = dp(3); rightMargin = dp(3); bottomMargin = dp(7)
             })
         }
@@ -1107,7 +1139,7 @@ class PlayerActivity : ComponentActivity() {
         columns.addView(rightScroll, LinearLayout.LayoutParams(0, -1, .94f))
         panel.addView(columns, LinearLayout.LayoutParams(-1, 0, 1f))
         overlay.addView(panel, FrameLayout.LayoutParams(
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+            if (isTvPlayback) (resources.displayMetrics.widthPixels * .72f).toInt() else if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
                 (resources.displayMetrics.widthPixels * .66f).toInt() else -1,
             -1, Gravity.END
         ))
@@ -1776,14 +1808,13 @@ class PlayerActivity : ComponentActivity() {
         controls.visibility = View.VISIBLE
         layoutSubtitle(); updateProgress()
         // On TV, keep the controls available while the remote is navigating them.
+        if (isTvPlayback && !controls.hasFocus()) {
+            controls.post { if (controls.visibility == View.VISIBLE && !controls.hasFocus()) playBtn.requestFocus() }
+        }
         if (!isTvPlayback || !controls.hasFocus()) scheduleHide()
     }
 
     private fun hideControls() {
-        if (isTvPlayback && controls.hasFocus()) {
-            handler.removeCallbacks(autoHide)
-            return
-        }
         controlsVisible = false; controls.visibility = View.GONE
         handler.removeCallbacks(autoHide)
         layoutSubtitle()
