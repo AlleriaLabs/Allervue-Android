@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -47,6 +50,8 @@ import kotlin.math.sin
 import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
@@ -116,7 +121,11 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (top) {
                         null -> when (tab) {
-                            RebuildTab.HOME -> RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
+                            RebuildTab.HOME -> if (device.isTv) {
+                                RebuildTvHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut)
+                            } else {
+                                RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
+                            }
                             RebuildTab.MOVIES -> RebuildCatalog("Movies", "Movie", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.SHOWS -> RebuildCatalog("Series", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
                             RebuildTab.ANIME -> RebuildCatalog("Anime", "Anime", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
@@ -166,6 +175,7 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
     Column(
         Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
+            .focusGroup()
             .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -178,12 +188,17 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
         RebuildTab.values().forEach { destination ->
             val active = destination == selected
             var focused by remember(destination) { mutableStateOf(false) }
+            val focusRequester = remember(destination) { FocusRequester() }
+            LaunchedEffect(active) {
+                if (active) runCatching { focusRequester.requestFocus() }
+            }
             Column(
-                Modifier.fillMaxWidth().focusable().onFocusChanged { focused = it.isFocused }
+                Modifier.fillMaxWidth().focusRequester(focusRequester)
                     .clip(RoundedCornerShape(17.dp))
                     .background(if (active) Brush.horizontalGradient(listOf(Color(0x55FF794E), Color(0x55FF397C))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .clickable { onSelect(destination) }
+                    .onFocusChanged { focused = it.isFocused }
                     .then(if (focused) Modifier.border(if (isTv) 3.dp else 1.dp, Color(0xFFFFB18F), RoundedCornerShape(17.dp)) else Modifier)
-                    .clickable { onSelect(destination) }.focusable()
                     .padding(vertical = if (isTv) 15.dp else 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -286,6 +301,99 @@ private fun RebuildHome(
         onSettings = onSettings,
         onLogout = onLogout,
         onSeeAllContinueWatching = onSeeAllContinueWatching
+    )
+}
+
+
+/**
+ * Dedicated ten-foot Home data pipeline. The TV layout shares the same Jellyfin
+ * sources and recommendation ranking as mobile, but does not mount the touch-first
+ * Home composition or request phone-only location/weather permissions.
+ */
+@Composable
+private fun RebuildTvHome(
+    onOpen: (Item) -> Unit,
+    onPlay: (Item) -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val context = LocalContext.current
+    var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    var selected by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var recent by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var picks by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestMovies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+
+    LaunchedEffect(Api.userId) {
+        val accountId = Api.userId
+        try {
+            coroutineScope {
+                val featuredTask = async { runCatching { Api.featured().firstOrNull() }.getOrNull() }
+                val resumeTask = async {
+                    runCatching {
+                        Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) }
+                    }.getOrDefault(emptyList())
+                }
+                val recentTask = async { runCatching { Api.trending() }.getOrDefault(emptyList()) }
+                val moviesTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(
+                            listOf("Jellyfin Movies Library", "Jellyfin Kid's Movies Library"),
+                            listOf("Movie")
+                        )
+                    }.getOrDefault(emptyList())
+                }
+                val seriesTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series"))
+                    }.getOrDefault(emptyList())
+                }
+                val animeTask = async {
+                    runCatching {
+                        Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
+                    }.getOrDefault(emptyList())
+                }
+
+                featured = featuredTask.await()
+                resume = resumeTask.await()
+                recent = recentTask.await()
+                latestMovies = moviesTask.await()
+                latestSeries = seriesTask.await()
+                latestAnime = animeTask.await()
+
+                val ranked = runCatching {
+                    Api.personalizedPicks((resume + recent).map { it.id }.toSet())
+                }.getOrDefault(emptyList())
+                if (Api.userId == accountId) {
+                    picks = ranked
+                    selected = ranked.firstOrNull() ?: featured ?: resume.firstOrNull() ?: recent.firstOrNull()
+                }
+            }
+        } catch (error: Exception) {
+            if (error.message?.contains("401") == true) onLogout()
+        }
+    }
+
+    val candidates = remember(picks, recent, resume, featured) {
+        (picks + recent + resume + listOfNotNull(featured)).distinctBy { it.id }
+    }
+    AllervueTvHome(
+        featured = featured,
+        selected = selected,
+        candidates = candidates,
+        resume = resume,
+        latestMovies = latestMovies,
+        latestSeries = latestSeries,
+        latestAnime = latestAnime,
+        onSelect = { selected = it },
+        onPlay = onPlay,
+        onOpen = onOpen,
+        onSearch = onSearch,
+        onSettings = onSettings
     )
 }
 
