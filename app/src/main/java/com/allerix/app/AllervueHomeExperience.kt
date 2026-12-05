@@ -400,13 +400,13 @@ internal fun AllervueHome(
             // Fetch the first three Home sections in parallel. Render the hero as
             // soon as the first result arrives instead of serially waiting for all.
             coroutineScope {
-                val featuredTask = async { runCatching { Api.featured().firstOrNull() }.getOrNull() }
+                val featuredTask = async { runCatching { Api.featured().firstOrNull()?.takeIf { ParentalControls.isAllowed(context, it) } }.getOrNull() }
                 val resumeTask = async {
                     runCatching {
-                        Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) }
+                        ParentalControls.filter(context, Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) })
                     }.getOrDefault(emptyList())
                 }
-                val recentTask = async { runCatching { Api.trending() }.getOrDefault(emptyList()) }
+                val recentTask = async { runCatching { ParentalControls.filter(context, Api.trending()) }.getOrDefault(emptyList()) }
 
                 featured = featuredTask.await()
                 if (selected == null) selected = featured
@@ -431,7 +431,7 @@ internal fun AllervueHome(
                 }
 
                 val loadedPicks = runCatching {
-                    Api.personalizedPicks((resume + recent).map { it.id }.toSet())
+                    ParentalControls.filter(context, Api.personalizedPicks((resume + recent).map { it.id }.toSet()))
                 }.getOrDefault(emptyList())
                 picks = loadedPicks
                 selected = loadedPicks.firstOrNull() ?: selected ?: featured
@@ -459,17 +459,17 @@ internal fun AllervueHome(
                         listOf("Jellyfin Movies Library", "Jellyfin Kid's Movies Library"),
                         listOf("Movie")
                     )
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
             }
             val seriesTask = async {
                 runCatching {
                     Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series"))
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
             }
             val animeTask = async {
                 runCatching {
                     Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()).let { ParentalControls.filter(context, it) }
             }
             latestMovies = moviesTask.await()
             latestSeries = seriesTask.await()
