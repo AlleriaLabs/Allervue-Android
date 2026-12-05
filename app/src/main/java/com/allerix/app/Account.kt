@@ -313,8 +313,6 @@ fun ForgotPasswordScreen(initialPin: String = "", onBack: () -> Unit) {
             Spacer(Modifier.height(22.dp))
             if (success) {
                 Text("✓", color = Color(0xFFD8B77E), fontSize = 48.sp)
-                Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("Back to sign in") }
             } else if (stage == 0) {
                 OutlinedTextField(username, { username = it; message = "" }, label = { Text("Username, email, or linked contact") },
                     singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
@@ -390,7 +388,12 @@ fun ForgotPasswordScreen(initialPin: String = "", onBack: () -> Unit) {
                 Text(message, color = if (success) Color(0xFFD8B77E) else Grey, fontSize = 13.sp)
             }
             Spacer(Modifier.height(18.dp))
-            TextButton(onClick = onBack) { Text("Back to sign in", color = Grey) }
+            if (success) {
+                Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("Back to sign in") }
+            } else {
+                TextButton(onClick = onBack) { Text("Back to sign in", color = Grey) }
+            }
         }
     }
     BackHandler { onBack() }
