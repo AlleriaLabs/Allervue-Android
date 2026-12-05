@@ -490,7 +490,7 @@ private fun TvSolarSystemHero(
                 }
             }
             Column(
-                Modifier.offset(x = 22.dp, y = 142.dp)
+                Modifier.offset(x = 22.dp, y = 120.dp)
                     .width((w * .34f).coerceAtLeast(220.dp))
                     .height(250.dp),
                 verticalArrangement = Arrangement.Center,
