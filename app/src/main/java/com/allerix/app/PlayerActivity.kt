@@ -1815,10 +1815,6 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun hideControls() {
-        if (isTvPlayback && controls.hasFocus()) {
-            handler.removeCallbacks(autoHide)
-            return
-        }
         controlsVisible = false; controls.visibility = View.GONE
         handler.removeCallbacks(autoHide)
         layoutSubtitle()
