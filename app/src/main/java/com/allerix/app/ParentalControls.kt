@@ -63,32 +63,20 @@ object ParentalControls {
         prefs(context).edit().putBoolean("allow_$category", enabled).apply()
     }
 
-    fun isAllowed(context: Context, item: Item): Boolean {
-        if (item.type !in setOf("Movie", "Series", "Episode", "Season", "Video", "MusicVideo")) return true
-        val isAnime = isAnime(item)
-        val category = if (isAnime) "anime" else if (item.type in setOf("Series", "Episode", "Season")) "series" else "movies"
-        if (!categoryEnabled(context, category)) return false
-        val limit = ratingRank(maxRating(context))
-        val rating = item.officialRating?.trim()?.uppercase().orEmpty()
-        if (rating.isBlank()) return !kidsMode(context)
-        val rank = ratingRank(rating)
-        return rank <= limit
-    }
+    fun isAllowed(context: Context, item: Item): Boolean = isParentalContentAllowed(
+        type = item.type,
+        officialRating = item.officialRating,
+        genres = item.genres,
+        tags = item.tags,
+        parentId = item.parentId,
+        maxRating = maxRating(context),
+        kidsMode = kidsMode(context),
+        moviesEnabled = categoryEnabled(context, "movies"),
+        seriesEnabled = categoryEnabled(context, "series"),
+        animeEnabled = categoryEnabled(context, "anime")
+    )
 
     fun filter(context: Context, items: List<Item>): List<Item> = items.filter { isAllowed(context, it) }
-
-    private fun isAnime(item: Item): Boolean =
-        (item.genres.orEmpty() + item.tags.orEmpty()).any { it.contains("anime", true) } ||
-            item.parentId?.contains("anime", true) == true
-
-    private fun ratingRank(value: String): Int = when (value.uppercase().trim()) {
-        "G", "TV-Y", "TV-G", "TV-Y7", "TV-Y7-FV" -> 0
-        "PG", "TV-PG" -> 1
-        "PG-13", "TV-14" -> 2
-        "R", "TV-MA" -> 3
-        "NC-17", "X" -> 4
-        else -> 4
-    }
 }
 
 @Composable
@@ -224,3 +212,40 @@ private fun ParentalSwitch(title: String, subtitle: String, checked: Boolean, on
     }
 }
 @Composable private fun ParentalDivider() { Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x334F4564))) }
+
+
+/** Pure policy evaluator so rating/category behavior can be regression-tested on the CI JVM. */
+internal fun isParentalContentAllowed(
+    type: String,
+    officialRating: String?,
+    genres: List<String>?,
+    tags: List<String>?,
+    parentId: String?,
+    maxRating: String,
+    kidsMode: Boolean,
+    moviesEnabled: Boolean,
+    seriesEnabled: Boolean,
+    animeEnabled: Boolean
+): Boolean {
+    if (type !in setOf("Movie", "Series", "Episode", "Season", "Video", "MusicVideo")) return true
+    val isAnime = (genres.orEmpty() + tags.orEmpty()).any { it.contains("anime", true) } ||
+        parentId?.contains("anime", true) == true
+    val categoryAllowed = when {
+        isAnime -> animeEnabled
+        type in setOf("Series", "Episode", "Season") -> seriesEnabled
+        else -> moviesEnabled
+    }
+    if (!categoryAllowed) return false
+    val rating = officialRating?.trim()?.uppercase().orEmpty()
+    if (rating.isBlank()) return !kidsMode
+    return parentalRatingRank(rating) <= parentalRatingRank(maxRating)
+}
+
+internal fun parentalRatingRank(value: String): Int = when (value.uppercase().trim()) {
+    "G", "TV-Y", "TV-G", "TV-Y7", "TV-Y7-FV" -> 0
+    "PG", "TV-PG" -> 1
+    "PG-13", "TV-14" -> 2
+    "R", "TV-MA" -> 3
+    "NC-17", "X" -> 4
+    else -> 4
+}
