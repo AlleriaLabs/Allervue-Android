@@ -1,11 +1,8 @@
 package com.allerix.app
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.CircleShape
@@ -328,16 +325,6 @@ private fun TvSolarSystemHero(
 ) {
     val planetNames = listOf("Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune")
     val planetSizes = listOf(40.dp, 52.dp, 64.dp, 48.dp, 88.dp, 78.dp, 66.dp, 64.dp)
-    // Keep orbital phase accumulated between revolutions to avoid snapping.
-    val orbitRotation = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            orbitRotation.animateTo(
-                targetValue = orbitRotation.value + 360f,
-                animationSpec = tween(52000, easing = LinearEasing)
-            )
-        }
-    }
     // Keep TV focus targets spatially stable; continuously moving targets are hard to
     // acquire with a directional remote. The orbit rings and planet artwork remain visible.
     val rotation = 0f
@@ -400,10 +387,7 @@ private fun TvSolarSystemHero(
                     color = if (focused) Color(0xFFFFA6C5) else Color(0x99FF8EBB),
                     shape = CircleShape
                 )
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (it.isFocused) item?.let(onSelect)
-                }
+                .onFocusChanged { focused = it.isFocused }
                 .clickable(enabled = item != null) { item?.let { onSelect(it); onOpen(it) } }
                 .focusable().drawBehind {
                     if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .72f)
