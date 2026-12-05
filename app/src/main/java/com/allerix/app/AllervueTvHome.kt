@@ -377,21 +377,11 @@ private fun TvSolarSystemHero(
                 .coerceIn(size.value / 2f + 2f, w.value - size.value / 2f - 2f)
             val py = (orbitCenterY + kotlin.math.sin(phase).toFloat() * radius)
                 .coerceIn(18f + size.value / 2f, 490f - size.value / 2f)
-            var focused by remember { mutableStateOf(false) }
             Box(Modifier.offset(x = (px - size.value / 2f).dp, y = (py - size.value / 2f).dp)
                 .size(size + if (name == "Saturn") 24.dp else 0.dp)
                 .clip(CircleShape)
-                .background(if (focused) Color(0x99FF4F91) else Color(0x33171026), CircleShape)
-                .border(
-                    width = if (focused) 3.dp else 1.dp,
-                    color = if (focused) Color(0xFFFFA6C5) else Color(0x99FF8EBB),
-                    shape = CircleShape
-                )
-                .onFocusChanged { focused = it.isFocused }
-                .clickable(enabled = item != null) { item?.let { onSelect(it); onOpen(it) } }
-                .focusable().drawBehind {
-                    if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .72f)
-                }) {
+                .background(Color(0x33171026), CircleShape)
+                .border(1.dp, Color(0x669B83A9), CircleShape)) {
                 if (item != null) {
                     Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF171126))) {
                         AsyncImage(model = Api.poster(item), contentDescription = item.name,
