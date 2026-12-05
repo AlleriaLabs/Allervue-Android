@@ -324,7 +324,6 @@ private fun RebuildHome(
     AllervueHome(
         onOpen = onOpen,
         onPlay = onPlay,
-        personalizedPicks = picks,
         onSearch = onSearch,
         onSettings = onSettings,
         onLogout = onLogout,
@@ -413,6 +412,7 @@ private fun RebuildTvHome(
         featured = featured,
         selected = selected,
         candidates = candidates,
+        personalizedPicks = picks,
         resume = resume,
         latestMovies = latestMovies,
         latestSeries = latestSeries,
