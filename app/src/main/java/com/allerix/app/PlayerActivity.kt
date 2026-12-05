@@ -288,11 +288,7 @@ class PlayerActivity : ComponentActivity() {
                 showHud("Playback failed: ${error.message ?: "unknown error"}", 6000)
             },
             onReady = { engineId -> DiagnosticLog.record(this, "Playback engine ready: $engineId") },
-            onBuffering = { buffering -> spinner.visibility = if (buffering) View.VISIBLE else View.GONE },
-            onEnded = {
-                if (offlinePath != null) saveOfflinePosition()
-                if (autoPlayNext && hasNext) switchTo(siblings[siblingIndex + 1].id) else finish()
-            }
+            onBuffering = { buffering -> spinner.visibility = if (buffering) View.VISIBLE else View.GONE }
         )
         DiagnosticLog.record(this, "PlayerActivity: UI built")
         setupGestures()
