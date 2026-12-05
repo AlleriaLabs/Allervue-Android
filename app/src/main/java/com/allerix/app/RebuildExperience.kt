@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
@@ -123,7 +124,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                 RebuildNavigationRail(tab, isTv = device.isTv, onSelect = selectTab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Clip each destination's scrolling content to its own pane.
+                // The primary navigation remains outside this viewport and pinned.
+                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     when (top) {
                         null -> when (tab) {
                             RebuildTab.HOME -> if (device.isTv) {
