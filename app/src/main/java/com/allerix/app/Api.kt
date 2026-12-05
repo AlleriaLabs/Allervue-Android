@@ -172,10 +172,29 @@ object Api {
                     else -> "Password reset failed (HTTP ${response.code})."
                 })
             }
-            val success = runCatching {
-                json.parseToJsonElement(payload).jsonObject["success"]?.toString()?.toBoolean()
-            }.getOrNull()
-            if (success == false) error("The reset PIN was not accepted or has already been used.")
+            // jfa-go's /reset endpoint returns a boolResponse JSON object:
+            // {"success":true} on success, or {"error":true} when the reset fails.
+            // Never treat an empty, HTML, or unrecognized 2xx response as success:
+            // Cloudflare/proxy error pages can otherwise make the UI report a false reset.
+            val result = runCatching {
+                val root = json.parseToJsonElement(payload)
+                val obj = root as? kotlinx.serialization.json.JsonObject
+                    ?: error("Unexpected password-reset response.")
+                val successValue = obj["success"]?.toString()?.toBooleanStrictOrNull()
+                val errorValue = obj["error"]?.toString()?.toBooleanStrictOrNull()
+                when {
+                    successValue == true && errorValue != true -> true
+                    successValue == false || errorValue == true -> false
+                    else -> error("The account portal did not confirm the password change.")
+                }
+            }.getOrElse { cause ->
+                if (cause.message?.contains("did not confirm") == true ||
+                    cause.message?.contains("Unexpected password-reset") == true) {
+                    throw cause
+                }
+                error("The account portal returned an unreadable password-reset response. The password was not confirmed as changed.")
+            }
+            if (!result) error("The reset PIN was rejected or the password could not be changed. Request a new reset link and try again.")
         }
     }
 
