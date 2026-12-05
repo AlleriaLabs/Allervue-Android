@@ -729,14 +729,14 @@ fun SearchScreen(onOpen: (Item) -> Unit, back: () -> Unit) {
 
     LaunchedEffect(Unit) {
         runCatching { delay(150); focusRequester.requestFocus() }
-        suggested = runCatching { Api.suggestions() }.getOrDefault(emptyList())
+        suggested = runCatching { ParentalControls.filter(ctx, Api.suggestions()) }.getOrDefault(emptyList())
     }
     LaunchedEffect(q) {
         if (q.trim().isEmpty()) {
             results = emptyList(); searched = false
         } else {
             delay(250)
-            results = runCatching { Api.search(q.trim()) }.getOrDefault(emptyList())
+            results = runCatching { ParentalControls.filter(ctx, Api.search(q.trim())) }.getOrDefault(emptyList())
             searched = true
         }
     }
@@ -1078,6 +1078,10 @@ fun rememberDownloadStarter(): (Item) -> Unit {
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<Item?>(null) }
     fun go(item: Item) {
+        if (!ParentalControls.isAllowed(ctx, item)) {
+            Toast.makeText(ctx, "Download blocked by parental controls", Toast.LENGTH_SHORT).show()
+            return
+        }
         scope.launch { Toast.makeText(ctx, Downloads.start(ctx, item), Toast.LENGTH_SHORT).show() }
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
@@ -1086,6 +1090,10 @@ fun rememberDownloadStarter(): (Item) -> Unit {
         if (item != null) go(item)
     }
     return { item ->
+        if (!ParentalControls.isAllowed(ctx, item)) {
+            Toast.makeText(ctx, "Download blocked by parental controls", Toast.LENGTH_SHORT).show()
+            return@return
+        }
         val missing = Downloads.requiredPermissions().filter {
             ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED
         }
