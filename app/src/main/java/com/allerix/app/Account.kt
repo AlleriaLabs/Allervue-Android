@@ -299,8 +299,8 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
             Text(
                 when {
                     success -> "Your password has been changed. You can now return to sign in."
-                    stage == 0 -> "Enter your Allervue username to request a password reset."
-                    else -> "Enter the reset PIN sent through your account recovery process, then choose a new password."
+                    stage == 0 -> "Enter your Allervue username or the email/contact address linked to your account."
+                    else -> "Enter the PIN sent to your registered contact method, then choose a new password."
                 },
                 color = Grey, fontSize = 14.sp, modifier = Modifier.align(Alignment.Start)
             )
@@ -310,7 +310,7 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("Back to sign in") }
             } else if (stage == 0) {
-                OutlinedTextField(username, { username = it; message = "" }, label = { Text("Username or email") },
+                OutlinedTextField(username, { username = it; message = "" }, label = { Text("Username, email, or linked contact") },
                     singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp))
                 Button(
@@ -318,7 +318,7 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                         busy = true; message = ""
                         scope.launch {
                             try {
-                                Api.forgotPassword(username.trim())
+                                Api.requestPasswordReset(username.trim())
                                 stage = 1
                                 message = "If the account is eligible, follow the reset instructions sent to your registered contact method."
                             } catch (e: Exception) {
@@ -363,9 +363,21 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                     }, modifier = Modifier.fillMaxWidth().height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Red)
                 ) { Text(if (busy) "Updating…" else "Update password", fontWeight = FontWeight.Bold) }
-                TextButton(onClick = {
-                    stage = 0; pin = ""; password = ""; confirm = ""; message = ""
-                }) { Text("Request a new PIN", color = Grey) }
+                TextButton(
+                    enabled = !busy && username.isNotBlank(),
+                    onClick = {
+                        busy = true; message = ""
+                        scope.launch {
+                            try {
+                                Api.requestPasswordReset(username.trim())
+                                message = "If the account is eligible, a new reset PIN has been sent to its registered contact method."
+                            } catch (e: Exception) {
+                                message = e.message ?: "Couldn't request another PIN. Please try again."
+                            }
+                            busy = false
+                        }
+                    }
+                ) { Text(if (busy) "Requesting…" else "Request a new PIN", color = Grey) }
             }
             if (message.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
