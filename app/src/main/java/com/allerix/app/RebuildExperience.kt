@@ -722,8 +722,13 @@ private fun RebuildCatalog(
                                 }
                             }
                             items(itemsForLetter, key = { it.id }) { item ->
+                                var rowFocused by remember(item.id) { mutableStateOf(false) }
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                                    Modifier.fillMaxWidth()
+                                        .onFocusChanged { rowFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(if (LocalAllervueDeviceProfile.current.isTv && rowFocused) Color(0x66FF4F91) else Color.Transparent)
+                                        .then(if (LocalAllervueDeviceProfile.current.isTv && rowFocused) Modifier.border(1.dp, Color(0x99FF8EBB), RoundedCornerShape(18.dp)) else Modifier)
                                         .clickable { onOpen(item) }.padding(vertical = 7.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -916,7 +921,12 @@ private fun RebuildSaved(onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, showHea
             horizontalArrangement=Arrangement.spacedBy(13.dp),verticalArrangement=Arrangement.spacedBy(17.dp)) {
             items(visible.size,key={visible[it].id}) { index ->
                 val item=visible[index]
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Color(0x33231B31))
+                var cardFocused by remember(item.id) { mutableStateOf(false) }
+                Column(Modifier.fillMaxWidth()
+                    .onFocusChanged { cardFocused = it.isFocused }
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(if (LocalAllervueDeviceProfile.current.isTv && cardFocused) Color(0x66FF4F91) else Color(0x33231B31))
+                    .then(if (LocalAllervueDeviceProfile.current.isTv && cardFocused) Modifier.border(1.dp, Color(0x99FF8EBB), RoundedCornerShape(15.dp)) else Modifier)
                     .clickable { onOpen(item) }.padding(7.dp)) {
                     Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(11.dp)).background(Color(0xFF30263C))) {
                         AsyncImage(Api.poster(item),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
