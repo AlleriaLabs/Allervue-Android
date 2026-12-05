@@ -47,8 +47,7 @@ android {
         }
     }
     buildFeatures { compose = true }
-    // LibVLC and libmpvKt both bundle the same C++ shared runtime.
-    // Package one copy to avoid duplicate native-library merge failures.
+    // Keep a single copy of the C++ shared runtime if a remaining native dependency bundles it.
     packaging {
         jniLibs {
             pickFirsts += "**/libc++_shared.so"
