@@ -56,6 +56,7 @@ sealed class Nav {
     data class ContinueWatching(val entries: List<Item>) : Nav()
     object Search : Nav()
     object Settings : Nav()
+    object ParentalControls : Nav()
     object Profile : Nav()
     object Appearance : Nav()
     object RequestShow : Nav()
