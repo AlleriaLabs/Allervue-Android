@@ -483,8 +483,11 @@ internal fun AllervueHome(
     // PersonalizedPicks are ranked locally from this Jellyfin user's watched titles
     // and favorites. Fall back to Jellyfin's random featured results when history
     // is unavailable or too sparse.
+    // TV and mobile/tablet must use the same personalized ranking first.
+    // Only fall back to general featured/recent/resume titles if no personal picks exist.
     val centerCandidates = remember(picks, featured, recent, resume) {
-        (picks + listOfNotNull(featured) + recent + resume).distinctBy { it.id }
+        (if (picks.isNotEmpty()) picks else (listOfNotNull(featured) + recent + resume))
+            .distinctBy { it.id }
     }
     var synchronizedCycle by remember { mutableIntStateOf(0) }
     LaunchedEffect(centerCandidates.map { it.id }) {
@@ -537,6 +540,7 @@ internal fun AllervueHome(
             featured = featured,
             selected = shownCenterItem ?: centerItem,
             candidates = centerCandidates,
+            personalizedPicks = picks,
             resume = resume,
             latestMovies = latestMovies,
             latestSeries = latestSeries,
