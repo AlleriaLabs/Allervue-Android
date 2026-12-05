@@ -207,12 +207,12 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                     // already handles DPAD focus; a second focusable node can
                     // split focus from the visual state on Android TV.
                     .onFocusChanged { focused = it.isFocused }
-                    .shadow(if (focused && isTv) 20.dp else 0.dp, tabShape, clip = false)
+                    .shadow(if (focused && isTv) 8.dp else 0.dp, tabShape, clip = false)
                     .clip(tabShape)
                     .background(
                         when {
                             focused && isTv -> Brush.horizontalGradient(
-                                listOf(Color(0xFFFF9A62), Color(0xFFFF397F), Color(0xFFD94BC1))
+                                listOf(Color(0x66FF4F91), Color(0x66FF4F91))
                             )
                             active -> Brush.horizontalGradient(
                                 listOf(Color(0xAAFF794E), Color(0xAAFF397C))
@@ -221,7 +221,7 @@ private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect:
                         }
                     )
                     .then(
-                        if (focused && isTv) Modifier.border(3.dp, Color.White, tabShape)
+                        if (focused && isTv) Modifier.border(1.dp, Color(0xCCFF8EBB), tabShape)
                         else if (active) Modifier.border(1.dp, Color(0xFFFFA18F), tabShape)
                         else Modifier
                     )
