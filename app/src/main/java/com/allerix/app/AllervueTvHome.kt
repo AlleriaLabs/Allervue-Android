@@ -404,7 +404,7 @@ private fun TvSolarSystemHero(
                 .onFocusChanged { focused = it.isFocused }
                 .clickable { item?.let { onSelect(it); onOpen(it) } }
                 .focusable().drawBehind {
-                    if (focused) drawCircle(Color(0x66FF4F91), minOf(size.width, size.height) * .62f)
+                    if (focused) drawCircle(Color(0x66FF4F91), minOf(this.size.width, this.size.height) * .62f)
                 }) {
                 if (item != null) {
                     Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF171126))) {
