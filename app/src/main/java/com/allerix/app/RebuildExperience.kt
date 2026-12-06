@@ -573,6 +573,26 @@ private fun RebuildCatalog(
             else -> base.sortedBy { it.name.lowercase() }
         }
     }
+    if (isTvCatalog) {
+        AllervueTvCatalogScreen(
+            title = title,
+            type = type,
+            entries = entries,
+            filtered = filtered,
+            genres = genres,
+            loading = loading,
+            filter = filter,
+            onFilter = { filter = it },
+            genre = genre,
+            onGenre = { genre = it },
+            sort = sort,
+            onSort = { sort = it },
+            onSearch = onSearch,
+            onOpen = onOpen
+        )
+        return
+    }
+
     val groups = remember(filtered) {
         filtered.groupBy { item -> item.name.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
             .toSortedMap()
@@ -1796,3 +1816,298 @@ private fun RebuildSettingRow(title: String, description: String, onClick: () ->
     }
 }
 
+
+
+/**
+ * Ten-foot catalog experience for Movies, Series and Anime.
+ * Keeps Allervue's existing data/filtering rules while presenting a poster-led
+ * library with a persistent selected-title preview and remote-friendly focus.
+ */
+@Composable
+private fun AllervueTvCatalogScreen(
+    title: String,
+    type: String,
+    entries: List<Item>,
+    filtered: List<Item>,
+    genres: List<String>,
+    loading: Boolean,
+    filter: String,
+    onFilter: (String) -> Unit,
+    genre: String,
+    onGenre: (String) -> Unit,
+    sort: String,
+    onSort: (String) -> Unit,
+    onSearch: () -> Unit,
+    onOpen: (Item) -> Unit
+) {
+    var selectedId by remember(type) { mutableStateOf<String?>(null) }
+    var sortExpanded by remember { mutableStateOf(false) }
+    val selected = filtered.firstOrNull { it.id == selectedId } ?: filtered.firstOrNull()
+    val accent = Color(0xFFFF568E)
+    val muted = Color(0xFFBDB2C8)
+    val dark = Color(0xFF0D0A15)
+    val filters = when (type) {
+        "Movie" -> listOf("All", "Unwatched", "Watched", "Films")
+        "Series" -> listOf("All", "Unwatched", "Watched", "Series")
+        else -> listOf("All", "Unwatched", "Watched", "Series", "Films")
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(
+                listOf(Color(0xFF28152D), Color(0xFF151321), dark),
+                start = Offset(0f, 0f),
+                end = Offset(1500f, 1000f)
+            )
+        )
+    ) {
+        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 28.dp, top = 22.dp, bottom = 18.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title.uppercase(), color = Color.White, fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+                    Text("${filtered.size} titles  •  ${if (type == "Movie") "Movies + Kids Movies" else if (type == "Series") "TV Series" else "Anime Films + Series"}",
+                        color = muted, fontSize = 13.sp)
+                }
+                Row(
+                    Modifier.clip(RoundedCornerShape(24.dp))
+                        .background(Color(0x442D243B))
+                        .border(1.dp, Color(0x665E4A68), RoundedCornerShape(24.dp))
+                        .clickable(onClick = onSearch)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("⌕", color = Color.White, fontSize = 22.sp)
+                    Text("Search library", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Box {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(24.dp))
+                            .background(Color(0x442D243B))
+                            .border(1.dp, Color(0x665E4A68), RoundedCornerShape(24.dp))
+                            .clickable { sortExpanded = true }
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Sort: $sort  ▾", color = Color.White, fontSize = 13.sp)
+                    }
+                    DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                        listOf("A–Z", "Z–A", "Year", "Recently added").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = {
+                                onSort(option)
+                                sortExpanded = false
+                            })
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                filters.forEach { option ->
+                    val active = filter == option || (option == "All" && filter == "All")
+                    AllervueTvCatalogChip(option, active, accent) {
+                        onFilter(if (option == "All" || filter == option) "All" else option)
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.width(1.dp).height(25.dp).background(Color(0x665E4A68)))
+                Spacer(Modifier.width(4.dp))
+                AllervueTvCatalogChip("All Genres", genre == "All", accent) { onGenre("All") }
+                genres.take(9).forEach { itemGenre ->
+                    AllervueTvCatalogChip(itemGenre, genre.equals(itemGenre, true), accent) {
+                        onGenre(if (genre.equals(itemGenre, true)) "All" else itemGenre)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                Column(Modifier.weight(0.66f).fillMaxHeight()) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            when (type) {
+                                "Movie" -> "Explore Movies"
+                                "Series" -> "Explore Series"
+                                else -> "Explore Anime"
+                            },
+                            color = Color(0xFFF7F1FA), fontSize = 19.sp, fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text("Showing ${filtered.size} of ${entries.size}", color = muted, fontSize = 12.sp)
+                    }
+                    when {
+                        loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = accent)
+                        }
+                        filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("No titles match these filters", color = muted, fontSize = 16.sp)
+                        }
+                        else -> LazyVerticalGrid(
+                            columns = GridCells.Fixed(5),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(end = 8.dp, bottom = 18.dp, top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(13.dp),
+                            verticalArrangement = Arrangement.spacedBy(15.dp)
+                        ) {
+                            items(filtered, key = { it.id }) { item ->
+                                var focused by remember(item.id) { mutableStateOf(false) }
+                                val active = selected?.id == item.id
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .onFocusChanged {
+                                            focused = it.isFocused
+                                            if (it.isFocused) selectedId = item.id
+                                        }
+                                        .shadow(if (focused || active) 14.dp else 0.dp,
+                                            RoundedCornerShape(13.dp),
+                                            ambientColor = Color(0xAAFF3F91),
+                                            spotColor = Color(0xAAFF3F91))
+                                        .clip(RoundedCornerShape(13.dp))
+                                        .background(if (focused) Color(0x66FF4F91) else Color.Transparent)
+                                        .then(
+                                            if (focused || active) Modifier.border(
+                                                if (focused) 2.dp else 1.dp,
+                                                if (focused) Color(0xFFFFB1CF) else Color(0x99FF75A8),
+                                                RoundedCornerShape(13.dp)
+                                            ) else Modifier
+                                        )
+                                        .clickable {
+                                            selectedId = item.id
+                                            onOpen(item)
+                                        }
+                                        .padding(5.dp)
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxWidth().aspectRatio(0.69f)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(Color(0xFF282033))
+                                    ) {
+                                        AsyncImage(
+                                            model = Api.poster(item),
+                                            contentDescription = item.name,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        if (item.userData?.isPlayed == true) {
+                                            Box(
+                                                Modifier.align(Alignment.TopEnd).padding(6.dp)
+                                                    .clip(CircleShape).background(Color(0xCC17111F))
+                                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                                            ) {
+                                                Text("✓", color = Color(0xFFFFA5C3), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(item.name, color = Color.White, fontSize = 12.sp,
+                                        fontWeight = if (focused || active) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(item.year?.toString() ?: item.type, color = muted, fontSize = 10.sp,
+                                        maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    Modifier.weight(0.34f).fillMaxHeight()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xCC33213D), Color(0xCC191522))))
+                        .border(1.dp, Color(0x665C3B5E), RoundedCornerShape(20.dp))
+                        .padding(17.dp)
+                ) {
+                    if (selected == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Select a title to preview", color = muted, fontSize = 15.sp)
+                        }
+                    } else {
+                        Box(
+                            Modifier.fillMaxWidth().height(205.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(Color(0xFF282033))
+                        ) {
+                            AsyncImage(
+                                model = Api.backdrop(selected),
+                                contentDescription = selected.name,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color(0xCC100B18))
+                                    )
+                                )
+                            )
+                            Text("SELECTED TITLE", color = Color.White, fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(selected.name, color = Color.White, fontSize = 23.sp,
+                            fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(7.dp))
+                        val meta = listOfNotNull(
+                            selected.year?.toString(),
+                            selected.officialRating,
+                            if ((selected.runTimeTicks ?: 0L) > 0L && selected.type == "Movie") fmtRuntime(selected.runTimeTicks) else null
+                        ).joinToString("  •  ")
+                        if (meta.isNotBlank()) Text(meta, color = Color(0xFFFFA0BE), fontSize = 12.sp)
+                        if (!selected.genres.isNullOrEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(selected.genres!!.take(3).joinToString("  •  "), color = muted, fontSize = 11.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            selected.overview?.takeIf { it.isNotBlank() } ?: "Explore this title in your Allervue library.",
+                            color = Color(0xFFE0D7E7), fontSize = 13.sp, lineHeight = 19.sp,
+                            maxLines = 5, overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFF794E), Color(0xFFFF397C))))
+                                .clickable { onOpen(selected) }
+                                .padding(vertical = 14.dp, horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Open Details  ›", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllervueTvCatalogChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        Modifier.onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .background(
+                if (selected) Brush.horizontalGradient(listOf(Color(0xFFFF794E), Color(0xFFFF397C)))
+                else Brush.horizontalGradient(listOf(Color(0x552D243B), Color(0x552D243B)))
+            )
+            .then(if (focused) Modifier.border(2.dp, Color(0xFFFFB1CF), shape) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 17.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = if (selected) Color(0xFF210D19) else Color.White,
+            fontSize = 12.sp, fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1)
+    }
+}
