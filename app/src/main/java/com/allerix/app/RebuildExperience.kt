@@ -2035,7 +2035,7 @@ private fun AllervueTvCatalogScreen(
                                 .background(Color(0xFF282033))
                         ) {
                             AsyncImage(
-                                model = Api.poster(selected),
+                                model = Api.backdrop(selected),
                                 contentDescription = selected.name,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
