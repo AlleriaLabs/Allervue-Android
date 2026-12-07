@@ -503,7 +503,7 @@ internal fun AllervueHome(
     LaunchedEffect(centerCandidates.map { it.id }) {
         if (centerCandidates.size > 1) {
             while (true) {
-                delay(8_000)
+                delay(10_000)
                 val currentId = selected?.id
                 val next = centerCandidates
                     .filterNot { it.id == currentId }
@@ -533,7 +533,7 @@ internal fun AllervueHome(
             displayedCenterItem = centerItem
         }
     }
-    // Keep the orbit's artwork stable across the 8-second center rotation.
+    // Keep the orbit's artwork stable across the 10-second center rotation.
     // Previously every center change reshuffled all six visible nodes, forcing
     // six new remote image downloads even though most titles were already shown.
     // Only replace the node that becomes the new center item.
@@ -761,7 +761,7 @@ private fun AllervueMockupHero(
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
         val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 276.dp else if (device.isTablet) 410.dp else 320.dp
+        val centerSize = if (compact) 300.dp else if (device.isTablet) 440.dp else 350.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
