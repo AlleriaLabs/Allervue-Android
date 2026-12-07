@@ -807,7 +807,7 @@ private fun AllervueMockupHero(
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
         val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 276.dp else if (device.isTablet) 410.dp else 320.dp
+        val centerSize = if (compact) 304.dp else if (device.isTablet) 450.dp else 352.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
