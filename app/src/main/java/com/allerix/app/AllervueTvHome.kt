@@ -335,7 +335,7 @@ private fun TvSolarSystemHero(
         val orbitRadius = minOf(w.value * .34f, 218f)
         val orbitCenterX = w.value * .70f
         val orbitCenterY = 245f
-        val centerSize = 360.dp
+        val centerSize = 326.dp
         val centerX = (orbitCenterX - centerSize.value / 2f).dp
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
