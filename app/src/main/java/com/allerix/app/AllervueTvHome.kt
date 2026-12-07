@@ -86,9 +86,10 @@ internal fun AllervueTvHome(
         else 0
     } ?: 0
 
-    Column(
+    Box(Modifier.fillMaxSize().background(TvNight)) {
+        HomeTrailerBackground(item = selected ?: featured ?: hero, modifier = Modifier.matchParentSize())
+        Column(
         Modifier.fillMaxSize()
-            .background(TvNight)
             .verticalScroll(rememberScrollState())
     ) {
         // Top utility header mirrors the reference's clean, restrained chrome.
@@ -163,6 +164,7 @@ internal fun AllervueTvHome(
             )
         }
         Spacer(Modifier.height(28.dp))
+        }
     }
 }
 
