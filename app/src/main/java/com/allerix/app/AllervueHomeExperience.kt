@@ -561,10 +561,10 @@ internal fun AllervueHome(
             drawRect(
                 Brush.verticalGradient(
                     when (homeWeather?.kind) {
-                        "rain", "storm" -> if (isDaytime) listOf(Color(0xFF71818C), Color(0xFF465B70), Color(0xFF24384E)) else listOf(Color(0xFF111B2B), Color(0xFF172236), Color(0xFF091421))
-                        "cloudy", "fog" -> if (isDaytime) listOf(Color(0xFF9AA9AC), Color(0xFF647C89), Color(0xFF344B5D)) else listOf(Color(0xFF182234), Color(0xFF1B2235), Color(0xFF0C1826))
-                        "snow" -> if (isDaytime) listOf(Color(0xFFB8C9D0), Color(0xFF829BAA), Color(0xFF4A6579)) else listOf(Color(0xFF202B40), Color(0xFF1B263A), Color(0xFF101C2B))
-                        else -> if (isDaytime) listOf(Color(0xFFB9A17F), Color(0xFF668E9A), Color(0xFF294B60)) else listOf(Color(0xFF10182F), Color(0xFF17152D), Color(0xFF071522))
+                        "rain", "storm" -> listOf(Color(0xFF101B32), Color(0xFF15172E), Color(0xFF080D1B))
+                        "cloudy", "fog" -> listOf(Color(0xFF17152D), Color(0xFF19162F), Color(0xFF090D1B))
+                        "snow" -> listOf(Color(0xFF18213A), Color(0xFF17182F), Color(0xFF090D1B))
+                        else -> listOf(Color(0xFF120A25), Color(0xFF17112F), Color(0xFF070B1B))
                     }
                 )
             )
@@ -746,11 +746,11 @@ private fun AllervueMockupHero(
     BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
         val w = maxWidth
         val compact = w < 430.dp
-        val orbitDiameter = minOf(w.value * .94f, if (device.isTablet) 500f else 390f)
+        val orbitDiameter = minOf(w.value * .98f, if (device.isTablet) 610f else 470f)
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
         val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 214.dp else if (device.isTablet) 286.dp else 252.dp
+        val centerSize = if (compact) 276.dp else if (device.isTablet) 410.dp else 320.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
@@ -759,8 +759,8 @@ private fun AllervueMockupHero(
             val cx = orbitCenterX.dp.toPx()
             val cy = orbitCenterY.dp.toPx()
             val maxRadius = orbitRadius.dp.toPx()
-            for (i in 0 until 8) {
-                val fraction = .30f + i * .10f
+            for (i in 0 until 3) {
+                val fraction = .52f + i * .20f
                 drawCircle(
                     color = Color(0xFFFF9BBD).copy(alpha = .17f + i * .012f),
                     radius = maxRadius * fraction,
@@ -817,11 +817,11 @@ private fun AllervueMockupHero(
             Box(Modifier.size(38.dp).clip(CircleShape).clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 20.sp) }
         }
-        SolarPlanets.forEachIndexed { index, spec ->
+        SolarPlanets.take(5).forEachIndexed { index, spec ->
             val position = solarPosition(spec, daysSinceJ2000)
-            val orbitFraction = solarOrbitFraction(spec.semiMajorAxisAu)
+            val orbitFraction = .78f + index * .045f
             val angle = kotlin.math.atan2(position.yAu, position.xAu)
-            val planetSize = (solarPlanetSize(spec).value * if (compact) .72f else .86f).dp
+            val planetSize = (solarPlanetSize(spec).value * if (compact) 1.05f else 1.12f).dp
             val orbitItem = orbitThumbnails.getOrNull(index)
             val radius = orbitRadius * orbitFraction
             val px = (orbitCenterX + kotlin.math.cos(angle).toFloat() * radius)
@@ -884,7 +884,7 @@ private fun AllervueMockupHero(
                 .padding(7.dp)
                 .clip(CircleShape)) {
                 HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.FillBounds,
+                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
                     onArtworkColor = onArtworkColor)
