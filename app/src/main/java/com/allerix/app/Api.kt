@@ -407,6 +407,11 @@ object Api {
     suspend fun item(id: String): Item =
         json.decodeFromString(call("GET", "/Users/$userId/Items/$id"))
 
+    /** Local trailer files attached to a movie in the media library. */
+    suspend fun localTrailers(id: String): List<Item> = runCatching {
+        json.decodeFromString<List<Item>>(call("GET", "/Items/$id/LocalTrailers?userId=$userId&Fields=MediaSources"))
+    }.getOrDefault(emptyList())
+
     /** Episode to play for a Series (next up, else first) or a Season (first). */
     suspend fun nextEpisode(id: String, type: String): Item? {
         if (type == "Series") {
