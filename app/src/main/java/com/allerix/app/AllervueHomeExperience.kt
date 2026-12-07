@@ -1736,7 +1736,8 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
             player?.release()
         }
     }
-    if (player != null) {
+    val trailerPlayer = player
+    if (trailerPlayer != null) {
         Box(modifier) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -1746,14 +1747,14 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        player = this@HomeTrailerBackground.run { player }
+                        player = trailerPlayer
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
                     }
                 },
-                update = { it.player = player }
+                update = { it.player = trailerPlayer }
             )
             Box(
                 Modifier.fillMaxSize().background(
