@@ -437,8 +437,12 @@ private fun TvSolarSystemHero(
                 .onFocusChanged { centerFocused = it.isFocused }
                 .background(if (centerFocused) Color(0x66FF4F91) else Color.Transparent, CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
-                AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.FillBounds)
+                HomeCenterArtwork(
+                    model = Api.homeCenterImage(featured),
+                    contentDescription = featured.name,
+                    modifier = Modifier.fillMaxSize(),
+                    fallbackModel = Api.heroImage(featured)
+                )
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
