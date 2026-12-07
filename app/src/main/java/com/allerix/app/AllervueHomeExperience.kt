@@ -881,25 +881,16 @@ private fun AllervueMockupHero(
                     drawCircle(Color(0xFFFFD9EA), r - 3.dp.toPx(), c, style = Stroke(width = 1.8.dp.toPx()))
                     drawCircle(Color.White.copy(alpha = .72f), r - 6.dp.toPx(), c, style = Stroke(width = .8.dp.toPx()))
                 }
-                .padding(7.dp)) {
-                // Keep the orbital centerpiece circular, but show the full portrait
-                // poster inside it so faces, titles and composition are never clipped.
-                Box(
-                    Modifier.align(Alignment.Center)
-                        .fillMaxHeight(.90f)
-                        .fillMaxWidth(.68f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF100D20))
-                        .border(1.dp, Color.White.copy(alpha = .28f), RoundedCornerShape(12.dp))
-                ) {
-                    HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
-                        ContentScale.Fit,
-                        fallbackModel = Api.heroImage(centerItem),
-                        onModelLoaded = { onCenterArtworkLoaded(centerItem) },
-                        onArtworkColor = onArtworkColor)
-                }
-                // Subtle circular glass treatment stays around the rectangular poster.
+                .padding(7.dp)
+                .clip(CircleShape)) {
+                // The circle remains the centerpiece. Use high-resolution primary
+                // artwork and a deliberate center crop; never stretch or blur it.
+                HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
+                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
+                    fallbackModel = Api.heroImage(centerItem),
+                    onModelLoaded = { onCenterArtworkLoaded(centerItem) },
+                    onArtworkColor = onArtworkColor)
+                // Fine glass highlight and inner rim preserve the circular hero treatment.
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
@@ -909,6 +900,8 @@ private fun AllervueMockupHero(
                         style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
                         topLeft = androidx.compose.ui.geometry.Offset(size.width * .10f, size.height * .10f),
                         size = androidx.compose.ui.geometry.Size(size.width * .80f, size.height * .80f))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .10f),
+                        Color.Transparent, Color(0xFF10091D).copy(alpha = .18f))))
                 })
             }
             // The play action intentionally overlaps the bottom edge of the artwork.
