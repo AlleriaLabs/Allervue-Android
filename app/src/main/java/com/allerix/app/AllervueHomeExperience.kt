@@ -1747,7 +1747,7 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        player = trailerPlayer
+                        this.player = trailerPlayer
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
