@@ -503,7 +503,7 @@ internal fun AllervueHome(
     LaunchedEffect(centerCandidates.map { it.id }) {
         if (centerCandidates.size > 1) {
             while (true) {
-                delay(10_000)
+                delay(15_000)
                 val currentId = selected?.id
                 val next = centerCandidates
                     .filterNot { it.id == currentId }
@@ -533,7 +533,7 @@ internal fun AllervueHome(
             displayedCenterItem = centerItem
         }
     }
-    // Keep the orbit's artwork stable across the 10-second center rotation.
+    // Keep the orbit's artwork stable across the 15-second center rotation.
     // Previously every center change reshuffled all six visible nodes, forcing
     // six new remote image downloads even though most titles were already shown.
     // Only replace the node that becomes the new center item.
