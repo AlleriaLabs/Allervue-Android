@@ -3,6 +3,16 @@ package com.allerix.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.drawable.BitmapDrawable
+import android.content.ContextWrapper
+import android.view.ViewGroup
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -554,20 +564,20 @@ internal fun AllervueHome(
         return
     }
 
-    Column(
+    Box(Modifier.fillMaxSize().background(AInk)) {
+        HomeTrailerBackground(item = centerItem, modifier = Modifier.matchParentSize())
+        Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
             // Daylight is bright and airy rather than a slightly warmer version of night.
-            drawRect(
-                Brush.verticalGradient(
-                    when (homeWeather?.kind) {
-                        "rain", "storm" -> listOf(Color(0xFF101B32), Color(0xFF15172E), Color(0xFF080D1B))
-                        "cloudy", "fog" -> listOf(Color(0xFF17152D), Color(0xFF19162F), Color(0xFF090D1B))
-                        "snow" -> listOf(Color(0xFF18213A), Color(0xFF17182F), Color(0xFF090D1B))
-                        else -> listOf(Color(0xFF120A25), Color(0xFF17112F), Color(0xFF070B1B))
-                    }
-                )
-            )
+            val backgroundColors = when (homeWeather?.kind) {
+                "rain", "storm" -> listOf(Color(0xFF101B32), Color(0xFF15172E), Color(0xFF080D1B))
+                "cloudy", "fog" -> listOf(Color(0xFF17152D), Color(0xFF19162F), Color(0xFF090D1B))
+                "snow" -> listOf(Color(0xFF18213A), Color(0xFF17182F), Color(0xFF090D1B))
+                else -> listOf(Color(0xFF120A25), Color(0xFF17112F), Color(0xFF070B1B))
+            }
+            // A translucent space tint lets the muted trailer remain visible behind the orbit.
+            drawRect(Brush.verticalGradient(backgroundColors.map { it.copy(alpha = .62f) }))
             // Deep-space nebula and planetary horizon from the approved mockup.
             val galaxyCenter = androidx.compose.ui.geometry.Offset(size.width * .20f, size.height * .17f)
             drawOval(
@@ -716,6 +726,7 @@ internal fun AllervueHome(
             }
         )
 
+        }
     }
 }
 
@@ -1672,5 +1683,85 @@ internal fun ContinueWatchingAllScreen(entries: List<Item>, onPlay: (Item) -> Un
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+/**
+ * Plays a movie's attached local trailer as a silent, looping Home backdrop.
+ * No trailer file is downloaded: Jellyfin's LocalTrailers relationship is used.
+ * The normal nebula/artwork background remains visible when no local trailer exists.
+ */
+@Composable
+internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = remember(context) {
+        var current: android.content.Context? = context
+        var owner: LifecycleOwner? = null
+        while (current != null && owner == null) {
+            owner = current as? LifecycleOwner
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        owner
+    }
+    var trailer by remember(item?.id) { mutableStateOf<Item?>(null) }
+    LaunchedEffect(item?.id) {
+        trailer = if (item?.type.equals("Movie", ignoreCase = true) && item != null) {
+            Api.localTrailers(item.id).firstOrNull()
+        } else null
+    }
+    val sourceId = trailer?.mediaSources?.firstOrNull()?.id
+    val player = remember(trailer?.id, sourceId) {
+        trailer?.let { localTrailer ->
+            ExoPlayer.Builder(context).build().apply {
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ONE
+                setMediaItem(androidx.media3.common.MediaItem.fromUri(Api.streamUrl(localTrailer.id, sourceId)))
+                prepare()
+                playWhenReady = true
+            }
+        }
+    }
+    DisposableEffect(player, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> player?.play()
+                Lifecycle.Event.ON_STOP -> player?.pause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose {
+            lifecycleOwner?.lifecycle?.removeObserver(observer)
+            player?.release()
+        }
+    }
+    if (player != null) {
+        Box(modifier) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        player = this@HomeTrailerBackground.run { player }
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { it.player = player }
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x99090810), Color(0x33090810), Color(0xCC090810))
+                    )
+                )
+            )
+        }
     }
 }
