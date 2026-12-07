@@ -40,6 +40,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
@@ -248,6 +249,51 @@ private fun HomeArtwork(
                         }
                     }
                 }
+            )
+        }
+    }
+}
+
+
+/**
+ * Keeps the full poster artwork visible inside the circular centerpiece.
+ * A blurred, enlarged copy fills the circle while the sharp source is fitted
+ * inside the circle's inscribed square, preventing poster-edge cropping.
+ */
+@Composable
+internal fun HomeCenterArtwork(
+    model: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    fallbackModel: String? = null,
+    onModelLoaded: (() -> Unit)? = null,
+    onArtworkColor: ((Color) -> Unit)? = null
+) {
+    Box(modifier.clip(CircleShape).background(Color(0xFF171126))) {
+        HomeArtwork(
+            model = model,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize().blur(22.dp),
+            contentScale = ContentScale.Crop,
+            fallbackModel = fallbackModel
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(
+                    listOf(Color.Transparent, Color(0x440B0815), Color(0x990B0815))
+                )
+            )
+        )
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val artworkSize = minOf(maxWidth, maxHeight) * .70f
+            HomeArtwork(
+                model = model,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(artworkSize),
+                contentScale = ContentScale.Fit,
+                fallbackModel = fallbackModel,
+                onModelLoaded = onModelLoaded,
+                onArtworkColor = onArtworkColor
             )
         }
     }
@@ -894,13 +940,16 @@ private fun AllervueMockupHero(
                 }
                 .padding(7.dp)
                 .clip(CircleShape)) {
-                // The circle remains the centerpiece. Use high-resolution primary
-                // artwork and a deliberate center crop; never stretch or blur it.
-                HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.Crop,
+                // Preserve the complete poster inside the circle; use a blurred
+                // enlarged duplicate only to fill the surrounding circular canvas.
+                HomeCenterArtwork(
+                    model = Api.homeCenterImage(centerItem),
+                    contentDescription = centerItem.name,
+                    modifier = Modifier.fillMaxSize(),
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
-                    onArtworkColor = onArtworkColor)
+                    onArtworkColor = onArtworkColor
+                )
                 // Fine glass highlight and inner rim preserve the circular hero treatment.
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
