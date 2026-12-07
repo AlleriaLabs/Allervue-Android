@@ -459,13 +459,10 @@ object Api {
     fun heroImage(i: Item): String =
         authenticatedImage("/Items/${if (i.type == "Episode" && i.seriesId != null) i.seriesId else i.id}/Images/Primary?maxHeight=640&quality=75")
 
-    /** Center artwork is displayed in a ~200dp circle; cap requests to reduce swap latency. */
-    fun homeCenterImage(i: Item): String = when {
-        !i.backdropTags.isNullOrEmpty() -> authenticatedImage("/Items/${i.id}/Images/Backdrop/0?maxWidth=480&quality=70")
-        !i.parentBackdropItemId.isNullOrEmpty() -> authenticatedImage("/Items/${i.parentBackdropItemId}/Images/Backdrop/0?maxWidth=480&quality=70")
-        i.imageTags?.containsKey("Thumb") == true -> authenticatedImage("/Items/${i.id}/Images/Thumb?maxWidth=480&quality=70")
-        else -> authenticatedImage("/Items/${i.id}/Images/Primary?maxWidth=480&quality=70")
-    }
+    /** High-resolution primary artwork for the large circular home centerpiece. */
+    fun homeCenterImage(i: Item): String = authenticatedImage(
+        "/Items/${if (i.type == "Episode" && i.seriesId != null) i.seriesId else i.id}/Images/Primary?maxWidth=1200&quality=95"
+    )
 
     fun landscape(i: Item): String = when {
         !i.backdropTags.isNullOrEmpty() -> authenticatedImage("/Items/${i.id}/Images/Backdrop/0?maxWidth=600&quality=85")
