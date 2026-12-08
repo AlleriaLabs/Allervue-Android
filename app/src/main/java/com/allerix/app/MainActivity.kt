@@ -507,7 +507,7 @@ fun CrashRecoveryScreen(report: String, onContinue: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "A crash report was saved locally. Share it so we can identify why the app closed. The report does not include your password or Jellyfin token.",
+            "A crash report was saved locally. Share it so we can identify why the app closed. The report does not include your password or server access token.",
             color = Dim,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
