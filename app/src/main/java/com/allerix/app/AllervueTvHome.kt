@@ -157,7 +157,7 @@ internal fun AllervueTvHome(
 
         if (resume.isEmpty() && latestMovies.isEmpty() && latestSeries.isEmpty() && latestAnime.isEmpty()) {
             Text(
-                "Your Jellyfin library is ready. Add titles to discover something to watch.",
+                "Your Allervue library is ready. Add titles to discover something to watch.",
                 color = TvMuted,
                 fontSize = 18.sp,
                 modifier = Modifier.padding(horizontal = 34.dp, vertical = 38.dp)
