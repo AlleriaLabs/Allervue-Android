@@ -256,9 +256,8 @@ private fun HomeArtwork(
 
 
 /**
- * Keeps the full poster artwork visible inside the circular centerpiece.
- * A blurred, enlarged copy fills the circle while the sharp source is fitted
- * inside the circle's inscribed square, preventing poster-edge cropping.
+ * Fills the circular centerpiece edge-to-edge with a softly blurred ambient
+ * layer beneath the sharp, stretched poster artwork.
  */
 @Composable
 internal fun HomeCenterArtwork(
@@ -798,14 +797,14 @@ private fun AllervueMockupHero(
     val device = LocalAllervueDeviceProfile.current
     val orbitThumbnails = remember(items, centerItem?.id) { items.filter { it.id != centerItem?.id }.shuffled().take(8) }
     val dotOrder = remember(pageIndex) { (0 until 5).shuffled() }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 520.dp)) {
         val w = maxWidth
         val compact = w < 430.dp
         val orbitDiameter = minOf(w.value * .98f, if (device.isTablet) 610f else 470f)
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
-        val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 304.dp else if (device.isTablet) 450.dp else 352.dp
+        val orbitCenterY = if (compact) 230f else if (device.isTablet) 260f else 250f
+        val centerSize = if (compact) 284.dp else if (device.isTablet) 450.dp else 352.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
@@ -993,12 +992,16 @@ private fun AllervueMockupHero(
                     lineHeight = if (compact) 26.sp else 32.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(5.dp))
-                Text(shownCenterItem?.overview?.takeIf { it.isNotBlank() }
-                    ?: "A new story is waiting to be discovered.",
+                val synopsis = shownCenterItem?.overview?.takeIf { it.isNotBlank() }
+                    ?: "A new story is waiting to be discovered."
+                val synopsisPreview = if (compact && synopsis.length > 150) {
+                    synopsis.take(150).substringBeforeLast(' ').trimEnd() + "…"
+                } else synopsis
+                Text(synopsisPreview,
                     Modifier.fillMaxWidth(),
                     color = Color(0xFFE7DFEF), fontSize = if (compact) 12.sp else if (device.isTablet) 15.sp else 13.sp,
                     lineHeight = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    maxLines = 3, overflow = TextOverflow.Clip)
             }
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
@@ -1277,8 +1280,8 @@ private fun AllervueMockupShelves(
     // Five independent premium glass tiles create a clearer Home hierarchy.
     // Each tile keeps the same visual language but gets its own ambient accent.
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AllervueHomeShelfTile(
             accent = Color(0xFFFF5C91),
