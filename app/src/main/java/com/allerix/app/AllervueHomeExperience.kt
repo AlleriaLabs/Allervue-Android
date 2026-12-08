@@ -284,13 +284,12 @@ internal fun HomeCenterArtwork(
                 )
             )
         )
-        // Fit the complete poster into the full circle. ContentScale.Fit preserves
-        // its original aspect ratio; the blurred layer fills any remaining space.
+        // Stretch the sharp poster to fill the entire circular canvas edge-to-edge.
         HomeArtwork(
             model = model,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.FillBounds,
             fallbackModel = fallbackModel,
             onModelLoaded = onModelLoaded,
             onArtworkColor = onArtworkColor
