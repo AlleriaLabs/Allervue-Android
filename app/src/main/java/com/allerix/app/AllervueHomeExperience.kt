@@ -284,18 +284,17 @@ internal fun HomeCenterArtwork(
                 )
             )
         )
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val artworkSize = minOf(maxWidth, maxHeight) * .70f
-            HomeArtwork(
-                model = model,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(artworkSize),
-                contentScale = ContentScale.Fit,
-                fallbackModel = fallbackModel,
-                onModelLoaded = onModelLoaded,
-                onArtworkColor = onArtworkColor
-            )
-        }
+        // Fit the complete poster into the full circle. ContentScale.Fit preserves
+        // its original aspect ratio; the blurred layer fills any remaining space.
+        HomeArtwork(
+            model = model,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            fallbackModel = fallbackModel,
+            onModelLoaded = onModelLoaded,
+            onArtworkColor = onArtworkColor
+        )
     }
 }
 
