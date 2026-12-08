@@ -16,6 +16,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.jsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import java.net.URLEncoder
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -31,6 +33,7 @@ object Api {
     var token = ""
     var userId = ""
     var username = ""
+    @Volatile private var deviceId = "allervue-android"
 
     /** Optional: URL that receives show requests as JSON (e.g. a Discord webhook). Empty = use the share sheet. */
     const val REQUEST_WEBHOOK = ""
@@ -40,7 +43,14 @@ object Api {
     const val ACCOUNT_URL = "$JFA_URL/my/account"
     const val RESET_PASSWORD_URL = "$JFA_URL/my/account/password/reset"
 
-    private val http = OkHttpClient()
+    // Keep metadata requests resilient on slower home networks and remote servers.
+    // Streaming itself is handled by Media3 and does not use this client.
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
     private val loginBackgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     @Volatile private var recommendationReasonsUserId: String = ""
@@ -54,6 +64,8 @@ object Api {
     fun load(ctx: Context) {
         val p = ctx.getSharedPreferences("allerix", Context.MODE_PRIVATE)
         val savedServer = p.getString("server", null)
+        deviceId = p.getString("device_id", null)?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString().also { p.edit().putString("device_id", it).apply() }
         base = if (savedServer == null || savedServer == "https://flix.alleriafilmotheque.fyi") SERVER else savedServer
         if (savedServer == null || savedServer == "https://flix.alleriafilmotheque.fyi") {
             token = ""
@@ -92,7 +104,7 @@ object Api {
     fun authHeader(): String = auth()
 
     private fun auth(): String {
-        val s = "MediaBrowser Client=\"Allervue\", Device=\"Android\", DeviceId=\"allervue-android\", Version=\"1.0\""
+        val s = "MediaBrowser Client=\"Allervue\", Device=\"Android\", DeviceId=\"$deviceId\", Version=\"1.0\""
         return if (token.isNotEmpty()) "$s, Token=\"$token\"" else s
     }
 
@@ -500,7 +512,7 @@ object Api {
     /** HLS transcode URL honoring the chosen quality (max height/bitrate) and audio channel layout. */
     fun hlsUrl(id: String, sourceId: String, q: Quality, a: AudioMode, sessionId: String): String {
         val sb = StringBuilder("$base/Videos/$id/master.m3u8")
-        sb.append("?MediaSourceId=$sourceId&DeviceId=allerix-android&PlaySessionId=$sessionId&api_key=$token")
+        sb.append("?MediaSourceId=$sourceId&DeviceId=$deviceId&PlaySessionId=$sessionId&api_key=$token")
         sb.append("&SegmentContainer=ts&MinSegments=2&BreakOnNonKeyFrames=true&AudioCodec=aac")
         if (q == Quality.ORIGINAL) sb.append("&VideoCodec=h264,hevc&AllowVideoStreamCopy=true")
         else sb.append("&VideoCodec=h264&AllowVideoStreamCopy=false&MaxHeight=${q.height}&VideoBitrate=${q.videoBitrate}")
