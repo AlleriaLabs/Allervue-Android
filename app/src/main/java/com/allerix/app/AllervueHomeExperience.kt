@@ -3,6 +3,16 @@ package com.allerix.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.drawable.BitmapDrawable
+import android.content.ContextWrapper
+import android.view.ViewGroup
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -30,6 +40,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
@@ -240,6 +251,49 @@ private fun HomeArtwork(
                 }
             )
         }
+    }
+}
+
+
+/**
+ * Keeps the full poster artwork visible inside the circular centerpiece.
+ * A blurred, enlarged copy fills the circle while the sharp source is fitted
+ * inside the circle's inscribed square, preventing poster-edge cropping.
+ */
+@Composable
+internal fun HomeCenterArtwork(
+    model: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    fallbackModel: String? = null,
+    onModelLoaded: (() -> Unit)? = null,
+    onArtworkColor: ((Color) -> Unit)? = null
+) {
+    Box(modifier.clip(CircleShape).background(Color(0xFF171126))) {
+        HomeArtwork(
+            model = model,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize().blur(22.dp),
+            contentScale = ContentScale.Crop,
+            fallbackModel = fallbackModel
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(
+                    listOf(Color.Transparent, Color(0x440B0815), Color(0x990B0815))
+                )
+            )
+        )
+        // Stretch the sharp poster to fill the entire circular canvas edge-to-edge.
+        HomeArtwork(
+            model = model,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds,
+            fallbackModel = fallbackModel,
+            onModelLoaded = onModelLoaded,
+            onArtworkColor = onArtworkColor
+        )
     }
 }
 
@@ -554,20 +608,20 @@ internal fun AllervueHome(
         return
     }
 
-    Column(
+    Box(Modifier.fillMaxSize().background(AInk)) {
+        HomeTrailerBackground(item = centerItem, modifier = Modifier.matchParentSize())
+        Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
             // Daylight is bright and airy rather than a slightly warmer version of night.
-            drawRect(
-                Brush.verticalGradient(
-                    when (homeWeather?.kind) {
-                        "rain", "storm" -> if (isDaytime) listOf(Color(0xFF71818C), Color(0xFF465B70), Color(0xFF24384E)) else listOf(Color(0xFF111B2B), Color(0xFF172236), Color(0xFF091421))
-                        "cloudy", "fog" -> if (isDaytime) listOf(Color(0xFF9AA9AC), Color(0xFF647C89), Color(0xFF344B5D)) else listOf(Color(0xFF182234), Color(0xFF1B2235), Color(0xFF0C1826))
-                        "snow" -> if (isDaytime) listOf(Color(0xFFB8C9D0), Color(0xFF829BAA), Color(0xFF4A6579)) else listOf(Color(0xFF202B40), Color(0xFF1B263A), Color(0xFF101C2B))
-                        else -> if (isDaytime) listOf(Color(0xFFB9A17F), Color(0xFF668E9A), Color(0xFF294B60)) else listOf(Color(0xFF10182F), Color(0xFF17152D), Color(0xFF071522))
-                    }
-                )
-            )
+            val backgroundColors = when (homeWeather?.kind) {
+                "rain", "storm" -> listOf(Color(0xFF101B32), Color(0xFF15172E), Color(0xFF080D1B))
+                "cloudy", "fog" -> listOf(Color(0xFF17152D), Color(0xFF19162F), Color(0xFF090D1B))
+                "snow" -> listOf(Color(0xFF18213A), Color(0xFF17182F), Color(0xFF090D1B))
+                else -> listOf(Color(0xFF120A25), Color(0xFF17112F), Color(0xFF070B1B))
+            }
+            // A translucent space tint lets the muted trailer remain visible behind the orbit.
+            drawRect(Brush.verticalGradient(backgroundColors.map { it.copy(alpha = .62f) }))
             // Deep-space nebula and planetary horizon from the approved mockup.
             val galaxyCenter = androidx.compose.ui.geometry.Offset(size.width * .20f, size.height * .17f)
             drawOval(
@@ -716,6 +770,7 @@ internal fun AllervueHome(
             }
         )
 
+        }
     }
 }
 
@@ -746,11 +801,11 @@ private fun AllervueMockupHero(
     BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
         val w = maxWidth
         val compact = w < 430.dp
-        val orbitDiameter = minOf(w.value * .94f, if (device.isTablet) 500f else 390f)
+        val orbitDiameter = minOf(w.value * .98f, if (device.isTablet) 610f else 470f)
         val orbitRadius = orbitDiameter * .5f
         val orbitCenterX = w.value * .5f
         val orbitCenterY = if (compact) 242f else if (device.isTablet) 260f else 250f
-        val centerSize = if (compact) 214.dp else if (device.isTablet) 286.dp else 252.dp
+        val centerSize = if (compact) 304.dp else if (device.isTablet) 450.dp else 352.dp
         val centerX = (w - centerSize) / 2
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         val daysSinceJ2000 = (System.currentTimeMillis() - 946728000000L) / 86_400_000.0 +
@@ -759,8 +814,8 @@ private fun AllervueMockupHero(
             val cx = orbitCenterX.dp.toPx()
             val cy = orbitCenterY.dp.toPx()
             val maxRadius = orbitRadius.dp.toPx()
-            for (i in 0 until 8) {
-                val fraction = .30f + i * .10f
+            for (i in 0 until 3) {
+                val fraction = .52f + i * .20f
                 drawCircle(
                     color = Color(0xFFFF9BBD).copy(alpha = .17f + i * .012f),
                     radius = maxRadius * fraction,
@@ -817,11 +872,11 @@ private fun AllervueMockupHero(
             Box(Modifier.size(38.dp).clip(CircleShape).clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 20.sp) }
         }
-        SolarPlanets.forEachIndexed { index, spec ->
+        SolarPlanets.take(5).forEachIndexed { index, spec ->
             val position = solarPosition(spec, daysSinceJ2000)
-            val orbitFraction = solarOrbitFraction(spec.semiMajorAxisAu)
+            val orbitFraction = .78f + index * .045f
             val angle = kotlin.math.atan2(position.yAu, position.xAu)
-            val planetSize = (solarPlanetSize(spec).value * if (compact) .72f else .86f).dp
+            val planetSize = (solarPlanetSize(spec).value * if (compact) 1.05f else 1.12f).dp
             val orbitItem = orbitThumbnails.getOrNull(index)
             val radius = orbitRadius * orbitFraction
             val px = (orbitCenterX + kotlin.math.cos(angle).toFloat() * radius)
@@ -883,12 +938,17 @@ private fun AllervueMockupHero(
                 }
                 .padding(7.dp)
                 .clip(CircleShape)) {
-                HomeArtwork(Api.homeCenterImage(centerItem), centerItem.name,
-                    Modifier.fillMaxSize().clip(CircleShape), ContentScale.FillBounds,
+                // Preserve the complete poster inside the circle; use a blurred
+                // enlarged duplicate only to fill the surrounding circular canvas.
+                HomeCenterArtwork(
+                    model = Api.homeCenterImage(centerItem),
+                    contentDescription = centerItem.name,
+                    modifier = Modifier.fillMaxSize(),
                     fallbackModel = Api.heroImage(centerItem),
                     onModelLoaded = { onCenterArtworkLoaded(centerItem) },
-                    onArtworkColor = onArtworkColor)
-                // Cinematic glass treatment: soft top sheen, lower vignette and a fine inner rim.
+                    onArtworkColor = onArtworkColor
+                )
+                // Fine glass highlight and inner rim preserve the circular hero treatment.
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
@@ -898,8 +958,8 @@ private fun AllervueMockupHero(
                         style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
                         topLeft = androidx.compose.ui.geometry.Offset(size.width * .10f, size.height * .10f),
                         size = androidx.compose.ui.geometry.Size(size.width * .80f, size.height * .80f))
-                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .12f),
-                        Color.Transparent, Color(0xFF10091D).copy(alpha = .30f))))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .10f),
+                        Color.Transparent, Color(0xFF10091D).copy(alpha = .18f))))
                 })
             }
             // The play action intentionally overlaps the bottom edge of the artwork.
@@ -1670,5 +1730,86 @@ internal fun ContinueWatchingAllScreen(entries: List<Item>, onPlay: (Item) -> Un
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+/**
+ * Plays a movie's attached local trailer as a silent, looping Home backdrop.
+ * No trailer file is downloaded: Jellyfin's LocalTrailers relationship is used.
+ * The normal nebula/artwork background remains visible when no local trailer exists.
+ */
+@Composable
+internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = remember(context) {
+        var current: android.content.Context? = context
+        var owner: LifecycleOwner? = null
+        while (current != null && owner == null) {
+            owner = current as? LifecycleOwner
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        owner
+    }
+    var trailer by remember(item?.id) { mutableStateOf<Item?>(null) }
+    LaunchedEffect(item?.id) {
+        trailer = if (item?.type.equals("Movie", ignoreCase = true) && item != null) {
+            Api.localTrailers(item.id).firstOrNull()
+        } else null
+    }
+    val sourceId = trailer?.mediaSources?.firstOrNull()?.id
+    val player = remember(trailer?.id, sourceId) {
+        trailer?.let { localTrailer ->
+            ExoPlayer.Builder(context).build().apply {
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ONE
+                setMediaItem(androidx.media3.common.MediaItem.fromUri(Api.streamUrl(localTrailer.id, sourceId)))
+                prepare()
+                playWhenReady = true
+            }
+        }
+    }
+    DisposableEffect(player, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> player?.play()
+                Lifecycle.Event.ON_STOP -> player?.pause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose {
+            lifecycleOwner?.lifecycle?.removeObserver(observer)
+            player?.release()
+        }
+    }
+    val trailerPlayer = player
+    if (trailerPlayer != null) {
+        Box(modifier) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        this.player = trailerPlayer
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { it.player = trailerPlayer }
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x99090810), Color(0x33090810), Color(0xCC090810))
+                    )
+                )
+            )
+        }
     }
 }

@@ -214,16 +214,27 @@ internal fun AllervueNotificationBell(
                 CanvasBell(Modifier.size(22.dp))
             }
             if (unread > 0) {
+                // Compact, unmistakable count badge: fixed height prevents the
+                // notification count from stretching into a decorative droplet.
                 Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp)
-                        .defaultMinSize(minWidth = 21.dp, minHeight = 21.dp)
-                        .clip(CircleShape).background(Color(0xFFFF527F))
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                    Modifier.align(Alignment.TopEnd)
+                        .offset(x = (-1).dp, y = 1.dp)
+                        .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFF477E))
+                        .border(1.5.dp, Color(0xFF21172F), CircleShape)
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (unread > 99) "99+" else unread.toString(),
-                        color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1)
+                    Text(
+                        text = if (unread > 99) "99+" else unread.toString(),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        lineHeight = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }

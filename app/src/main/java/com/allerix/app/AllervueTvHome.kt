@@ -86,9 +86,10 @@ internal fun AllervueTvHome(
         else 0
     } ?: 0
 
-    Column(
+    Box(Modifier.fillMaxSize().background(TvNight)) {
+        HomeTrailerBackground(item = selected ?: featured ?: hero, modifier = Modifier.matchParentSize())
+        Column(
         Modifier.fillMaxSize()
-            .background(TvNight)
             .verticalScroll(rememberScrollState())
     ) {
         // Top utility header mirrors the reference's clean, restrained chrome.
@@ -163,6 +164,7 @@ internal fun AllervueTvHome(
             )
         }
         Spacer(Modifier.height(28.dp))
+        }
     }
 }
 
@@ -333,7 +335,7 @@ private fun TvSolarSystemHero(
         val orbitRadius = minOf(w.value * .34f, 218f)
         val orbitCenterX = w.value * .70f
         val orbitCenterY = 245f
-        val centerSize = 326.dp
+        val centerSize = 360.dp
         val centerX = (orbitCenterX - centerSize.value / 2f).dp
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
@@ -435,8 +437,12 @@ private fun TvSolarSystemHero(
                 .onFocusChanged { centerFocused = it.isFocused }
                 .background(if (centerFocused) Color(0x66FF4F91) else Color.Transparent, CircleShape)
                 .clickable { onOpen(featured) }.focusable()) {
-                AsyncImage(model = Api.homeCenterImage(featured), contentDescription = featured.name,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.FillBounds)
+                HomeCenterArtwork(
+                    model = Api.homeCenterImage(featured),
+                    contentDescription = featured.name,
+                    modifier = Modifier.fillMaxSize(),
+                    fallbackModel = Api.heroImage(featured)
+                )
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * .5f
