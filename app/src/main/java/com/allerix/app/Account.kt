@@ -460,7 +460,7 @@ fun SettingsMenuScreen(
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Settings", back)
-        SettingsRow("◉", "Profile & account", Api.username.ifBlank { "Manage your Jellyfin account" }, onProfile)
+        SettingsRow("◉", "Profile & account", Api.username.ifBlank { "Manage your Allervue account" }, onProfile)
         SettingsRow("✦", "Appearance", "Theme and display preferences", onAppearance)
         SettingsRow("🎬", "Request a show", "Ask for a movie, series or anime to be added", onRequest)
         SettingsRow("▶", "Playback settings", "Quality, audio, speed, auto-play", onPlayback)
@@ -506,7 +506,7 @@ fun SettingsMenuScreen(
                 Text("ALLERVUE", color = Color(0xFFD8B77E), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("Version $appVersion", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Allervue is an Alleria Labs media experience for browsing your Jellyfin library, " +
+                    "Allervue is an Alleria Labs media experience for browsing your Allervue library, " +
                         "watching movies and series, managing downloads, and requesting titles through Allervue.",
                     color = Grey, fontSize = 14.sp
                 )
@@ -1035,11 +1035,11 @@ fun ProfileScreen(
                 .border(1.dp, DriftText.copy(alpha = .08f), RoundedCornerShape(22.dp))
                 .padding(20.dp)
         ) {
-            Text(Api.username.ifBlank { "Jellyfin user" }, color = Color.White,
+            Text(Api.username.ifBlank { "Allervue user" }, color = Color.White,
                 fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("Signed in to Allervue", color = DriftMuted, fontSize = 13.sp)
             Spacer(Modifier.height(18.dp))
-            Text("JELLYFIN SERVER", color = DriftCoral, fontSize = 11.sp,
+            Text("ALLERVUE SERVER", color = DriftCoral, fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Text(Api.base, color = Color.White, fontSize = 14.sp,
                 modifier = Modifier.padding(top = 5.dp))
@@ -1056,8 +1056,8 @@ fun ProfileScreen(
                 fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
         }
         SettingsRow("⚙", "Server & security", "Server address, password and biometric sign-in", onServer)
-        SettingsRow("⎋", "Sign out", "Sign out of this Jellyfin account", onSignOut)
-        Text("Your profile details are read from the active Jellyfin session. Passwords and access tokens are not displayed.",
+        SettingsRow("⎋", "Sign out", "Sign out of this Allervue account", onSignOut)
+        Text("Your profile details are read from the active Allervue session. Passwords and access tokens are not displayed.",
             color = Color(0xFF7F8998), fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
     }
@@ -1144,7 +1144,7 @@ fun DiagnosticScreen(back: () -> Unit) {
     var log by remember { mutableStateOf(DiagnosticLog.read(ctx)) }
     Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF351719), Color(0xFF21142D), Color(0xFF24145A), Color(0xFF061B20))))) {
         ScreenHeader("Diagnostics", back)
-        Text("If Allervue closes when you tap a video, reproduce the issue and return here. The log records player startup and crash details without your Jellyfin password or access token.",
+        Text("If Allervue closes when you tap a video, reproduce the issue and return here. The log records player startup and crash details without your server password or access token.",
             color = DriftMuted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { log = DiagnosticLog.read(ctx) }, colors = ButtonDefaults.buttonColors(containerColor = DriftPanel)) {
