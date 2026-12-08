@@ -984,7 +984,7 @@ private fun AllervueMockupHero(
                 }
             }
             // Title and synopsis sit below the complete circular orbit, aligned left.
-            Column(Modifier.offset(y = (orbitCenterY + orbitRadius + 10f).dp).fillMaxWidth()
+            Column(Modifier.offset(y = (orbitCenterY + orbitRadius + if (compact) -34f else 10f).dp).fillMaxWidth()
                 .padding(horizontal = if (compact) 22.dp else if (device.isTablet) 52.dp else 34.dp),
                 horizontalAlignment = Alignment.Start) {
                 Text(shownCenterItem?.name ?: centerItem.name,
@@ -994,14 +994,14 @@ private fun AllervueMockupHero(
                 Spacer(Modifier.height(5.dp))
                 val synopsis = shownCenterItem?.overview?.takeIf { it.isNotBlank() }
                     ?: "A new story is waiting to be discovered."
-                val synopsisPreview = if (compact && synopsis.length > 150) {
-                    synopsis.take(150).substringBeforeLast(' ').trimEnd() + "…"
+                val synopsisPreview = if (compact && synopsis.length > 105) {
+                    synopsis.take(105).substringBeforeLast(' ').trimEnd() + "…"
                 } else synopsis
                 Text(synopsisPreview,
                     Modifier.fillMaxWidth(),
                     color = Color(0xFFE7DFEF), fontSize = if (compact) 12.sp else if (device.isTablet) 15.sp else 13.sp,
                     lineHeight = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 3, overflow = TextOverflow.Clip)
+                    maxLines = if (compact) 2 else 3, overflow = TextOverflow.Clip)
             }
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
