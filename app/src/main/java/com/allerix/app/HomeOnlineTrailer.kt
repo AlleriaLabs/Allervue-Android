@@ -138,7 +138,6 @@ private object OnlineTrailerFinder {
                         .replace("\\\\u0027", "'")
                         .replace("\\\\n", " ")
                         .replace("\\\\/", "/")
-                        .replace("\\\\\\"", "\"")
                     results += match.groupValues[1] to titleText
                 }
             }
