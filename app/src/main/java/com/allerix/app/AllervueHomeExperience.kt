@@ -608,7 +608,7 @@ internal fun AllervueHome(
     }
 
     Box(Modifier.fillMaxSize().background(AInk)) {
-        HomeTrailerBackground(item = centerItem, modifier = Modifier.matchParentSize())
+        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(552.dp).align(Alignment.TopCenter))
         Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
@@ -1737,82 +1737,3 @@ internal fun ContinueWatchingAllScreen(entries: List<Item>, onPlay: (Item) -> Un
 }
 
 
-/**
- * Plays a movie's attached local trailer as a silent, looping Home backdrop.
- * No trailer file is downloaded: Jellyfin's LocalTrailers relationship is used.
- * The normal nebula/artwork background remains visible when no local trailer exists.
- */
-@Composable
-internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val lifecycleOwner = remember(context) {
-        var current: android.content.Context? = context
-        var owner: LifecycleOwner? = null
-        while (current != null && owner == null) {
-            owner = current as? LifecycleOwner
-            current = (current as? ContextWrapper)?.baseContext
-        }
-        owner
-    }
-    var trailer by remember(item?.id) { mutableStateOf<Item?>(null) }
-    LaunchedEffect(item?.id) {
-        trailer = if (item?.type.equals("Movie", ignoreCase = true) && item != null) {
-            Api.localTrailers(item.id).firstOrNull()
-        } else null
-    }
-    val sourceId = trailer?.mediaSources?.firstOrNull()?.id
-    val player = remember(trailer?.id, sourceId) {
-        trailer?.let { localTrailer ->
-            ExoPlayer.Builder(context).build().apply {
-                volume = 0f
-                repeatMode = Player.REPEAT_MODE_ONE
-                setMediaItem(androidx.media3.common.MediaItem.fromUri(Api.streamUrl(localTrailer.id, sourceId)))
-                prepare()
-                playWhenReady = true
-            }
-        }
-    }
-    DisposableEffect(player, lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> player?.play()
-                Lifecycle.Event.ON_STOP -> player?.pause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner?.lifecycle?.addObserver(observer)
-        onDispose {
-            lifecycleOwner?.lifecycle?.removeObserver(observer)
-            player?.release()
-        }
-    }
-    val trailerPlayer = player
-    if (trailerPlayer != null) {
-        Box(modifier) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        this.player = trailerPlayer
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
-                    }
-                },
-                update = { it.player = trailerPlayer }
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x99090810), Color(0x33090810), Color(0xCC090810))
-                    )
-                )
-            )
-        }
-    }
-}
