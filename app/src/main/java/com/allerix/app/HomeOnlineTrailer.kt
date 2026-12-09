@@ -166,6 +166,7 @@ private fun youtubeEmbedHtml(videoId: String): String = """
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
 html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
 #player{position:absolute;inset:0;width:100%;height:100%}
@@ -181,7 +182,7 @@ var player;
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('player',{
     videoId:'$videoId',
-    playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,loop:1,playlist:'$videoId',playsinline:1,rel:0,modestbranding:1,origin:'https://www.youtube.com'},
+    playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,loop:1,playlist:'$videoId',playsinline:1,rel:0,modestbranding:1,origin:'https://alleriafilmotheque.fyi'},
     events:{onReady:function(e){e.target.mute();e.target.playVideo();}}
   });
 }
@@ -298,7 +299,7 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
                         )
                         webView = this
                         loadDataWithBaseURL(
-                            "https://www.youtube.com",
+                            "https://alleriafilmotheque.fyi/",
                             youtubeEmbedHtml(onlineVideoId!!),
                             "text/html",
                             "UTF-8",
