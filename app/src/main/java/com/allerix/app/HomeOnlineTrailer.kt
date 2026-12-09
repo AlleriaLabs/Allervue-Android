@@ -156,8 +156,8 @@ private object OnlineTrailerFinder {
                 val hasOfficial = "official" in words
                 val rejected = listOf("reaction", "review", "recap", "explained", "parody", "fanmade", "concept", "edit", "gameplay")
                     .any { it in words }
-                if (titleRatio >= .60f && hasTrailer && hasOfficial && !rejected) {
-                    id to (titleRatio + .05f)
+                if (titleRatio >= .60f && hasTrailer && !rejected) {
+                    id to (titleRatio + if (hasOfficial) .08f else 0f)
                 } else null
             }.maxByOrNull { it.second }?.first
         }.getOrNull()
@@ -184,7 +184,7 @@ var player;
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('player',{
     videoId:'$videoId',
-    playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,loop:1,playlist:'$videoId',playsinline:1,rel:0,modestbranding:1},
+    playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,loop:1,playlist:'$videoId',playsinline:1,rel:0,modestbranding:1,origin:'https://www.youtube.com'},
     events:{onReady:function(e){e.target.mute();e.target.playVideo();}}
   });
 }
@@ -284,8 +284,10 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
                 factory = { viewContext ->
                     WebView(viewContext).apply {
                         setBackgroundColor(AndroidColor.TRANSPARENT)
+                        setLayerType(View.LAYER_TYPE_HARDWARE, null)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        settings.javaScriptCanOpenWindowsAutomatically = true
                         settings.mediaPlaybackRequiresUserGesture = false
                         settings.loadsImagesAutomatically = true
                         isFocusable = false
