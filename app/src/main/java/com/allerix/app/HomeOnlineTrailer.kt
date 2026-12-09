@@ -55,7 +55,7 @@ private object OnlineTrailerFinder {
         .build()
 
     private val videoPattern = Regex(
-        """"videoId":"([A-Za-z0-9_-]{11})".{0,5000}?"title":\\{"runs":\\[\\{"text":"((?:\\\\.|[^"\\\\])*)"""",
+        """"videoId":"([A-Za-z0-9_-]{11})".{0,5000}?"title":\{"runs":\[\{"text":"((?:\\.|[^"\\])*)"""" ,
         setOf(RegexOption.DOT_MATCHES_ALL)
     )
 
