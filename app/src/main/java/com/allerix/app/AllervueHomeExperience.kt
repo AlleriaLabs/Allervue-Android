@@ -579,7 +579,7 @@ internal fun AllervueHome(
             displayedCenterItem = centerItem
         }
     }
-    // Keep the orbit's artwork stable across the 8-second center rotation.
+    // Keep the orbit's artwork stable across the one-minute center rotation.
     // Previously every center change reshuffled all six visible nodes, forcing
     // six new remote image downloads even though most titles were already shown.
     // Only replace the node that becomes the new center item.
