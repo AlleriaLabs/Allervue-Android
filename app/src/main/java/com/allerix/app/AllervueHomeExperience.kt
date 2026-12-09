@@ -611,7 +611,7 @@ internal fun AllervueHome(
     }
 
     Box(Modifier.fillMaxSize().background(AInk)) {
-        HomeTrailerBackground(item = shownCenterItem ?: centerItem, modifier = Modifier.fillMaxWidth().height(552.dp).align(Alignment.TopCenter))
+        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(552.dp).align(Alignment.TopCenter))
         Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
