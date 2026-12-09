@@ -356,8 +356,8 @@ internal fun AllervueHome(
     var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var selected by remember(Api.userId) {
-        mutableStateOf(cachedHome?.picks?.firstOrNull() ?: cachedHome?.featured
-            ?: cachedHome?.resume?.firstOrNull() ?: cachedHome?.recent?.firstOrNull())
+        mutableStateOf((cachedHome?.picks.orEmpty() + listOfNotNull(cachedHome?.featured) + cachedHome?.resume.orEmpty() + cachedHome?.recent.orEmpty())
+            .firstOrNull { it.type.equals("Movie", ignoreCase = true) })
     }
     var loading by remember(Api.userId) { mutableStateOf(cachedHome == null) }
     var failure by remember { mutableStateOf(false) }
@@ -538,8 +538,11 @@ internal fun AllervueHome(
     // is unavailable or too sparse.
     // TV and mobile/tablet must use the same personalized ranking first.
     // Only fall back to general featured/recent/resume titles if no personal picks exist.
-    val centerCandidates = remember(picks, featured, recent, resume) {
-        (if (picks.isNotEmpty()) picks else (listOfNotNull(featured) + recent + resume))
+    // The timed Home feature rotation is a movie showcase. Keep the same
+    // selected Item as the source for the center artwork, title and trailer.
+    val centerCandidates = remember(picks, featured, recent, resume, allItems) {
+        (picks + listOfNotNull(featured) + recent + resume + allItems)
+            .filter { it.type.equals("Movie", ignoreCase = true) }
             .distinctBy { it.id }
     }
     var synchronizedCycle by remember { mutableIntStateOf(0) }
@@ -559,7 +562,7 @@ internal fun AllervueHome(
             }
         }
     }
-    val centerItem = selected ?: centerCandidates.firstOrNull() ?: allItems.firstOrNull()
+    val centerItem = selected ?: centerCandidates.firstOrNull() ?: allItems.firstOrNull { it.type.equals("Movie", ignoreCase = true) }
     // Keep the center artwork and its title/metadata as one atomic selection.
     // The text panel changes only after the matching image has decoded.
     var displayedCenterItem by remember(Api.userId) {
