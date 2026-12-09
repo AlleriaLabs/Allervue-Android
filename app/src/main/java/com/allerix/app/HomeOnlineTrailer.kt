@@ -169,7 +169,16 @@ private fun youtubeEmbedHtml(videoId: String): String = """
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
 html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
-#player{position:absolute;inset:0;width:100%;height:100%}
+#player-wrap{position:relative}
+#player{
+  position:absolute;
+  width:238%;
+  height:100%;
+  left:-69%;
+  top:0;
+  overflow:hidden;
+}
+#player iframe{width:100%;height:100%;border:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -324,26 +333,6 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
             )
         )
 
-        if (player != null || onlineVideoId != null) {
-            Row(
-                Modifier.align(Alignment.TopEnd).padding(top = 78.dp, end = 22.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xB8100E20))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("▶", color = Color(0xFFFF779B), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "TRAILER PREVIEW",
-                    color = Color.White.copy(alpha = .92f),
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                Spacer(Modifier.width(7.dp))
-                Text("MUTED", color = Color(0xFFFFA6BE), fontSize = 7.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        // No overlay label: the trailer is a clean cinematic background.
     }
 }
