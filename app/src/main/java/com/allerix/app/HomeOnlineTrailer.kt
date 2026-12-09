@@ -39,8 +39,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
 
 /**
  * Finds an official-trailer candidate without requiring a private API key.
@@ -233,7 +231,7 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
     }
 
     var webView by remember(item?.id, onlineVideoId) { mutableStateOf<WebView?>(null) }
-    DisposableEffect(player, webView, lifecycleOwner) {
+    DisposableEffect(player, onlineVideoId, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
@@ -312,16 +310,9 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
                 update = { webView = it }
             )
             else -> {
-                // Preserve the existing cinematic artwork fallback while discovery is pending
-                // or when no suitable online trailer can be found.
-                item?.let {
-                    AsyncImage(
-                        model = Api.backdrop(it),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
+                // Never present a still image as if it were a trailer.
+                // Keep the existing ambient gradient while discovery runs or
+                // when YouTube has no suitable trailer for this movie.
             }
         }
 
