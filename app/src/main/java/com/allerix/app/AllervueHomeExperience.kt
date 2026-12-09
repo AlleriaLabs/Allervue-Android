@@ -610,14 +610,16 @@ internal fun AllervueHome(
         return
     }
 
+    val isTabletHome = LocalAllervueDeviceProfile.current.isTablet
+    val heroTrailerHeight = if (isTabletHome) 662.dp else 564.dp
     Box(Modifier.fillMaxSize().background(AInk)) {
-        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(if (LocalAllervueDeviceProfile.current.isTablet) 662.dp else 564.dp).align(Alignment.TopCenter))
+        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(heroTrailerHeight).align(Alignment.TopCenter))
         // Keep the fixed trailer strictly inside the header/orbit hero.
         // This opaque lower mask prevents the stationary video from showing
         // through translucent scroll content once the user moves below the hero.
         Box(
             Modifier.fillMaxSize().drawBehind {
-                val heroBottom = (if (LocalAllervueDeviceProfile.current.isTablet) 662.dp else 564.dp).toPx()
+                val heroBottom = heroTrailerHeight.toPx()
                 if (size.height > heroBottom) {
                     drawRect(
                         color = AInk,
