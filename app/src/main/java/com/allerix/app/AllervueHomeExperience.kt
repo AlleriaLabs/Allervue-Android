@@ -546,7 +546,7 @@ internal fun AllervueHome(
     LaunchedEffect(centerCandidates.map { it.id }) {
         if (centerCandidates.size > 1) {
             while (true) {
-                delay(8_000)
+                delay(60_000L)
                 val currentId = selected?.id
                 val next = centerCandidates
                     .filterNot { it.id == currentId }
@@ -608,7 +608,7 @@ internal fun AllervueHome(
     }
 
     Box(Modifier.fillMaxSize().background(AInk)) {
-        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(552.dp).align(Alignment.TopCenter))
+        HomeTrailerBackground(item = shownCenterItem ?: centerItem, modifier = Modifier.fillMaxWidth().height(552.dp).align(Alignment.TopCenter))
         Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
