@@ -173,10 +173,11 @@ html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden
 #player{
   position:absolute;
   width:238%;
-  height:100%;
+  height:128%;
   left:-69%;
   top:0;
   overflow:hidden;
+  transform-origin:top center;
 }
 #player iframe{width:100%;height:100%;border:0;pointer-events:none}
 </style>
