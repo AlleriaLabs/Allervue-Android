@@ -170,6 +170,17 @@ private fun youtubeEmbedHtml(videoId: String): String = """
 <style>
 html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
 #player-wrap{position:relative}
+#player-wrap:before{
+  content:"";
+  position:absolute;
+  z-index:5;
+  left:0;
+  right:0;
+  top:0;
+  height:24%;
+  pointer-events:none;
+  background:linear-gradient(to bottom, #100e20 0%, rgba(16,14,32,.92) 24%, rgba(16,14,32,.48) 68%, rgba(16,14,32,0) 100%);
+}
 #player{
   position:absolute;
   width:248%;
@@ -337,7 +348,11 @@ internal fun HomeTrailerBackground(item: Item?, modifier: Modifier = Modifier) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0xAA090810), Color(0x22090810), Color(0xDD090810))
+                    0.0f to Color(0x66100E20),
+                    0.18f to Color.Transparent,
+                    0.56f to Color.Transparent,
+                    0.76f to Color(0x99100E20),
+                    1.0f to Color(0xFF100E20)
                 )
             )
         )
