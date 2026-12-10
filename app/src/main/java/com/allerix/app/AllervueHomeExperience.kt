@@ -804,10 +804,13 @@ private fun AllervueMockupHero(
     val orbitThumbnails = remember(items, centerItem?.id) { items.filter { it.id != centerItem?.id }.shuffled().take(8) }
     val dotOrder = remember(pageIndex) { (0 until 5).shuffled() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
-        // The selected movie trailer fills the orbit backdrop; its poster stays in the center circle.
-        HomeTrailerBackground(
-            item = centerItem,
-            modifier = Modifier.fillMaxSize()
+        // Keep the orbit hero static and ambient; no trailer playback or WebView.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF17112F), Color(0xFF100E20), Color(0xFF070B1B))
+                )
+            )
         )
         Box(
             Modifier.fillMaxSize().background(
