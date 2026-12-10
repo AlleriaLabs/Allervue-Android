@@ -611,26 +611,20 @@ internal fun AllervueHome(
     }
 
     val isTabletHome = LocalAllervueDeviceProfile.current.isTablet
-    // Match the trailer's lower edge to the end of the movie synopsis: the same
-    // measured hero bounds used by AllervueMockupHero, with no extra shelf overlap.
-    val heroTrailerHeight = if (isTabletHome) 650.dp else 552.dp
+    // Keep the selected movie poster as the static artwork behind the orbit.
+    // The moving trailer now lives only inside the circular centerpiece.
+    val heroArtworkHeight = if (isTabletHome) 650.dp else 552.dp
     Box(Modifier.fillMaxSize().background(AInk)) {
-        HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(heroTrailerHeight).align(Alignment.TopCenter))
-        // Keep the fixed trailer strictly inside the header/orbit hero.
-        // This opaque lower mask prevents the stationary video from showing
-        // through translucent scroll content once the user moves below the hero.
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                val heroBottom = heroTrailerHeight.toPx()
-                if (size.height > heroBottom) {
-                    drawRect(
-                        color = AInk,
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, heroBottom),
-                        size = androidx.compose.ui.geometry.Size(size.width, size.height - heroBottom)
-                    )
-                }
-            }
-        )
+        if (centerItem != null) {
+            HomeArtwork(
+                model = Api.heroImage(centerItem),
+                contentDescription = centerItem.name,
+                modifier = Modifier.fillMaxWidth().height(heroArtworkHeight).align(Alignment.TopCenter),
+                contentScale = ContentScale.Crop,
+                fallbackModel = Api.homeCenterImage(centerItem),
+                onModelLoaded = { onCenterArtworkLoaded(centerItem) }
+            )
+        }
         Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
@@ -959,15 +953,11 @@ private fun AllervueMockupHero(
                 }
                 .padding(7.dp)
                 .clip(CircleShape)) {
-                // Preserve the complete poster inside the circle; use a blurred
-                // enlarged duplicate only to fill the surrounding circular canvas.
-                HomeCenterArtwork(
-                    model = Api.homeCenterImage(centerItem),
-                    contentDescription = centerItem.name,
-                    modifier = Modifier.fillMaxSize(),
-                    fallbackModel = Api.heroImage(centerItem),
-                    onModelLoaded = { onCenterArtworkLoaded(centerItem) },
-                    onArtworkColor = onArtworkColor
+                // The selected movie's trailer is now the circular centerpiece.
+                // The matching poster remains behind the full orbit as static artwork.
+                HomeTrailerBackground(
+                    item = centerItem,
+                    modifier = Modifier.fillMaxSize()
                 )
                 // Fine glass highlight and inner rim preserve the circular hero treatment.
                 Box(Modifier.fillMaxSize().drawBehind {
