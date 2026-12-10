@@ -812,7 +812,11 @@ private fun AllervueMockupHero(
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0x99090810), Color(0x33090810), Color(0xBB090810))
+                    0.0f to Color(0x55100E20),
+                    0.22f to Color(0x22090810),
+                    0.56f to Color(0x33090810),
+                    0.78f to Color(0xCC100E20),
+                    1.0f to Color(0xFF100E20)
                 )
             )
         )
