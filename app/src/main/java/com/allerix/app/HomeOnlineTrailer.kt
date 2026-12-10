@@ -196,7 +196,7 @@ html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden
   height:100%;
   border:0;
   pointer-events:none;
-  transform:scaleY(1.35);
+  transform:scaleY(2.0);
   transform-origin:top center;
 }
 </style>
