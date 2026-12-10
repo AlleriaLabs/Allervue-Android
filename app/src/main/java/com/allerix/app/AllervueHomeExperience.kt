@@ -615,16 +615,6 @@ internal fun AllervueHome(
     // The moving trailer now lives only inside the circular centerpiece.
     val heroArtworkHeight = if (isTabletHome) 650.dp else 552.dp
     Box(Modifier.fillMaxSize().background(AInk)) {
-        if (centerItem != null) {
-            HomeArtwork(
-                model = Api.heroImage(centerItem),
-                contentDescription = centerItem.name,
-                modifier = Modifier.fillMaxWidth().height(heroArtworkHeight).align(Alignment.TopCenter),
-                contentScale = ContentScale.Crop,
-                fallbackModel = Api.homeCenterImage(centerItem),
-                onModelLoaded = { onCenterArtworkLoaded(centerItem) }
-            )
-        }
         Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).drawBehind {
             // Day and night use deliberately distinct full-screen palettes.
@@ -814,6 +804,17 @@ private fun AllervueMockupHero(
     val orbitThumbnails = remember(items, centerItem?.id) { items.filter { it.id != centerItem?.id }.shuffled().take(8) }
     val dotOrder = remember(pageIndex) { (0 until 5).shuffled() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
+        // Static selected-movie poster fills the orbit background; trailer is reserved for the center circle.
+        if (centerItem != null) {
+            HomeArtwork(
+                model = Api.heroImage(centerItem),
+                contentDescription = centerItem.name,
+                modifier = Modifier.fillMaxWidth().height(maxHeight).align(Alignment.TopCenter),
+                contentScale = ContentScale.Crop,
+                fallbackModel = Api.homeCenterImage(centerItem),
+                onModelLoaded = { onCenterArtworkLoaded(centerItem) }
+            )
+        }
         val w = maxWidth
         val compact = w < 430.dp
         val orbitDiameter = minOf(w.value * .98f, if (device.isTablet) 610f else 470f)
