@@ -87,7 +87,10 @@ internal fun AllervueTvHome(
     } ?: 0
 
     Box(Modifier.fillMaxSize().background(TvNight)) {
-        HomeTrailerBackground(item = selected ?: featured ?: hero, modifier = Modifier.fillMaxWidth().height(520.dp).align(Alignment.TopCenter))
+        Box(
+            Modifier.fillMaxWidth().height(520.dp).align(Alignment.TopCenter)
+                .background(Brush.verticalGradient(listOf(Color(0xFF17112F), TvNight, Color(0xFF070B1B))))
+        )
         Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
