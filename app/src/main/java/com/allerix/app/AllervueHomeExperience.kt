@@ -611,7 +611,9 @@ internal fun AllervueHome(
     }
 
     val isTabletHome = LocalAllervueDeviceProfile.current.isTablet
-    val heroTrailerHeight = if (isTabletHome) 662.dp else 564.dp
+    // Match the trailer's lower edge to the end of the movie synopsis: the same
+    // measured hero bounds used by AllervueMockupHero, with no extra shelf overlap.
+    val heroTrailerHeight = if (isTabletHome) 650.dp else 552.dp
     Box(Modifier.fillMaxSize().background(AInk)) {
         HomeTrailerBackground(item = centerItem, modifier = Modifier.fillMaxWidth().height(heroTrailerHeight).align(Alignment.TopCenter))
         // Keep the fixed trailer strictly inside the header/orbit hero.
