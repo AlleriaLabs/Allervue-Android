@@ -804,17 +804,18 @@ private fun AllervueMockupHero(
     val orbitThumbnails = remember(items, centerItem?.id) { items.filter { it.id != centerItem?.id }.shuffled().take(8) }
     val dotOrder = remember(pageIndex) { (0 until 5).shuffled() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(if (device.isTablet) 650.dp else 552.dp)) {
-        // Static selected-movie poster fills the orbit background; trailer is reserved for the center circle.
-        if (centerItem != null) {
-            HomeArtwork(
-                model = Api.heroImage(centerItem),
-                contentDescription = centerItem.name,
-                modifier = Modifier.fillMaxWidth().height(maxHeight).align(Alignment.TopCenter),
-                contentScale = ContentScale.Crop,
-                fallbackModel = Api.homeCenterImage(centerItem),
-                onModelLoaded = { onCenterArtworkLoaded(centerItem) }
+        // The selected movie trailer fills the orbit backdrop; its poster stays in the center circle.
+        HomeTrailerBackground(
+            item = centerItem,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0x99090810), Color(0x33090810), Color(0xBB090810))
+                )
             )
-        }
+        )
         val w = maxWidth
         val compact = w < 430.dp
         val orbitDiameter = minOf(w.value * .98f, if (device.isTablet) 610f else 470f)
@@ -954,12 +955,16 @@ private fun AllervueMockupHero(
                 }
                 .padding(7.dp)
                 .clip(CircleShape)) {
-                // The selected movie's trailer is now the circular centerpiece.
-                // The matching poster remains behind the full orbit as static artwork.
-                HomeTrailerBackground(
-                    item = centerItem,
-                    modifier = Modifier.fillMaxSize()
-                )
+                // Keep the selected movie poster sharp inside the circular centerpiece.
+                if (centerItem != null) {
+                    HomeCenterArtwork(
+                        model = Api.heroImage(centerItem),
+                        contentDescription = centerItem.name,
+                        modifier = Modifier.fillMaxSize(),
+                        fallbackModel = Api.homeCenterImage(centerItem),
+                        onModelLoaded = { onCenterArtworkLoaded(centerItem) }
+                    )
+                }
                 // Fine glass highlight and inner rim preserve the circular hero treatment.
                 Box(Modifier.fillMaxSize().drawBehind {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
