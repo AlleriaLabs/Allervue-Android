@@ -172,13 +172,11 @@ html,body,#player-wrap{margin:0;padding:0;width:100%;height:100%;overflow:hidden
 #player-wrap{position:relative}
 #player{
   position:absolute;
-  width:100%;
+  width:248%;
   height:100%;
-  left:0;
+  left:-74%;
   top:0;
   overflow:hidden;
-  transform:scale(1.70);
-  transform-origin:center center;
 }
 #player iframe{
   position:absolute;
