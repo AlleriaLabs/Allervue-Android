@@ -565,7 +565,7 @@ internal fun AllervueHome(
     // TV and mobile/tablet must use the same personalized ranking first.
     // Only fall back to general featured/recent/resume titles if no personal picks exist.
     // The timed Home feature rotation is a movie showcase. Keep the same
-    // selected Item as the source for the center artwork, title and trailer.
+    // selected Item as the source for the center artwork, title and suggestion.
     val centerCandidates = remember(picks, featured, recent, resume, allItems) {
         val personalMovies = picks.filter { it.type.equals("Movie", ignoreCase = true) }
         (personalMovies.ifEmpty { listOfNotNull(featured) + recent + resume + allItems })
@@ -658,7 +658,7 @@ internal fun AllervueHome(
                 "snow" -> listOf(Color(0xFF18213A), Color(0xFF17182F), Color(0xFF090D1B))
                 else -> listOf(Color(0xFF120A25), Color(0xFF17112F), Color(0xFF070B1B))
             }
-            // A translucent space tint lets the muted trailer remain visible behind the orbit.
+            // A translucent space tint keeps the selected artwork integrated with the orbit.
             drawRect(Brush.verticalGradient(backgroundColors.map { it.copy(alpha = .62f) }))
             // Deep-space nebula and planetary horizon from the approved mockup.
             val galaxyCenter = androidx.compose.ui.geometry.Offset(size.width * .20f, size.height * .17f)
