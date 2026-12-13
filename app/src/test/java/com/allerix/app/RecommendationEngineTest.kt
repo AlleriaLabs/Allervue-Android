@@ -112,6 +112,32 @@ class RecommendationEngineTest {
         assertFalse(result.isNotEmpty())
     }
 
+
+    @Test
+    fun currentMoodBoostsMatchingUnwatchedMovies() {
+        val history = listOf(item("watched", genres = listOf("Drama")))
+        val comedy = item("comedy", genres = listOf("Comedy"))
+        val action = item("action", genres = listOf("Action"))
+        val result = RecommendationEngine.rank(
+            candidates = listOf(comedy, action),
+            history = history,
+            favorites = emptyList(),
+            excludeIds = emptySet(),
+            mood = RecommendationMood.ACTION
+        )
+        assertEquals("action", result.first().id)
+    }
+
+    @Test
+    fun moodIsIncludedInRecommendationExplanation() {
+        val action = item("action", genres = listOf("Action"))
+        assertTrue(
+            RecommendationEngine.explanation(
+                action, emptyList(), emptyList(), RecommendationMood.ACTION
+            ).contains("action", ignoreCase = true)
+        )
+    }
+
     private fun item(
         id: String,
         type: String = "Movie",
