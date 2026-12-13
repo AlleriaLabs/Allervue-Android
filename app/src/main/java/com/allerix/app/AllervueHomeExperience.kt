@@ -945,7 +945,7 @@ private fun AllervueMockupHero(
             Box(Modifier.offset(x = (px - planetSize.value / 2f).dp,
                 y = (py - planetSize.value / 2f).dp)
                 .size(planetSize + if (spec.name == "Saturn") 24.dp else 0.dp)
-                .clickable { items.getOrNull(index)?.let(onSelect) },
+                .clickable { orbitItem?.let(onSelect) },
                 contentAlignment = Alignment.Center) {
                 if (orbitItem != null) {
                     Box(Modifier.size(planetSize).clip(CircleShape).background(Color(0xFF171126))) {
