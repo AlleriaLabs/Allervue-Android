@@ -350,6 +350,7 @@ private fun RebuildTvHome(
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var selected by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
