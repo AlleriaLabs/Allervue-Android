@@ -352,6 +352,9 @@ internal fun AllervueHome(
     var resume by remember(Api.userId) { mutableStateOf(cachedHome?.resume ?: emptyList()) }
     var recent by remember(Api.userId) { mutableStateOf(cachedHome?.recent ?: emptyList()) }
     var picks by remember(Api.userId) { mutableStateOf(cachedHome?.picks ?: emptyList()) }
+    var selectedMood by remember(Api.userId) {
+        mutableStateOf(RecommendationMoodStore.load(context, Api.userId))
+    }
     var latestMovies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
@@ -447,6 +450,29 @@ internal fun AllervueHome(
         label = "home-orbit-pulse"
     )
 
+    val onMoodSelected: (RecommendationMood) -> Unit = { mood ->
+        if (mood != selectedMood) {
+            selectedMood = mood
+            RecommendationMoodStore.save(context, Api.userId, mood)
+            scope.launch {
+                val refreshed = runCatching {
+                    ParentalControls.filter(
+                        context,
+                        Api.personalizedPicks((resume + recent).map { it.id }.toSet(), mood)
+                    )
+                }.getOrDefault(emptyList())
+                picks = refreshed
+                refreshed.firstOrNull { it.type.equals("Movie", true) }?.let { selected = it }
+                if (Api.userId.isNotBlank()) {
+                    HomeSnapshotCache.snapshot = HomeSnapshot(
+                        userId = Api.userId, featured = featured, resume = resume,
+                        recent = recent, picks = picks
+                    )
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Api.userId) {
         val accountId = Api.userId
         try {
@@ -484,7 +510,7 @@ internal fun AllervueHome(
                 }
 
                 val loadedPicks = runCatching {
-                    ParentalControls.filter(context, Api.personalizedPicks((resume + recent).map { it.id }.toSet()))
+                    ParentalControls.filter(context, Api.personalizedPicks((resume + recent).map { it.id }.toSet(), selectedMood))
                 }.getOrDefault(emptyList())
                 picks = loadedPicks
                 selected = loadedPicks.firstOrNull() ?: selected ?: featured
@@ -541,7 +567,8 @@ internal fun AllervueHome(
     // The timed Home feature rotation is a movie showcase. Keep the same
     // selected Item as the source for the center artwork, title and trailer.
     val centerCandidates = remember(picks, featured, recent, resume, allItems) {
-        (picks + listOfNotNull(featured) + recent + resume + allItems)
+        val personalMovies = picks.filter { it.type.equals("Movie", ignoreCase = true) }
+        (personalMovies.ifEmpty { listOfNotNull(featured) + recent + resume + allItems })
             .filter { it.type.equals("Movie", ignoreCase = true) }
             .distinctBy { it.id }
     }
@@ -583,7 +610,11 @@ internal fun AllervueHome(
     // Previously every center change reshuffled all six visible nodes, forcing
     // six new remote image downloads even though most titles were already shown.
     // Only replace the node that becomes the new center item.
-    val orbitPool = remember(allItems) { allItems.shuffled() }
+    val orbitPool = remember(picks, allItems) {
+        val personalMovies = picks.filter { it.type.equals("Movie", ignoreCase = true) }
+        (personalMovies.ifEmpty { allItems.filter { it.type.equals("Movie", ignoreCase = true) } })
+            .shuffled()
+    }
     val visibleOrbitItems = remember(orbitPool, centerItem?.id) {
         orbitPool.filter { it.id != centerItem?.id }.take(15)
     }
@@ -597,6 +628,8 @@ internal fun AllervueHome(
             selected = shownCenterItem ?: centerItem,
             candidates = centerCandidates,
             personalizedPicks = picks,
+            mood = selectedMood,
+            onMoodSelected = onMoodSelected,
             resume = resume,
             latestMovies = latestMovies,
             latestSeries = latestSeries,
@@ -755,6 +788,8 @@ internal fun AllervueHome(
         AllervueMockupShelves(
             resume = resume,
             featuredItems = (if (picks.isNotEmpty()) picks else (listOfNotNull(featured) + recent)).distinctBy { it.id },
+            mood = selectedMood,
+            onMoodSelected = onMoodSelected,
             latestMovies = latestMovies,
             latestSeries = latestSeries,
             latestAnime = latestAnime,
@@ -1191,6 +1226,8 @@ private fun AllervueHomeShelfTile(
 private fun AllervueMockupShelves(
     resume: List<Item>,
     featuredItems: List<Item>,
+    mood: RecommendationMood,
+    onMoodSelected: (RecommendationMood) -> Unit,
     latestMovies: List<Item>,
     latestSeries: List<Item>,
     latestAnime: List<Item>,
@@ -1278,10 +1315,11 @@ private fun AllervueMockupShelves(
         Column(modifier) {
             SectionTitle("Featured For You")
             Text(
-                "Personalized from your Allervue watch history",
+                "Personalized from your watch history and current mood",
                 color = Color(0xFFBEB3CC), fontSize = 9.sp,
-                modifier = Modifier.padding(top = 2.dp, bottom = 7.dp)
+                modifier = Modifier.padding(top = 2.dp, bottom = 5.dp)
             )
+            RecommendationMoodPicker(selected = mood, onSelected = onMoodSelected)
             if (featuredItems.isEmpty()) Text("Watch a few titles to build your personal recommendations", color = Color(0xFFBEB3CC), fontSize = 12.sp)
             else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(featuredItems.take(12), key = { it.id }) { item ->
