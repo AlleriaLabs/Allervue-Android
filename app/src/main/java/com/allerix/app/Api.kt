@@ -269,7 +269,10 @@ object Api {
      * Personal taste ranking built from this Jellyfin user's actual watch history and favorites.
      * All ranking runs locally in the app; no viewing history is sent to a third-party AI service.
      */
-    suspend fun personalizedPicks(excludeIds: Set<String> = emptySet()): List<Item> {
+    suspend fun personalizedPicks(
+        excludeIds: Set<String> = emptySet(),
+        mood: RecommendationMood = RecommendationMood.SURPRISE
+    ): List<Item> {
         val fields = "Overview,Genres,Tags,People,Studios,ProductionLocations,CommunityRating,UserData,ImageTags,BackdropImageTags,ParentBackdropItemId"
         return coroutineScope {
             val historyTask = async {
@@ -294,8 +297,10 @@ object Api {
             val candidates = candidatesTask.await()
             val history = historyTask.await()
             val favorites = favoritesTask.await()
-            val ranked = RecommendationEngine.rank(candidates, history, favorites, excludeIds)
-            recommendationReasons = ranked.associate { it.id to RecommendationEngine.explanation(it, history, favorites) }
+            val ranked = RecommendationEngine.rank(candidates, history, favorites, excludeIds, mood = mood)
+            recommendationReasons = ranked.associate {
+                it.id to RecommendationEngine.explanation(it, history, favorites, mood)
+            }
             recommendationReasonsUserId = userId
             ranked
         }
