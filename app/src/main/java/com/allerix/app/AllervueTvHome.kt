@@ -138,7 +138,7 @@ internal fun AllervueTvHome(
             onOpen = onOpen
         )
 
-        if (resume.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
+        if (resume.isNotEmpty() || picks.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -154,6 +154,9 @@ internal fun AllervueTvHome(
                         onOpen = onOpen,
                         onPlay = onPlay
                     )
+                }
+                if (picks.isNotEmpty()) {
+                    TvHomeShelf("Featured For You", picks, false, onSelect, onOpen, onPlay)
                 }
                 if (latestMovies.isNotEmpty()) {
                     TvHomeShelf("Newly Added Movies", latestMovies, false, onSelect, onOpen, onPlay)
