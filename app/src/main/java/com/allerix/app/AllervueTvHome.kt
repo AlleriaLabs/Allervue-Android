@@ -46,6 +46,8 @@ internal fun AllervueTvHome(
     selected: Item?,
     candidates: List<Item>,
     personalizedPicks: List<Item>,
+    mood: RecommendationMood,
+    onMoodSelected: (RecommendationMood) -> Unit,
     resume: List<Item>,
     latestMovies: List<Item>,
     latestSeries: List<Item>,
@@ -70,7 +72,8 @@ internal fun AllervueTvHome(
     // General candidates are only a fallback for accounts with no recommendations yet.
     val picks = remember(personalizedPicks, candidates, resume, hero) {
         val source = personalizedPicks.ifEmpty { candidates }
-        source.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
+        source.filter { it.type.equals("Movie", true) }
+            .filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
             .distinctBy { it.id }.take(16)
     }
     val progress = hero?.let { item ->
@@ -118,6 +121,12 @@ internal fun AllervueTvHome(
             Spacer(Modifier.width(10.dp))
             TvHeaderAction("Profile", onSettings)
         }
+
+        RecommendationMoodPicker(
+            selected = mood,
+            onSelected = onMoodSelected,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 8.dp)
+        )
 
         // Ten-foot solar-system hero: large center feature with eight
         // remote-focusable content planets arranged in stable orbital lanes.
