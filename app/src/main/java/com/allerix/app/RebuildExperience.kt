@@ -159,7 +159,8 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                                 back = { tab = RebuildTab.HOME },
                                 onServer = { stack.add(Nav.ClientSettings) },
                                 onPortal = { stack.add(Nav.Web(Api.ACCOUNT_URL, "My account")) },
-                                onSignOut = signOut
+                                onSignOut = signOut,
+                                onSettings = { stack.add(Nav.Settings) }
                             )
                         }
                         is Nav.Grid -> RebuildFolderScreen(top.item, onOpen, back)
@@ -182,7 +183,8 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             back = back,
                             onServer = { stack.add(Nav.ClientSettings) },
                             onPortal = { stack.add(Nav.Web(Api.ACCOUNT_URL, "My account")) },
-                            onSignOut = signOut
+                            onSignOut = signOut,
+                            onSettings = { stack.add(Nav.Settings) }
                         )
                         Nav.Appearance -> AppearanceSettingsScreen(back)
                         Nav.ParentalControls -> ParentalControlsScreen(back)
@@ -1659,13 +1661,17 @@ private fun RebuildSettingsScreen(
             item { RebuildSettingsLabel("ACCOUNT") }
             item {
                 RebuildSettingsGroup {
-                    RebuildSettingsActionRow("Manage profiles", null, onClient)
+                    RebuildSettingsActionRow("Profile & account", null, onProfile)
                     RebuildSettingsDivider()
                     RebuildSettingsActionRow("About", null, onAbout)
                     RebuildSettingsDivider()
                     RebuildSettingsActionRow("Request a title", null, onRequest)
                     RebuildSettingsDivider()
                     RebuildSettingsActionRow("Diagnostics", null, onDiagnostics)
+                    RebuildSettingsDivider()
+                    RebuildSettingsActionRow("Help & Support", "Account portal and password reset") {
+                        onWeb(Api.ACCOUNT_URL, "Help & Support")
+                    }
                     RebuildSettingsDivider()
                     RebuildSettingsActionRow("Allervue website", null) {
                         onWeb("https://www.alleriafilmotheque.fyi", "Allervue")
