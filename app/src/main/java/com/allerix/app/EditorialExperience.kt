@@ -282,7 +282,34 @@ internal fun EditorialBrowseScreen(
                 entries.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No titles found in this library.", color = EditorialMuted)
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> if (device.isTablet) {
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(
+                            minSize = if (device.widthClass == AllervueWindowClass.EXPANDED) 170.dp else 145.dp
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = gutter, end = gutter, top = 8.dp, bottom = 30.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                            Text("All titles", color = Color(0xFFF5ECEC), fontSize = 24.sp,
+                                fontFamily = FontFamily.Serif, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+                        }
+                        items(entries, key = { it.id }) { item ->
+                            Column(Modifier.fillMaxWidth().clickable { onOpen(item) }) {
+                                AsyncImage(Api.poster(item), item.name,
+                                    Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)),
+                                    contentScale = ContentScale.Crop)
+                                Text(item.name, color = Color.White, fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                    modifier = Modifier.padding(top = 7.dp))
+                                Text(listOfNotNull(item.year?.toString(), item.genres?.firstOrNull()).joinToString(" · "),
+                                    color = EditorialMuted, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                } else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                     item { EditorialShelf(
                         when (category) {
                             EditorialCategory.MOVIES -> "Just released"
