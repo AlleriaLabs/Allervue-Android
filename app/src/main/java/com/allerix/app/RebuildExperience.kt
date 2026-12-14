@@ -452,6 +452,24 @@ private fun RebuildTvHome(
             }
         }
     }
+    // Rotate the actual new-design hero, not just the recommendation shelf.
+    // Personalized picks lead; recent library titles are only a fallback when
+    // the ranker has too few results to keep the hero changing.
+    val heroRotationItems = remember(picks, recent, featured) {
+        (picks + recent.filter { it.type.equals("Movie", true) } + listOfNotNull(featured))
+            .distinctBy { it.id }
+    }
+    LaunchedEffect(heroRotationItems.map { it.id }, selectedMood) {
+        if (heroRotationItems.isNotEmpty()) {
+            var index = 0
+            selected = heroRotationItems[index]
+            while (heroRotationItems.size > 1) {
+                delay(30_000L)
+                index = (index + 1) % heroRotationItems.size
+                selected = heroRotationItems[index]
+            }
+        }
+    }
     val candidates = remember(picks, recent, resume, featured) {
         (picks + recent + resume + listOfNotNull(featured)).distinctBy { it.id }
     }
