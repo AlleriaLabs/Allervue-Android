@@ -492,15 +492,45 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
             }
         }
         Canvas(Modifier.matchParentSize()) {
-            val colors = listOf(Color(0xFFFF7A83), Color(0xFFB56CFF), Color(0xFF48D8D0), Color(0xFFFF7A83))
+            val w = size.width
+            val h = size.height
+            val flare = pulse.value
+            // Soft cinematic pools of colored light over the artwork.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0x99FF668B).copy(alpha = .72f * flare), Color.Transparent),
+                    center = Offset(w * .08f, h * .08f), radius = w * .62f
+                ),
+                radius = w * .62f, center = Offset(w * .08f, h * .08f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0x887B62FF).copy(alpha = .62f * flare), Color.Transparent),
+                    center = Offset(w * .94f, h * .28f), radius = w * .48f
+                ),
+                radius = w * .48f, center = Offset(w * .94f, h * .28f)
+            )
+            // A subtle diagonal lens flare catches the poster without obscuring text.
+            drawLine(
+                brush = Brush.linearGradient(
+                    listOf(Color.Transparent, Color.White.copy(alpha = .12f * flare), Color.Transparent),
+                    start = Offset(w * .18f, h * .03f), end = Offset(w * .72f, h * .48f)
+                ),
+                start = Offset(w * .18f, h * .03f), end = Offset(w * .72f, h * .48f),
+                strokeWidth = 24.dp.toPx()
+            )
+            val colors = listOf(Color(0xFFFFA0A0), Color(0xFFC18AFF), Color(0xFF62E7DE), Color(0xFFFFA0A0))
             drawContext.transform.rotate(sweep.value, pivot = center)
             drawRoundRect(
                 brush = Brush.sweepGradient(colors, center = center),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx())
             )
         }
-        Box(Modifier.matchParentSize().padding(2.dp).background(Color.Transparent))
+        // Small luminous accents give the frame a polished, premium finish.
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 13.dp, end = 15.dp)
+            .size(7.dp).background(Color(0xFFFFD2CF).copy(alpha = pulse.value), CircleShape)
+            .shadow(12.dp, CircleShape, ambientColor = Color(0xFFFF8DAB)))
     }
 }
 
