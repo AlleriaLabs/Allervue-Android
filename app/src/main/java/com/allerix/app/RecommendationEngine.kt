@@ -16,7 +16,8 @@ object RecommendationEngine {
         favorites: List<Item>,
         excludeIds: Set<String>,
         limit: Int = 12,
-        currentYear: Int = Calendar.getInstance().get(Calendar.YEAR)
+        currentYear: Int = Calendar.getInstance().get(Calendar.YEAR),
+        mood: RecommendationMood = RecommendationMood.SURPRISE
     ): List<Item> {
         val watchedIds = history.mapTo(HashSet()) { it.id }
         val favoriteIds = favorites.mapTo(HashSet()) { it.id }
@@ -54,6 +55,9 @@ object RecommendationEngine {
             val features = features(item)
             var score = 0.0
             features.forEach { key -> score += weights[key] ?: 0.0 }
+            val moodFeatures = (item.genres.orEmpty() + item.tags.orEmpty())
+                .map { it.trim().lowercase() }.toSet()
+            score += mood.keywords.count { it in moodFeatures } * 2.4
             // A modest quality prior helps break ties without overpowering personal taste.
             score += ((item.rating ?: 0.0).coerceIn(0.0, 10.0) / 10.0) * 0.35
             if (item.year != null) {
@@ -68,7 +72,15 @@ object RecommendationEngine {
     }
 
     /** Explains the strongest taste signal shared with this user's watched or saved titles. */
-    fun explanation(candidate: Item, history: List<Item>, favorites: List<Item>): String {
+    fun explanation(
+        candidate: Item,
+        history: List<Item>,
+        favorites: List<Item>,
+        mood: RecommendationMood = RecommendationMood.SURPRISE
+    ): String {
+        val moodMatch = (candidate.genres.orEmpty() + candidate.tags.orEmpty())
+            .map { it.trim().lowercase() }.any { it in mood.keywords }
+        if (moodMatch) return "Fits your " + mood.label.lowercase() + " mood"
         val weights = HashMap<String, Double>()
         fun collect(item: Item, multiplier: Double) {
             item.genres.orEmpty().forEach { add(weights, "genre", it, multiplier * 1.8) }

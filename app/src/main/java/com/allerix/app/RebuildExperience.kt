@@ -350,11 +350,15 @@ private fun RebuildTvHome(
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var selected by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var recent by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var picks by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var selectedMood by remember(Api.userId) {
+        mutableStateOf(RecommendationMoodStore.load(context, Api.userId))
+    }
     var latestMovies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var latestSeries by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
     var latestAnime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
@@ -397,7 +401,7 @@ private fun RebuildTvHome(
                 latestAnime = animeTask.await()
 
                 val ranked = runCatching {
-                    Api.personalizedPicks((resume + recent).map { it.id }.toSet())
+                    Api.personalizedPicks((resume + recent).map { it.id }.toSet(), selectedMood)
                 }.getOrDefault(emptyList())
                 if (Api.userId == accountId) {
                     picks = ParentalControls.filter(context, ranked)
@@ -409,6 +413,21 @@ private fun RebuildTvHome(
         }
     }
 
+    val onMoodSelected: (RecommendationMood) -> Unit = { mood ->
+        if (mood != selectedMood) {
+            selectedMood = mood
+            RecommendationMoodStore.save(context, Api.userId, mood)
+            scope.launch {
+                val ranked = runCatching {
+                    Api.personalizedPicks((resume + recent).map { it.id }.toSet(), mood)
+                }.getOrDefault(emptyList())
+                if (Api.userId.isNotBlank()) {
+                    picks = ParentalControls.filter(context, ranked)
+                    picks.firstOrNull()?.let { selected = it }
+                }
+            }
+        }
+    }
     val candidates = remember(picks, recent, resume, featured) {
         (picks + recent + resume + listOfNotNull(featured)).distinctBy { it.id }
     }
@@ -417,6 +436,8 @@ private fun RebuildTvHome(
         selected = selected,
         candidates = candidates,
         personalizedPicks = picks,
+        mood = selectedMood,
+        onMoodSelected = onMoodSelected,
         resume = resume,
         latestMovies = latestMovies,
         latestSeries = latestSeries,

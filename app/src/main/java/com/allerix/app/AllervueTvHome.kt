@@ -46,6 +46,8 @@ internal fun AllervueTvHome(
     selected: Item?,
     candidates: List<Item>,
     personalizedPicks: List<Item>,
+    mood: RecommendationMood,
+    onMoodSelected: (RecommendationMood) -> Unit,
     resume: List<Item>,
     latestMovies: List<Item>,
     latestSeries: List<Item>,
@@ -70,7 +72,8 @@ internal fun AllervueTvHome(
     // General candidates are only a fallback for accounts with no recommendations yet.
     val picks = remember(personalizedPicks, candidates, resume, hero) {
         val source = personalizedPicks.ifEmpty { candidates }
-        source.filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
+        source.filter { it.type.equals("Movie", true) }
+            .filterNot { item -> item.id == hero?.id || resume.any { it.id == item.id } }
             .distinctBy { it.id }.take(16)
     }
     val progress = hero?.let { item ->
@@ -87,7 +90,10 @@ internal fun AllervueTvHome(
     } ?: 0
 
     Box(Modifier.fillMaxSize().background(TvNight)) {
-        HomeTrailerBackground(item = selected ?: featured ?: hero, modifier = Modifier.matchParentSize())
+        Box(
+            Modifier.fillMaxWidth().height(520.dp).align(Alignment.TopCenter)
+                .background(Brush.verticalGradient(listOf(Color(0xFF17112F), TvNight, Color(0xFF070B1B))))
+        )
         Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -116,6 +122,12 @@ internal fun AllervueTvHome(
             TvHeaderAction("Profile", onSettings)
         }
 
+        RecommendationMoodPicker(
+            selected = mood,
+            onSelected = onMoodSelected,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 8.dp)
+        )
+
         // Ten-foot solar-system hero: large center feature with eight
         // remote-focusable content planets arranged in stable orbital lanes.
         TvSolarSystemHero(
@@ -126,7 +138,7 @@ internal fun AllervueTvHome(
             onOpen = onOpen
         )
 
-        if (resume.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
+        if (resume.isNotEmpty() || picks.isNotEmpty() || latestMovies.isNotEmpty() || latestSeries.isNotEmpty() || latestAnime.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -142,6 +154,9 @@ internal fun AllervueTvHome(
                         onOpen = onOpen,
                         onPlay = onPlay
                     )
+                }
+                if (picks.isNotEmpty()) {
+                    TvHomeShelf("Featured For You", picks, false, onSelect, onOpen, onPlay)
                 }
                 if (latestMovies.isNotEmpty()) {
                     TvHomeShelf("Newly Added Movies", latestMovies, false, onSelect, onOpen, onPlay)
