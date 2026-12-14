@@ -1024,7 +1024,8 @@ fun ProfileScreen(
     back: () -> Unit,
     onServer: () -> Unit,
     onPortal: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onSettings: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF351719), Color(0xFF21142D), Color(0xFF24145A), Color(0xFF061B20)))).verticalScroll(rememberScrollState())) {
         ScreenHeader("Profile & account", back)
@@ -1055,7 +1056,8 @@ fun ProfileScreen(
                 color = if (SeerrApi.isConnected()) Color(0xFF72D6A2) else Color(0xFFB6BFCC),
                 fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
         }
-        SettingsRow("⚙", "Server & security", "Server address, password and biometric sign-in", onServer)
+        SettingsRow("⚙", "Settings", "Playback, appearance, downloads, parental controls and app information", onSettings)
+        SettingsRow("⌁", "Server & security", "Server address, password and biometric sign-in", onServer)
         SettingsRow("⎋", "Sign out", "Sign out of this Allervue account", onSignOut)
         Text("Your profile details are read from the active Allervue session. Passwords and access tokens are not displayed.",
             color = Color(0xFF7F8998), fontSize = 12.sp,
