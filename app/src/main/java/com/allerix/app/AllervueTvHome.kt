@@ -345,12 +345,14 @@ private fun TvSolarSystemHero(
     // Keep TV focus targets spatially stable; continuously moving targets are hard to
     // acquire with a directional remote. The orbit rings and planet artwork remain visible.
     val rotation = 0f
-    BoxWithConstraints(Modifier.fillMaxWidth().height(520.dp).padding(horizontal = 24.dp)) {
+    val device = LocalAllervueDeviceProfile.current
+    val heroHeight = if (device.screenHeightDp in 1..800) 470.dp else 520.dp
+    BoxWithConstraints(Modifier.fillMaxWidth().height(heroHeight).padding(horizontal = if (device.screenWidthDp < 1200) 16.dp else 24.dp)) {
         val w = maxWidth
-        val orbitRadius = minOf(w.value * .34f, 218f)
+        val orbitRadius = minOf(w.value * .34f, if (device.screenWidthDp < 1200) 190f else 218f)
         val orbitCenterX = w.value * .70f
         val orbitCenterY = 245f
-        val centerSize = 360.dp
+        val centerSize = if (device.screenWidthDp < 1200) 310.dp else 360.dp
         val centerX = (orbitCenterX - centerSize.value / 2f).dp
         val centerY = (orbitCenterY - centerSize.value / 2f).dp
         Canvas(Modifier.fillMaxSize()) {
