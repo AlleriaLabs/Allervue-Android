@@ -2044,6 +2044,7 @@ private fun AllervueTvCatalogScreen(
     val filters = when (type) {
         "Movie" -> listOf("All", "Unwatched", "Watched", "Films")
         "Series" -> listOf("All", "Unwatched", "Watched", "Series")
+        "Kids" -> listOf("All", "Unwatched", "Watched", "Films")
         else -> listOf("All", "Unwatched", "Watched", "Series", "Films")
     }
 
@@ -2061,7 +2062,7 @@ private fun AllervueTvCatalogScreen(
                 Column(Modifier.weight(1f)) {
                     Text(title.uppercase(), color = Color.White, fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
-                    Text("${filtered.size} titles  •  ${if (type == "Movie") "Movies + Kids Movies" else if (type == "Series") "TV Series" else "Anime Films + Series"}",
+                    Text("${filtered.size} titles  •  ${if (type == "Movie") "Movies + Kids Movies" else if (type == "Kids") "Kids Movies" else if (type == "Series") "TV Series" else "Anime Films + Series"}",
                         color = muted, fontSize = 13.sp)
                 }
                 Row(
