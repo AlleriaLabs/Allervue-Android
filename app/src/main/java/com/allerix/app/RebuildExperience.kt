@@ -8,6 +8,12 @@ import android.content.ContextWrapper
 import android.app.DownloadManager
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -231,6 +237,70 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                 }
                 if (!railMode && showNav) RebuildBottomNav(tab, onSelect = selectTab)
             }
+        }
+        // Shared atmospheric layer stays mounted while destinations change.
+        // Its restrained glow and particles sit above page surfaces without
+        // intercepting touch, scroll, or DPAD interaction.
+        AllervueAnimatedAtmosphere(Modifier.matchParentSize())
+    }
+}
+
+@Composable
+private fun AllervueAnimatedAtmosphere(modifier: Modifier = Modifier) {
+    val motion = rememberInfiniteTransition(label = "allervueAmbientMotion")
+    val drift by motion.animateFloat(
+        initialValue = -0.12f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 26000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "nebulaDrift"
+    )
+    val counterDrift by motion.animateFloat(
+        initialValue = 1.08f,
+        targetValue = -0.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 34000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "nebulaCounterDrift"
+    )
+    val breathe by motion.animateFloat(
+        initialValue = 0.65f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(5200, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse
+        ),
+        label = "nebulaBreathing"
+    )
+
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val shortSide = size.minDimension
+        // Low-opacity color clouds add depth without washing out page content.
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(Color(0x1EFF4D91), Color(0x0D9B5CFF), Color.Transparent),
+                center = Offset(w * drift, h * 0.24f),
+                radius = shortSide * 0.82f * breathe
+            )
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(Color(0x191D9DB0), Color(0x0C6C4DAD), Color.Transparent),
+                center = Offset(w * counterDrift, h * 0.72f),
+                radius = shortSide * 0.72f
+            )
+        )
+        // A restrained star field drifts diagonally across every destination.
+        for (i in 0 until 34) {
+            val baseX = ((i * 97 + 31) % 997) / 997f
+            val baseY = ((i * 173 + 67) % 991) / 991f
+            val x = ((baseX + drift * 0.075f + 1f) % 1f) * w
+            val y = ((baseY + counterDrift * 0.045f + 1f) % 1f) * h
+            val radius = if (i % 9 == 0) 1.35.dp.toPx() else 0.7.dp.toPx()
+            val alpha = if (i % 4 == 0) 0.19f else 0.105f
+            drawCircle(Color(0xFFE9E3FF).copy(alpha = alpha), radius, Offset(x, y))
         }
     }
 }
