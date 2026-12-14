@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val EditorialBg = Color(0xFF20151F)
@@ -141,7 +142,29 @@ internal fun EditorialHomeScreen(
         loading = false
     }
 
-    val hero = resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
+    // The editorial Home hero must be driven by the personalized recommendation
+    // pool. Previously it was pinned to resume.firstOrNull()/Api.featured(), so
+    // the large projected title never changed even while other shelves refreshed.
+    val heroCandidates = remember(picks, movies, series, featured, resume) {
+        (picks + movies + series + listOfNotNull(featured))
+            .filterNot { item -> resume.any { it.id == item.id } }
+            .distinctBy { it.id }
+    }
+    var rotatingHero by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    LaunchedEffect(heroCandidates.map { it.id }, mood, Api.userId) {
+        if (heroCandidates.isNotEmpty()) {
+            var index = 0
+            rotatingHero = heroCandidates[index]
+            while (heroCandidates.size > 1) {
+                delay(30_000L)
+                index = (index + 1) % heroCandidates.size
+                rotatingHero = heroCandidates[index]
+            }
+        } else {
+            rotatingHero = resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
+        }
+    }
+    val hero = rotatingHero ?: resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
     Box(Modifier.fillMaxSize().background(EditorialBg)) {
         EditorialAtmosphere(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize()) {
