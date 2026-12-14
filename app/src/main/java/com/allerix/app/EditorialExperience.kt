@@ -36,7 +36,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-private val EditorialBg = Color(0xFF100D0F)
+private val EditorialBg = Color(0xFF20151F)
 private val EditorialPanel = Color(0xFF2B2024)
 private val EditorialCoral = Color(0xFFFF8078)
 private val EditorialMuted = Color(0xFFC8BFC0)
@@ -346,15 +346,15 @@ private fun EditorialAtmosphere(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         val travel = drift.value
-        drawRect(brush = Brush.verticalGradient(listOf(Color(0xFF171014), Color(0xFF100D12), Color(0xFF0C1015))))
+        drawRect(brush = Brush.verticalGradient(listOf(Color(0xFF321923), Color(0xFF211B35), Color(0xFF142B31))))
         val glows = listOf(
-            Triple(Offset(w * (.12f + .05f * travel), h * .16f), w * .72f, Color(0x66FF6F78)),
-            Triple(Offset(w * (.94f - .06f * travel), h * .48f), w * .66f, Color(0x665C4BFF)),
-            Triple(Offset(w * .48f, h * (.91f - .025f * travel)), w * .58f, Color(0x6643C9C4))
+            Triple(Offset(w * (.12f + .05f * travel), h * .16f), w * .72f, Color(0xDFFF647D)),
+            Triple(Offset(w * (.94f - .06f * travel), h * .48f), w * .66f, Color(0xCC7965FF)),
+            Triple(Offset(w * .48f, h * (.91f - .025f * travel)), w * .58f, Color(0xB84DD8CB))
         )
         glows.forEach { (center, radius, tint) ->
             drawCircle(
-                brush = Brush.radialGradient(listOf(tint.copy(alpha = tint.alpha / 255f * .55f * shimmer.value), Color.Transparent), center, radius),
+                brush = Brush.radialGradient(listOf(tint.copy(alpha = tint.alpha / 255f * .88f * shimmer.value), Color.Transparent), center, radius),
                 radius = radius, center = center
             )
         }
