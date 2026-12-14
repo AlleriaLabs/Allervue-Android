@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -141,7 +142,9 @@ internal fun EditorialHomeScreen(
     }
 
     val hero = resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
-    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+    Box(Modifier.fillMaxSize().background(EditorialBg)) {
+        EditorialAtmosphere(Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize()) {
         EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -212,7 +215,9 @@ internal fun EditorialBrowseScreen(
         }.getOrDefault(emptyList())
         loading = false
     }
-    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+    Box(Modifier.fillMaxSize().background(EditorialBg)) {
+        EditorialAtmosphere(Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize()) {
         EditorialHeader(category, onCategory, onProfile)
         Column(Modifier.fillMaxSize()) {
             Text(
@@ -274,7 +279,9 @@ internal fun EditorialBrowseScreen(
 @Composable
 internal fun EditorialLiveScreen(onProfile: () -> Unit) {
     var section by remember { mutableStateOf("Now") }
-    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+    Box(Modifier.fillMaxSize().background(EditorialBg)) {
+        EditorialAtmosphere(Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 28.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -316,6 +323,49 @@ internal fun EditorialLiveScreen(onProfile: () -> Unit) {
         Text("No live channel source is configured yet. Your channel list will appear here when one is connected.",
             color = EditorialMuted, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun EditorialAtmosphere(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "ambientBackdrop")
+    val drift = transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(18000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "ambientDrift"
+    )
+    val shimmer = transition.animateFloat(
+        initialValue = .55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4200), RepeatMode.Reverse),
+        label = "ambientShimmer"
+    )
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val travel = drift.value
+        drawRect(brush = Brush.verticalGradient(listOf(Color(0xFF171014), Color(0xFF100D12), Color(0xFF0C1015))))
+        val glows = listOf(
+            Triple(Offset(w * (.12f + .05f * travel), h * .16f), w * .72f, Color(0x66FF6F78)),
+            Triple(Offset(w * (.94f - .06f * travel), h * .48f), w * .66f, Color(0x665C4BFF)),
+            Triple(Offset(w * .48f, h * (.91f - .025f * travel)), w * .58f, Color(0x6643C9C4))
+        )
+        glows.forEach { (center, radius, tint) ->
+            drawCircle(
+                brush = Brush.radialGradient(listOf(tint.copy(alpha = tint.alpha / 255f * .55f * shimmer.value), Color.Transparent), center, radius),
+                radius = radius, center = center
+            )
+        }
+        repeat(46) { index ->
+            val x = ((index * 73 + 19) % 997) / 997f * w
+            val y = ((index * 137 + 41) % 991) / 991f * h
+            val radius = if (index % 7 == 0) 1.45f else .7f
+            val alpha = (.16f + ((index * 13) % 7) * .035f) * shimmer.value
+            drawCircle(
+                color = if (index % 5 == 0) Color(0xFFFFA69E).copy(alpha = alpha) else Color(0xFFD8D5F5).copy(alpha = alpha * .72f),
+                radius = radius,
+                center = Offset((x + travel * (index % 3 + 1) * 8f) % w, y)
+            )
+        }
     }
 }
 
