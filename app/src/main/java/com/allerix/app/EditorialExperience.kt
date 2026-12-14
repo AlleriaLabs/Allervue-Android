@@ -63,16 +63,18 @@ internal fun EditorialHeader(
     onProfile: () -> Unit,
     overlay: Boolean = false
 ) {
+    val device = LocalAllervueDeviceProfile.current
+    val gutter = if (device.isTablet) device.horizontalGutterDp.dp else 22.dp
     Column(Modifier.fillMaxWidth()
         .background(if (overlay) Color.Transparent else EditorialBg)
-        .padding(top = 8.dp, bottom = 10.dp)) {
+        .padding(top = if (device.isTablet) 12.dp else 8.dp, bottom = 10.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+            Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 8.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("•", color = EditorialCoral, fontSize = 30.sp, lineHeight = 30.sp)
             Text(
-                "allervue", color = Color(0xFFF7EEEE), fontSize = 29.sp,
+                "allervue", color = Color(0xFFF7EEEE), fontSize = if (device.isTablet) 34.sp else 29.sp,
                 fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 5.dp)
             )
@@ -97,19 +99,19 @@ internal fun EditorialHeader(
             }
         }
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+            contentPadding = PaddingValues(horizontal = gutter),
+            horizontalArrangement = Arrangement.spacedBy(if (device.isTablet) 12.dp else 9.dp)
         ) {
             items(EditorialCategory.values().toList()) { category ->
                 val active = category == selected
                 Text(
                     category.label,
                     color = if (active) Color(0xFF210F10) else Color(0xFFE1D7D8),
-                    fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = if (device.isTablet) 16.sp else 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     modifier = Modifier.clip(CircleShape)
                         .background(if (active) EditorialCoral else Color(0xFF211A1D))
-                        .padding(horizontal = 17.dp, vertical = 9.dp)
+                        .padding(horizontal = if (device.isTablet) 20.dp else 17.dp, vertical = if (device.isTablet) 11.dp else 9.dp)
                         .clickable { onCategory(category) }
                 )
             }
@@ -239,6 +241,8 @@ internal fun EditorialBrowseScreen(
     onProfile: () -> Unit
 ) {
     val context = LocalContext.current
+    val device = LocalAllervueDeviceProfile.current
+    val gutter = if (device.isTablet) device.horizontalGutterDp.dp else 22.dp
     var entries by remember(category) { mutableStateOf(emptyList<Item>()) }
     var loading by remember(category) { mutableStateOf(true) }
     LaunchedEffect(category, Api.userId) {
@@ -267,9 +271,9 @@ internal fun EditorialBrowseScreen(
                     EditorialCategory.ANIME -> "Worlds worth getting lost in"
                     EditorialCategory.HOME -> "Browse your library"
                 },
-                color = Color(0xFFF5ECEC), fontSize = 27.sp, lineHeight = 32.sp,
+                color = Color(0xFFF5ECEC), fontSize = if (device.isTablet) 34.sp else 27.sp, lineHeight = if (device.isTablet) 40.sp else 32.sp,
                 fontFamily = FontFamily.Serif,
-                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp)
+                modifier = Modifier.padding(start = gutter, end = gutter, top = if (device.isTablet) 28.dp else 22.dp, bottom = 18.dp)
             )
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -412,6 +416,9 @@ private fun EditorialAtmosphere(modifier: Modifier = Modifier) {
 
 @Composable
 private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit) {
+    val device = LocalAllervueDeviceProfile.current
+    val heroGutter = if (device.isTablet) device.horizontalGutterDp.dp else 22.dp
+    val heroHeight = if (device.isTablet) 390.dp else 310.dp
     val transition = rememberInfiniteTransition(label = "heroAura")
     val sweep = transition.animateFloat(
         initialValue = 0f, targetValue = 360f,
@@ -425,14 +432,14 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
     )
     val shape = RoundedCornerShape(27.dp)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 22.dp)
-            .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
+        Modifier.fillMaxWidth().padding(horizontal = heroGutter)
+            .shadow(22.dp), shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
                 spotColor = Color(0xFF8B5CFF).copy(alpha = .20f))
             .clip(shape)
     ) {
         AsyncImage(
             model = Api.landscape(item), contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(310.dp),
+            modifier = Modifier.fillMaxWidth().height(heroHeight),
             contentScale = ContentScale.Crop
         )
         Box(Modifier.matchParentSize().background(
@@ -441,12 +448,12 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         Box(Modifier.matchParentSize().background(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = if (device.isTablet) 34.dp else 24.dp, end = if (device.isTablet) 34.dp else 24.dp, top = if (device.isTablet) 30.dp else 22.dp, bottom = 24.dp)) {
             Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
                     .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
-            Spacer(Modifier.height(45.dp))
-            Text(item.name, color = Color(0xFFFFF7F7), fontSize = 32.sp, lineHeight = 37.sp,
+            Spacer(Modifier.height(if (device.isTablet) 70.dp else 45.dp))
+            Text(item.name, color = Color(0xFFFFF7F7), fontSize = if (device.isTablet) 42.sp else 32.sp, lineHeight = if (device.isTablet) 48.sp else 37.sp,
                 fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!item.overview.isNullOrBlank()) {
                 Text(item.overview.trim(), color = Color(0xFFE0D4D8), fontSize = 13.sp,
@@ -516,18 +523,24 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
 @Composable
 private fun EditorialShelf(title: String, items: List<Item>, onOpen: (Item) -> Unit, landscape: Boolean = false) {
     if (items.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Text(title, color = Color(0xFFF5ECEC), fontSize = 22.sp, fontFamily = FontFamily.Serif,
-            modifier = Modifier.padding(start = 22.dp, end = 18.dp, bottom = 13.dp))
+    val device = LocalAllervueDeviceProfile.current
+    val gutter = if (device.isTablet) device.horizontalGutterDp.dp else 22.dp
+    Column(Modifier.fillMaxWidth().padding(top = if (device.isTablet) 30.dp else 24.dp)) {
+        Text(title, color = Color(0xFFF5ECEC), fontSize = if (device.isTablet) 26.sp else 22.sp, fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(start = gutter, end = gutter, bottom = 15.dp))
         EditorialPosterRow(items, onOpen, landscape)
     }
 }
 
 @Composable
 private fun EditorialPosterRow(items: List<Item>, onOpen: (Item) -> Unit, landscape: Boolean = false) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    val device = LocalAllervueDeviceProfile.current
+    val gutter = if (device.isTablet) device.horizontalGutterDp.dp else 22.dp
+    val posterWidth = if (device.isTablet) 178.dp else 132.dp
+    val landscapeWidth = if (device.isTablet) 280.dp else 210.dp
+    LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(if (device.isTablet) 18.dp else 14.dp)) {
         items(items, key = { it.id }) { item ->
-            Column(Modifier.width(if (landscape) 210.dp else 132.dp).clickable { onOpen(item) }) {
+            Column(Modifier.width(if (landscape) landscapeWidth else posterWidth).clickable { onOpen(item) }) {
                 AsyncImage(
                     model = if (landscape) Api.landscape(item) else Api.poster(item),
                     contentDescription = item.name,
