@@ -275,6 +275,7 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
     Row(
         Modifier.fillMaxWidth()
             .background(Color(0xF20D0B14))
+            .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
