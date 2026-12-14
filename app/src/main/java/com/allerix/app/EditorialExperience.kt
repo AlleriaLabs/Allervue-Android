@@ -461,7 +461,10 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
     val shape = RoundedCornerShape(27.dp)
     Box(
         Modifier.fillMaxWidth().padding(horizontal = heroGutter)
-             .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
+            // The card itself owns the height. Text and artwork must never
+            // expand the hero vertically on narrow screens or long titles.
+            .height(heroHeight)
+            .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
                 spotColor = Color(0xFF8B5CFF).copy(alpha = .20f))
             .clip(shape)
     ) {
