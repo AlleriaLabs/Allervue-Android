@@ -408,16 +408,16 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
         label = "heroPulse"
     )
-    val shape = RoundedCornerShape(27.dp)
+    // Full-bleed editorial projection: artwork touches both horizontal edges
+    // and the top edge of the Home content instead of sitting inside a card.
+    val shape = RoundedCornerShape(0.dp)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 22.dp)
-            .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
-                spotColor = Color(0xFF8B5CFF).copy(alpha = .20f))
+        Modifier.fillMaxWidth()
             .clip(shape)
     ) {
         AsyncImage(
             model = Api.landscape(item), contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(310.dp),
+            modifier = Modifier.fillMaxWidth().height(390.dp),
             contentScale = ContentScale.Crop
         )
         Box(Modifier.matchParentSize().background(
@@ -426,7 +426,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         Box(Modifier.matchParentSize().background(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
@@ -461,7 +461,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
             drawRoundRect(
                 brush = Brush.sweepGradient(colors, center = center),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2.dp.toPx()),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx())
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.dp.toPx())
             )
         }
         Box(Modifier.matchParentSize().padding(2.dp).background(Color.Transparent))
