@@ -210,12 +210,9 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                                 onProfile = { stack.add(Nav.Profile) }
                             )
                             RebuildTab.SEARCH -> RebuildSearch(onOpen) { tab = RebuildTab.HOME }
-                            RebuildTab.LIBRARY -> EditorialBrowseScreen(
-                                category = browseCategory,
-                                onCategory = { browseCategory = it },
-                                onOpen = onOpen,
-                                onProfile = { stack.add(Nav.Profile) }
-                            )
+                            // Library is the user's personal collection:
+                            // saved favorites and locally downloaded videos.
+                            RebuildTab.LIBRARY -> RebuildCollection(onOpen, onPlay)
                             RebuildTab.PROFILE -> ProfileScreen(
                                 back = { tab = RebuildTab.HOME },
                                 onServer = { stack.add(Nav.ClientSettings) },
