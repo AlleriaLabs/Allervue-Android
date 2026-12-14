@@ -210,7 +210,6 @@ internal fun EditorialHomeScreen(
                     Box(Modifier.fillMaxWidth()) {
                         EditorialHero(
                             hero,
-                            eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
                             onPlay = { onPlay(hero) },
                             onMore = { onOpen(hero) },
                             contentTopPadding = 154.dp,
@@ -223,7 +222,6 @@ internal fun EditorialHomeScreen(
                         EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
                         EditorialHero(
                             hero,
-                            eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
                             onPlay = { onPlay(hero) },
                             onMore = { onOpen(hero) }
                         )
@@ -447,7 +445,7 @@ private fun EditorialAtmosphere(modifier: Modifier = Modifier) {
 
 @Composable
 private fun EditorialHero(
-    item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit,
+    item: Item, onPlay: () -> Unit, onMore: () -> Unit,
     contentTopPadding: androidx.compose.ui.unit.Dp = 28.dp,
     heroHeight: androidx.compose.ui.unit.Dp = 390.dp
 ) {
@@ -472,7 +470,7 @@ private fun EditorialHero(
         AsyncImage(
             model = Api.landscape(item), contentDescription = null,
             modifier = Modifier.fillMaxWidth().height(heroHeight),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         Box(Modifier.matchParentSize().background(
             Brush.verticalGradient(listOf(Color(0x33201424), Color(0xD91B1118), Color(0xFF171215)))
@@ -481,15 +479,11 @@ private fun EditorialHero(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = contentTopPadding, bottom = 28.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
-                        .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
-                Spacer(Modifier.weight(1f))
-                Text("✦  FEATURED", color = Color.White.copy(alpha = pulse.value),
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            }
             Spacer(Modifier.height(45.dp))
+            Text("✦  FEATURED", color = Color.White.copy(alpha = pulse.value),
+                fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+                modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.End))
+            Spacer(Modifier.height(8.dp))
             Text(item.name, color = Color(0xFFFFF7F7), fontSize = 32.sp, lineHeight = 37.sp,
                 fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
