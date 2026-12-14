@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), MOVIES("Movies", R.drawable.ic_nav_movie), SHOWS("Series", R.drawable.ic_nav_tv), ANIME("Anime", R.drawable.ic_nav_anime), COLLECTION("Library", R.drawable.ic_nav_library) }
+private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), BROWSE("Browse", R.drawable.ic_nav_library), SEARCH("Search", R.drawable.ic_search), LIVE("Live", R.drawable.ic_nav_tv), PROFILE("Profile", R.drawable.ic_nav_star) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
@@ -87,6 +87,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(RebuildTab.HOME) }
+    var browseCategory by remember { mutableStateOf(EditorialCategory.MOVIES) }
     val stack = remember { mutableStateListOf<Nav>() }
     val onPlay: (Item) -> Unit = { target ->
         if (!ParentalControls.isAllowed(ctx, target)) {
@@ -133,12 +134,33 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                             RebuildTab.HOME -> if (device.isTv) {
                                 RebuildTvHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut)
                             } else {
-                                RebuildHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut) { entries -> stack.add(Nav.ContinueWatching(entries)) }
+                                EditorialHomeScreen(
+                                    onOpen = onOpen,
+                                    onPlay = onPlay,
+                                    onCategory = { category ->
+                                        if (category == EditorialCategory.HOME) tab = RebuildTab.HOME
+                                        else { browseCategory = category; tab = RebuildTab.BROWSE }
+                                    },
+                                    onProfile = { stack.add(Nav.Profile) }
+                                )
                             }
-                            RebuildTab.MOVIES -> RebuildCatalog("Movies", "Movie", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
-                            RebuildTab.SHOWS -> RebuildCatalog("Series", "Series", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
-                            RebuildTab.ANIME -> RebuildCatalog("Anime", "Anime", onOpen, { stack.add(Nav.Search) }, onBack = { tab = RebuildTab.HOME })
-                            RebuildTab.COLLECTION -> RebuildCollection(onOpen, onPlay)
+                            RebuildTab.BROWSE -> EditorialBrowseScreen(
+                                category = browseCategory,
+                                onCategory = { category ->
+                                    if (category == EditorialCategory.HOME) tab = RebuildTab.HOME
+                                    else browseCategory = category
+                                },
+                                onOpen = onOpen,
+                                onProfile = { stack.add(Nav.Profile) }
+                            )
+                            RebuildTab.SEARCH -> RebuildSearch(onOpen) { tab = RebuildTab.HOME }
+                            RebuildTab.LIVE -> EditorialLiveScreen(onProfile = { stack.add(Nav.Profile) })
+                            RebuildTab.PROFILE -> ProfileScreen(
+                                back = { tab = RebuildTab.HOME },
+                                onServer = { stack.add(Nav.ClientSettings) },
+                                onPortal = { stack.add(Nav.Web(Api.ACCOUNT_URL, "My account")) },
+                                onSignOut = signOut
+                            )
                         }
                         is Nav.Grid -> RebuildFolderScreen(top.item, onOpen, back)
                         is Nav.Detail -> RebuildDetail(top.item, onOpen, onPlay, back)
