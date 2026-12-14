@@ -2,6 +2,9 @@
 
 package com.allerix.app
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.app.DownloadManager
 import android.content.Intent
 import android.widget.Toast
@@ -43,6 +46,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +65,12 @@ private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
+
+private tailrec fun rebuildActivity(context: Context): Activity? = when (context) {
+    is Activity -> context
+    is ContextWrapper -> rebuildActivity(context.baseContext)
+    else -> null
+}
 
 /**
  * Adds a visible focus treatment and keyboard/DPAD focus semantics to
@@ -85,6 +96,25 @@ internal fun Modifier.remoteFocusable(): Modifier {
 @Composable
 fun RebuildMainShell(onLogout: () -> Unit) {
     val ctx = LocalContext.current
+    val view = LocalView.current
+    val window = rebuildActivity(view.context)?.window
+    DisposableEffect(window) {
+        if (window != null) {
+            val oldStatusBarColor = window.statusBarColor
+            val oldNavigationBarColor = window.navigationBarColor
+            val controller = WindowCompat.getInsetsController(window, view)
+            val oldLightStatusBars = controller.isAppearanceLightStatusBars
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            controller.isAppearanceLightStatusBars = false
+            onDispose {
+                WindowCompat.setDecorFitsSystemWindows(window, true)
+                window.statusBarColor = oldStatusBarColor
+                window.navigationBarColor = oldNavigationBarColor
+                controller.isAppearanceLightStatusBars = oldLightStatusBars
+            }
+        } else onDispose { }
+    }
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(RebuildTab.HOME) }
     var browseCategory by remember { mutableStateOf(EditorialCategory.MOVIES) }
