@@ -463,22 +463,22 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
-                        .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
-                Spacer(Modifier.weight(1f))
-                Text("✦  FEATURED", color = Color.White.copy(alpha = pulse.value),
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            }
+            Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
+                    .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
             Spacer(Modifier.height(45.dp))
             Text(item.name, color = Color(0xFFFFF7F7), fontSize = 32.sp, lineHeight = 37.sp,
                 fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!item.overview.isNullOrBlank()) {
+                Text(item.overview.trim(), color = Color(0xFFE0D4D8), fontSize = 13.sp,
+                    lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp))
+            }
             val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
                 if (item.type == "Episode") "Episode ${item.index ?: 1}" else null,
                 if (item.type == "Movie") fmtRuntime(item.runTimeTicks) else null).joinToString(" · ")
-            if (meta.isNotBlank()) Text(meta, color = Color(0xFFE0D4D8), fontSize = 13.sp,
-                modifier = Modifier.padding(top = 7.dp))
+            if (meta.isNotBlank()) Text(meta, color = Color(0xFFE0D4D8), fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = onPlay, modifier = Modifier.weight(1f).height(54.dp),
                     shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
