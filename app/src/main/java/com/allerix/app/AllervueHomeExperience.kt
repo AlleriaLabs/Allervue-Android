@@ -576,7 +576,7 @@ internal fun AllervueHome(
     LaunchedEffect(centerCandidates.map { it.id }) {
         if (centerCandidates.size > 1) {
             while (true) {
-                delay(60_000L)
+                delay(30_000L)
                 val currentId = selected?.id
                 val next = centerCandidates
                     .filterNot { it.id == currentId }
