@@ -157,7 +157,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Keep the animated Home background inside the content pane; tablet
         // navigation remains a stable rail alongside it.
-        Row(Modifier.fillMaxSize().focusGroup()) {
+        Row(Modifier.fillMaxSize().statusBarsPadding().focusGroup()) {
             if (railMode) {
                 RebuildNavigationRail(tab, isTv = device.isTv, onSelect = selectTab)
             }
@@ -1315,7 +1315,7 @@ private fun RebuildSearch(onOpen: (Item) -> Unit, back: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.onBackground, fontSize = 30.sp, modifier = Modifier.clickable(onClick = back).padding(end = 12.dp))
             OutlinedTextField(query, { query = it }, Modifier.weight(1f), singleLine = true,
