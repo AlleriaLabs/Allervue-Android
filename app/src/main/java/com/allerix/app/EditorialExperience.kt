@@ -121,12 +121,12 @@ internal fun EditorialHomeScreen(
                 val moviesTask = async { Api.latestFromLibraries(listOf("Jellyfin Movies Library"), listOf("Movie")) }
                 val seriesTask = async { Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series")) }
                 val animeTask = async { Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series")) }
-                featured = heroTask.await()
-                resume = resumeTask.await()
-                movies = moviesTask.await()
-                series = seriesTask.await()
-                anime = animeTask.await()
-                picks = Api.personalizedPicks((resume + movies + series + anime).map { it.id }.toSet(), mood)
+                featured = heroTask.await()?.takeIf { ParentalControls.isAllowed(context, it) }
+                resume = ParentalControls.filter(context, resumeTask.await())
+                movies = ParentalControls.filter(context, moviesTask.await())
+                series = ParentalControls.filter(context, seriesTask.await())
+                anime = ParentalControls.filter(context, animeTask.await())
+                picks = ParentalControls.filter(context, Api.personalizedPicks((resume + movies + series + anime).map { it.id }.toSet(), mood))
             }
         }
         loading = false
@@ -188,6 +188,7 @@ internal fun EditorialBrowseScreen(
     onOpen: (Item) -> Unit,
     onProfile: () -> Unit
 ) {
+    val context = LocalContext.current
     var entries by remember(category) { mutableStateOf(emptyList<Item>()) }
     var loading by remember(category) { mutableStateOf(true) }
     LaunchedEffect(category, Api.userId) {
@@ -199,7 +200,7 @@ internal fun EditorialBrowseScreen(
                 EditorialCategory.SERIES -> Api.libraryItems(listOf("Jellyfin Series Library"), listOf("Series"))
                 EditorialCategory.ANIME -> Api.libraryItems(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
                 EditorialCategory.HOME -> Api.libraryItems(listOf("Jellyfin Movies Library"), listOf("Movie"))
-            }.let { ParentalControls.filter(LocalContext.current, it) }
+            }.let { ParentalControls.filter(context, it) }
         }.getOrDefault(emptyList())
         loading = false
     }
