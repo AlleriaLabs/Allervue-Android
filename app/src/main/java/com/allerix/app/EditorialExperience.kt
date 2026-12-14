@@ -1,5 +1,12 @@
 package com.allerix.app
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -313,34 +321,73 @@ internal fun EditorialLiveScreen(onProfile: () -> Unit) {
 
 @Composable
 private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit) {
-    Column(
+    val transition = rememberInfiniteTransition(label = "heroAura")
+    val sweep = transition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        label = "heroSweep"
+    )
+    val pulse = transition.animateFloat(
+        initialValue = .72f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
+        label = "heroPulse"
+    )
+    val shape = RoundedCornerShape(27.dp)
+    Box(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp)
-            .clip(RoundedCornerShape(27.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF38272D), Color(0xFF21191D), Color(0xFF171215))))
-            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)
+            .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
+                spotColor = Color(0xFF8B5CFF).copy(alpha = .20f))
+            .clip(shape)
     ) {
-        Text(eyebrow, color = Color(0xFFFFB2A9), fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
-                .background(Color(0x553F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
-        Text(item.name, color = Color(0xFFF7EEEE), fontSize = 31.sp, lineHeight = 36.sp,
-            fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 19.dp))
-        val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
-            if (item.type == "Episode") "Episode ${item.index ?: 1}" else null,
-            if (item.type == "Movie") fmtRuntime(item.runTimeTicks) else null).joinToString(" · ")
-        if (meta.isNotBlank()) Text(meta, color = EditorialMuted, fontSize = 13.sp,
-            modifier = Modifier.padding(top = 7.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onPlay, modifier = Modifier.weight(1f).height(54.dp),
-                shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
-                Text("▶ Play", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        AsyncImage(
+            model = Api.landscape(item), contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(310.dp),
+            contentScale = ContentScale.Crop
+        )
+        Box(Modifier.matchParentSize().background(
+            Brush.verticalGradient(listOf(Color(0x33201424), Color(0xD91B1118), Color(0xFF171215)))
+        ))
+        Box(Modifier.matchParentSize().background(
+            Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
+        ))
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
+                        .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
+                Spacer(Modifier.weight(1f))
+                Text("✦  FEATURED", color = Color.White.copy(alpha = pulse.value),
+                    fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
-            OutlinedButton(onClick = onMore, modifier = Modifier.weight(1f).height(54.dp),
-                shape = CircleShape, border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF66545A)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF7EEEE))) {
-                Text("More info", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(45.dp))
+            Text(item.name, color = Color(0xFFFFF7F7), fontSize = 32.sp, lineHeight = 37.sp,
+                fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
+                if (item.type == "Episode") "Episode ${item.index ?: 1}" else null,
+                if (item.type == "Movie") fmtRuntime(item.runTimeTicks) else null).joinToString(" · ")
+            if (meta.isNotBlank()) Text(meta, color = Color(0xFFE0D4D8), fontSize = 13.sp,
+                modifier = Modifier.padding(top = 7.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onPlay, modifier = Modifier.weight(1f).height(54.dp),
+                    shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
+                    Text("▶ Play", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onMore, modifier = Modifier.weight(1f).height(54.dp),
+                    shape = CircleShape, border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFB77A83)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFFF4F4))) {
+                    Text("More info", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
+        Canvas(Modifier.matchParentSize()) {
+            val colors = listOf(Color(0xFFFF7A83), Color(0xFFB56CFF), Color(0xFF48D8D0), Color(0xFFFF7A83))
+            drawRoundRect(
+                brush = Brush.sweepGradient(colors, center = center),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2.dp.toPx()),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx())
+            )
+        }
+        Box(Modifier.matchParentSize().padding(2.dp).background(Color.Transparent))
     }
 }
 
