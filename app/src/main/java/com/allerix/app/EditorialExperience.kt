@@ -381,6 +381,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         }
         Canvas(Modifier.matchParentSize()) {
             val colors = listOf(Color(0xFFFF7A83), Color(0xFFB56CFF), Color(0xFF48D8D0), Color(0xFFFF7A83))
+            drawContext.transform.rotate(sweep.value, pivot = center)
             drawRoundRect(
                 brush = Brush.sweepGradient(colors, center = center),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2.dp.toPx()),
