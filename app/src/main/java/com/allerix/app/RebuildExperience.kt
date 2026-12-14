@@ -1661,7 +1661,7 @@ private fun RebuildSettingsScreen(
             item { RebuildSettingsLabel("ACCOUNT") }
             item {
                 RebuildSettingsGroup {
-                    RebuildSettingsActionRow("Profile & account", null, onProfile)
+                    RebuildSettingsActionRow("Manage profiles", null, onProfile)
                     RebuildSettingsDivider()
                     RebuildSettingsActionRow("About", null, onAbout)
                     RebuildSettingsDivider()
