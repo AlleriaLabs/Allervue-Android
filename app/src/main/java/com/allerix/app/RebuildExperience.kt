@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), BROWSE("Browse", R.drawable.ic_nav_library), SEARCH("Search", R.drawable.ic_search), LIVE("Live", R.drawable.ic_nav_tv), PROFILE("Profile", R.drawable.ic_nav_star) }
+private enum class RebuildTab(val label: String, val icon: Int) { HOME("Home", R.drawable.ic_nav_home), BROWSE("Browse", R.drawable.ic_nav_library), SEARCH("Search", R.drawable.ic_search), LIBRARY("Library", R.drawable.ic_nav_library), PROFILE("Profile", R.drawable.ic_nav_star) }
 private val rebuildDetailTypes = setOf("Series", "Season", "Movie", "Episode", "Video", "MusicVideo")
 private val VCyan = AllervueDesign.Cyan
 private val VGold = AllervueDesign.Gold
@@ -168,7 +168,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                     when (top) {
                         null -> when (tab) {
                             RebuildTab.HOME -> if (device.isTv) {
-                                RebuildTvHome(onOpen, onPlay, { stack.add(Nav.Search) }, settings, signOut)
+                                RebuildTvHome(onOpen, onPlay, { stack.add(Nav.Search) }, { stack.add(Nav.Profile) }, signOut)
                             } else {
                                 EditorialHomeScreen(
                                     onOpen = onOpen,
@@ -210,7 +210,7 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                                 onProfile = { stack.add(Nav.Profile) }
                             )
                             RebuildTab.SEARCH -> RebuildSearch(onOpen) { tab = RebuildTab.HOME }
-                            RebuildTab.LIVE -> EditorialLiveScreen(onProfile = { stack.add(Nav.Profile) })
+                            RebuildTab.LIBRARY -> EditorialBrowseScreen(\n                                category = browseCategory,\n                                onCategory = { browseCategory = it },\n                                onOpen = onOpen,\n                                onProfile = { stack.add(Nav.Profile) }\n                            )
                             RebuildTab.PROFILE -> ProfileScreen(
                                 back = { tab = RebuildTab.HOME },
                                 onServer = { stack.add(Nav.ClientSettings) },
