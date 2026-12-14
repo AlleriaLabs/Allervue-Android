@@ -275,6 +275,9 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
     Row(
         Modifier.fillMaxWidth()
             .background(Color(0xF20D0B14))
+            // Reserve one fixed-height navigation area on every destination.
+            // Home's independently scrolling content must not affect this bar.
+            .height(66.dp)
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
