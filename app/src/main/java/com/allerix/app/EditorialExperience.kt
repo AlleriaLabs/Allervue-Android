@@ -1,0 +1,373 @@
+package com.allerix.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+private val EditorialBg = Color(0xFF100D0F)
+private val EditorialPanel = Color(0xFF2B2024)
+private val EditorialCoral = Color(0xFFFF8078)
+private val EditorialMuted = Color(0xFFC8BFC0)
+
+internal enum class EditorialCategory(val label: String) {
+    HOME("Home"), MOVIES("Movies"), KIDS("Kid's Movies"), SERIES("Series"), ANIME("Anime")
+}
+
+@Composable
+internal fun EditorialHeader(
+    selected: EditorialCategory,
+    onCategory: (EditorialCategory) -> Unit,
+    onProfile: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().background(EditorialBg).padding(top = 8.dp, bottom = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("•", color = EditorialCoral, fontSize = 30.sp, lineHeight = 30.sp)
+            Text(
+                "allervue", color = Color(0xFFF7EEEE), fontSize = 29.sp,
+                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 5.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(Color.Transparent)
+                    .clickable(onClick = onProfile),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(44.dp).clip(CircleShape)
+                    .background(Color(0xFF21191C))) {}
+                Box(Modifier.size(44.dp).clip(CircleShape)
+                    .background(Color.Transparent)) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = Color(0xFFB96A64),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx())
+                        )
+                    }
+                }
+            }
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 22.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(EditorialCategory.values().toList()) { category ->
+                val active = category == selected
+                Text(
+                    category.label,
+                    color = if (active) Color(0xFF210F10) else Color(0xFFE1D7D8),
+                    fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    modifier = Modifier.clip(CircleShape)
+                        .background(if (active) EditorialCoral else Color(0xFF211A1D))
+                        .padding(horizontal = 17.dp, vertical = 9.dp)
+                        .clickable { onCategory(category) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EditorialHomeScreen(
+    onOpen: (Item) -> Unit,
+    onPlay: (Item) -> Unit,
+    onCategory: (EditorialCategory) -> Unit,
+    onProfile: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
+    var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var movies by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var series by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var anime by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var picks by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
+    var mood by remember(Api.userId) { mutableStateOf(RecommendationMoodStore.load(context, Api.userId)) }
+    var loading by remember(Api.userId) { mutableStateOf(true) }
+
+    LaunchedEffect(Api.userId) {
+        loading = true
+        runCatching {
+            coroutineScope {
+                val heroTask = async { Api.featured().firstOrNull() }
+                val resumeTask = async { Api.resume().filterNot { it.id in ContinueWatching.hiddenIds(context) } }
+                val moviesTask = async { Api.latestFromLibraries(listOf("Jellyfin Movies Library"), listOf("Movie")) }
+                val seriesTask = async { Api.latestFromLibraries(listOf("Jellyfin Series Library"), listOf("Series")) }
+                val animeTask = async { Api.latestFromLibraries(listOf("Jellyfin Anime Library"), listOf("Movie", "Series")) }
+                featured = heroTask.await()
+                resume = resumeTask.await()
+                movies = moviesTask.await()
+                series = seriesTask.await()
+                anime = animeTask.await()
+                picks = Api.personalizedPicks((resume + movies + series + anime).map { it.id }.toSet(), mood)
+            }
+        }
+        loading = false
+    }
+
+    val hero = resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
+    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+        EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 22.dp)
+        ) {
+            if (hero != null) item {
+                EditorialHero(
+                    hero,
+                    eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
+                    onPlay = { onPlay(hero) },
+                    onMore = { onOpen(hero) }
+                )
+            }
+            if (movies.isNotEmpty()) item { EditorialShelf("Latest movies", movies.take(12), onOpen) }
+            if (resume.isNotEmpty()) item { EditorialShelf("Continue watching", resume, onOpen, landscape = true) }
+            if (picks.isNotEmpty()) item {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 22.dp, end = 20.dp, top = 26.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("More for you", color = Color(0xFFF5ECEC), fontSize = 22.sp, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+                        Text(mood.label, color = EditorialCoral, fontSize = 11.sp,
+                            modifier = Modifier.clip(CircleShape).background(Color(0xFF382327))
+                                .clickable {
+                                    val next = RecommendationMood.values()[(RecommendationMood.values().indexOf(mood) + 1) % RecommendationMood.values().size]
+                                    mood = next
+                                    RecommendationMoodStore.save(context, Api.userId, next)
+                                    scope.launch {
+                                        picks = runCatching {
+                                            Api.personalizedPicks((resume + movies + series + anime).map { it.id }.toSet(), next)
+                                        }.getOrDefault(picks)
+                                    }
+                                }.padding(horizontal = 11.dp, vertical = 7.dp))
+                    }
+                    EditorialPosterRow(picks.take(12), onOpen)
+                }
+            }
+            if (series.isNotEmpty()) item { EditorialShelf("Trending series", series.take(12), onOpen) }
+            if (anime.isNotEmpty()) item { EditorialShelf("Anime worth discovering", anime.take(12), onOpen) }
+            if (loading) item { Box(Modifier.fillMaxWidth().padding(35.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = EditorialCoral)
+            } }
+        }
+    }
+}
+
+@Composable
+internal fun EditorialBrowseScreen(
+    category: EditorialCategory,
+    onCategory: (EditorialCategory) -> Unit,
+    onOpen: (Item) -> Unit,
+    onProfile: () -> Unit
+) {
+    var entries by remember(category) { mutableStateOf(emptyList<Item>()) }
+    var loading by remember(category) { mutableStateOf(true) }
+    LaunchedEffect(category, Api.userId) {
+        loading = true
+        entries = runCatching {
+            when (category) {
+                EditorialCategory.MOVIES -> Api.libraryItems(listOf("Jellyfin Movies Library"), listOf("Movie"))
+                EditorialCategory.KIDS -> Api.libraryItems(listOf("Jellyfin Kid's Movies Library"), listOf("Movie"))
+                EditorialCategory.SERIES -> Api.libraryItems(listOf("Jellyfin Series Library"), listOf("Series"))
+                EditorialCategory.ANIME -> Api.libraryItems(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
+                EditorialCategory.HOME -> Api.libraryItems(listOf("Jellyfin Movies Library"), listOf("Movie"))
+            }.let { ParentalControls.filter(LocalContext.current, it) }
+        }.getOrDefault(emptyList())
+        loading = false
+    }
+    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+        EditorialHeader(category, onCategory, onProfile)
+        Column(Modifier.fillMaxSize()) {
+            Text(
+                when (category) {
+                    EditorialCategory.MOVIES -> "Films worth the big screen"
+                    EditorialCategory.KIDS -> "Adventures for the whole family"
+                    EditorialCategory.SERIES -> "Stories that take their time"
+                    EditorialCategory.ANIME -> "Worlds worth getting lost in"
+                    EditorialCategory.HOME -> "Browse your library"
+                },
+                color = Color(0xFFF5ECEC), fontSize = 27.sp, lineHeight = 32.sp,
+                fontFamily = FontFamily.Serif,
+                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp)
+            )
+            when {
+                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = EditorialCoral)
+                }
+                entries.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No titles found in this library.", color = EditorialMuted)
+                }
+                else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                    item { EditorialShelf(
+                        when (category) {
+                            EditorialCategory.MOVIES -> "Just released"
+                            EditorialCategory.KIDS -> "Family night picks"
+                            EditorialCategory.SERIES -> "Trending series"
+                            EditorialCategory.ANIME -> "Currently airing"
+                            EditorialCategory.HOME -> "Your library"
+                        }, entries.take(18), onOpen
+                    ) }
+                    item { EditorialShelf("More for you", entries.drop(18).take(18), onOpen) }
+                    item {
+                        Text("All titles", color = Color(0xFFF5ECEC), fontSize = 21.sp,
+                            fontFamily = FontFamily.Serif, modifier = Modifier.padding(start = 22.dp, top = 28.dp, bottom = 12.dp))
+                    }
+                    items(entries, key = { it.id }) { item ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onOpen(item) }
+                                .padding(horizontal = 22.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AsyncImage(Api.poster(item), item.name,
+                                Modifier.width(58.dp).height(86.dp).clip(RoundedCornerShape(10.dp)),
+                                contentScale = ContentScale.Crop)
+                            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                                Text(item.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(listOfNotNull(item.year?.toString(), item.genres?.firstOrNull()).joinToString(" · "),
+                                    color = EditorialMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EditorialLiveScreen(onProfile: () -> Unit) {
+    var section by remember { mutableStateOf("Now") }
+    Column(Modifier.fillMaxSize().background(EditorialBg)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 28.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("•", color = EditorialCoral, fontSize = 30.sp)
+            Text("live", color = Color(0xFFF7EEEE), fontSize = 29.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF21191C)).clickable(onClick = onProfile)) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(Color(0xFFB96A64), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            listOf("Now", "News", "Sport", "Movies").forEach { label ->
+                val active = section == label
+                Text(label, color = if (active) Color(0xFF210F10) else Color(0xFFE1D7D8),
+                    modifier = Modifier.clip(CircleShape).background(if (active) EditorialCoral else Color(0xFF211A1D))
+                        .clickable { section = label }.padding(horizontal = 17.dp, vertical = 9.dp))
+            }
+        }
+        Spacer(Modifier.height(30.dp))
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(180.dp)
+                .clip(RoundedCornerShape(25.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF332328), Color(0xFF1B1518)))),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("LIVE TV", color = EditorialCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("Your live channels", color = Color.White, fontSize = 24.sp, fontFamily = FontFamily.Serif,
+                    modifier = Modifier.padding(top = 8.dp))
+                Text("Connect a supported channel playlist to get started.",
+                    color = EditorialMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+            }
+        }
+        Text("Channels", color = Color(0xFFF5ECEC), fontSize = 21.sp, fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(start = 22.dp, top = 28.dp, bottom = 8.dp))
+        Text("No live channel source is configured yet. Your channel list will appear here when one is connected.",
+            color = EditorialMuted, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 22.dp)
+            .clip(RoundedCornerShape(27.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF38272D), Color(0xFF21191D), Color(0xFF171215))))
+            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp)
+    ) {
+        Text(eyebrow, color = Color(0xFFFFB2A9), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
+                .background(Color(0x553F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
+        Text(item.name, color = Color(0xFFF7EEEE), fontSize = 31.sp, lineHeight = 36.sp,
+            fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 19.dp))
+        val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
+            if (item.type == "Episode") "Episode ${item.index ?: 1}" else null,
+            if (item.type == "Movie") fmtRuntime(item.runTimeTicks) else null).joinToString(" · ")
+        if (meta.isNotBlank()) Text(meta, color = EditorialMuted, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 7.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onPlay, modifier = Modifier.weight(1f).height(54.dp),
+                shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
+                Text("▶ Play", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = onMore, modifier = Modifier.weight(1f).height(54.dp),
+                shape = CircleShape, border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF66545A)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF7EEEE))) {
+                Text("More info", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorialShelf(title: String, items: List<Item>, onOpen: (Item) -> Unit, landscape: Boolean = false) {
+    if (items.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text(title, color = Color(0xFFF5ECEC), fontSize = 22.sp, fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(start = 22.dp, end = 18.dp, bottom = 13.dp))
+        EditorialPosterRow(items, onOpen, landscape)
+    }
+}
+
+@Composable
+private fun EditorialPosterRow(items: List<Item>, onOpen: (Item) -> Unit, landscape: Boolean = false) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(items, key = { it.id }) { item ->
+            Column(Modifier.width(if (landscape) 210.dp else 132.dp).clickable { onOpen(item) }) {
+                AsyncImage(
+                    model = if (landscape) Api.landscape(item) else Api.poster(item),
+                    contentDescription = item.name,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(if (landscape) 16f / 9f else 2f / 3f)
+                        .clip(RoundedCornerShape(15.dp)).background(EditorialPanel),
+                    contentScale = ContentScale.Crop
+                )
+                Text(item.name, color = Color(0xFFE6DCDD), fontSize = 12.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+    }
+}
