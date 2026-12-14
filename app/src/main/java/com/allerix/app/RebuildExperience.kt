@@ -180,7 +180,27 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                                     onProfile = { stack.add(Nav.Profile) }
                                 )
                             }
-                            RebuildTab.BROWSE -> EditorialBrowseScreen(
+                            RebuildTab.BROWSE -> if (device.isTv) {
+                                val tvType = when (browseCategory) {
+                                    EditorialCategory.SERIES -> "Series"
+                                    EditorialCategory.ANIME -> "Anime"
+                                    EditorialCategory.KIDS -> "Kids"
+                                    else -> "Movie"
+                                }
+                                RebuildCatalog(
+                                    title = when (browseCategory) {
+                                        EditorialCategory.MOVIES -> "Movies"
+                                        EditorialCategory.KIDS -> "Kid's Movies"
+                                        EditorialCategory.SERIES -> "Series"
+                                        EditorialCategory.ANIME -> "Anime"
+                                        EditorialCategory.HOME -> "Movies"
+                                    },
+                                    type = tvType,
+                                    onOpen = onOpen,
+                                    onSearch = { stack.add(Nav.Search) },
+                                    onBack = { tab = RebuildTab.HOME }
+                                )
+                            } else EditorialBrowseScreen(
                                 category = browseCategory,
                                 onCategory = { category ->
                                     if (category == EditorialCategory.HOME) tab = RebuildTab.HOME
@@ -308,11 +328,11 @@ private fun AllervueAnimatedAtmosphere(modifier: Modifier = Modifier) {
 @Composable
 private fun RebuildNavigationRail(selected: RebuildTab, isTv: Boolean, onSelect: (RebuildTab) -> Unit) {
     Column(
-        Modifier.width(if (isTv) 104.dp else 84.dp).fillMaxHeight()
+        Modifier.width(if (isTv) 112.dp else 92.dp).fillMaxHeight()
             .background(Color(0xF20D0B14))
             .verticalScroll(rememberScrollState())
             .focusGroup()
-            .padding(horizontal = if (isTv) 12.dp else 9.dp, vertical = if (isTv) 30.dp else 18.dp),
+            .padding(horizontal = if (isTv) 14.dp else 11.dp, vertical = if (isTv) 30.dp else 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -704,6 +724,9 @@ private fun RebuildCatalog(
             }.getOrDefault(emptyList())
             "Series" -> runCatching {
                 Api.libraryItems(listOf("Jellyfin Series Library"), listOf("Series"))
+            }.getOrDefault(emptyList())
+            "Kids" -> runCatching {
+                Api.libraryItems(listOf("Jellyfin Kid's Movies Library"), listOf("Movie"))
             }.getOrDefault(emptyList())
             "Anime" -> runCatching {
                 Api.libraryItems(listOf("Jellyfin Anime Library"), listOf("Movie", "Series"))
