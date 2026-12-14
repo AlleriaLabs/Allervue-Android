@@ -305,20 +305,19 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
     Row(
         Modifier.fillMaxWidth()
             .background(Color(0xF20D0B14))
-            // Reserve one fixed-height navigation area on every destination.
-            // Home's independently scrolling content must not affect this bar.
-            .height(66.dp)
+            // Keep the system gesture inset outside the visible navigation row.
             .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .height(64.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RebuildTab.values().forEach { destination ->
             val active = destination == selected
-            Row(
+            Column(
                 Modifier.weight(1f)
-                    .height(48.dp)
-                    .clip(CircleShape)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(18.dp))
                     .background(
                         if (active) Brush.horizontalGradient(
                             listOf(Color(0xFFFF794E), Color(0xFFFF397C))
@@ -326,21 +325,23 @@ private fun RebuildBottomNav(selected: RebuildTab, onSelect: (RebuildTab) -> Uni
                             listOf(Color.Transparent, Color.Transparent)
                         )
                     )
-                    .clickable { onSelect(destination) }.focusable()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable { onSelect(destination) }
+                    .focusable()
+                    .padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 SmallIcon(
                     destination.icon,
                     if (active) Color(0xFF170C16) else Color.White,
-                    17
+                    22
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     destination.label,
                     color = if (active) Color(0xFF170C16) else Color.White,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1
                 )
