@@ -479,34 +479,40 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         Box(Modifier.matchParentSize().background(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
-        Column(Modifier.fillMaxWidth().padding(start = if (device.isTablet) 34.dp else 24.dp, end = if (device.isTablet) 34.dp else 24.dp, top = if (device.isTablet) 30.dp else 22.dp, bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(
+            start = if (device.isTablet) 34.dp else 24.dp,
+            end = if (device.isTablet) 34.dp else 24.dp,
+            top = if (device.isTablet) 26.dp else 18.dp,
+            bottom = 18.dp
+        )) {
             Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
                     .background(Color(0x883F292D)).padding(horizontal = 13.dp, vertical = 7.dp))
-            Spacer(Modifier.height(if (device.isTablet) 70.dp else 45.dp))
+            Spacer(Modifier.height(if (device.isTablet) 24.dp else 16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onPlay, modifier = Modifier.weight(1f).height(48.dp),
+                    shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
+                    Text("▶ Play", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onMore, modifier = Modifier.weight(1f).height(48.dp),
+                    shape = CircleShape, border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFB77A83)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFFF4F4))) {
+                    Text("More info", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(if (device.isTablet) 24.dp else 16.dp))
             Text(item.name, color = Color(0xFFFFF7F7), fontSize = if (device.isTablet) 42.sp else 32.sp, lineHeight = if (device.isTablet) 48.sp else 37.sp,
                 fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!item.overview.isNullOrBlank()) {
                 Text(item.overview.trim(), color = Color(0xFFE0D4D8), fontSize = 13.sp,
-                    lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp))
+                    lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 7.dp))
             }
             val meta = listOfNotNull(item.genres?.firstOrNull(), item.year?.toString(),
                 if (item.type == "Episode") "Episode ${item.index ?: 1}" else null,
                 if (item.type == "Movie") fmtRuntime(item.runTimeTicks) else null).joinToString(" · ")
-            if (meta.isNotBlank()) Text(meta, color = Color(0xFFE0D4D8), fontSize = 12.sp,
-                modifier = Modifier.padding(top = 6.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onPlay, modifier = Modifier.weight(1f).height(54.dp),
-                    shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = EditorialCoral, contentColor = Color(0xFF1C1112))) {
-                    Text("▶ Play", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(onClick = onMore, modifier = Modifier.weight(1f).height(54.dp),
-                    shape = CircleShape, border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFB77A83)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFFF4F4))) {
-                    Text("More info", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            if (meta.isNotBlank()) Text(meta, color = Color(0xFFE0D4D8), fontSize = 11.sp,
+                modifier = Modifier.padding(top = 5.dp))
         }
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
