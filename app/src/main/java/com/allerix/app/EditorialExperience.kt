@@ -25,12 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +61,7 @@ internal fun EditorialHeader(
 ) {
     Column(Modifier.fillMaxWidth()
         .background(if (overlay) Color.Transparent else EditorialBg)
-        .padding(top = if (overlay) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp else 8.dp, bottom = 10.dp)) {
+        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp, bottom = 10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -126,26 +121,6 @@ internal fun EditorialHomeScreen(
     onProfile: () -> Unit
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val window = findEditorialActivity(view.context)?.window
-    val device = LocalAllervueDeviceProfile.current
-    DisposableEffect(window, device.isPhone) {
-        if (window != null && device.isPhone) {
-            val oldStatusBarColor = window.statusBarColor
-            val oldNavigationBarColor = window.navigationBarColor
-            val insetsController = WindowCompat.getInsetsController(window, view)
-            val oldLightStatusBars = insetsController.isAppearanceLightStatusBars
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            insetsController.isAppearanceLightStatusBars = false
-            onDispose {
-                WindowCompat.setDecorFitsSystemWindows(window, true)
-                window.statusBarColor = oldStatusBarColor
-                window.navigationBarColor = oldNavigationBarColor
-                insetsController.isAppearanceLightStatusBars = oldLightStatusBars
-            }
-        } else onDispose { }
-    }
     val scope = rememberCoroutineScope()
     var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
@@ -344,7 +319,7 @@ internal fun EditorialLiveScreen(onProfile: () -> Unit) {
         EditorialAtmosphere(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 28.dp, bottom = 18.dp),
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("•", color = EditorialCoral, fontSize = 30.sp)
