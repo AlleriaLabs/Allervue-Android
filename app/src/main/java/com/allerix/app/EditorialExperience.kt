@@ -470,10 +470,20 @@ private fun EditorialHero(
         AsyncImage(
             model = Api.landscape(item), contentDescription = null,
             modifier = Modifier.fillMaxWidth().height(heroHeight),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter
         )
+        // Fade the artwork into the exact page background so there is no
+        // visible image edge or dark horizontal band at the bottom.
         Box(Modifier.matchParentSize().background(
-            Brush.verticalGradient(listOf(Color(0x33201424), Color(0xD91B1118), Color(0xFF171215)))
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color(0x221B1118),
+                    0.38f to Color(0x551B1118),
+                    0.68f to EditorialBg.copy(alpha = 0.88f),
+                    1.00f to EditorialBg
+                )
+            )
         ))
         Box(Modifier.matchParentSize().background(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
