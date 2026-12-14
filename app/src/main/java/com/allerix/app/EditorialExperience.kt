@@ -65,7 +65,7 @@ internal fun EditorialHeader(
 ) {
     Column(Modifier.fillMaxWidth()
         .background(if (overlay) Color.Transparent else EditorialBg)
-        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp, bottom = 10.dp)) {
+        .padding(top = 8.dp, bottom = 10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -323,7 +323,7 @@ internal fun EditorialLiveScreen(onProfile: () -> Unit) {
         EditorialAtmosphere(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp, bottom = 18.dp),
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 16.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("•", color = EditorialCoral, fontSize = 30.sp)
