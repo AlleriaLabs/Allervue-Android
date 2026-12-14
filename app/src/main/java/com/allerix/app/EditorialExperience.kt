@@ -189,6 +189,7 @@ internal fun EditorialHomeScreen(
                 CircularProgressIndicator(color = EditorialCoral)
             } }
         }
+        }
     }
 }
 
@@ -273,6 +274,7 @@ internal fun EditorialBrowseScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -323,6 +325,7 @@ internal fun EditorialLiveScreen(onProfile: () -> Unit) {
         Text("No live channel source is configured yet. Your channel list will appear here when one is connected.",
             color = EditorialMuted, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
+        }
     }
 }
 
