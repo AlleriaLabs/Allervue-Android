@@ -25,7 +25,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import android.app.Activity
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,9 +53,12 @@ internal enum class EditorialCategory(val label: String) {
 internal fun EditorialHeader(
     selected: EditorialCategory,
     onCategory: (EditorialCategory) -> Unit,
-    onProfile: () -> Unit
+    onProfile: () -> Unit,
+    overlay: Boolean = false
 ) {
-    Column(Modifier.fillMaxWidth().background(EditorialBg).padding(top = 8.dp, bottom = 10.dp)) {
+    Column(Modifier.fillMaxWidth()
+        .background(if (overlay) Color.Transparent else EditorialBg)
+        .padding(top = if (overlay) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp else 8.dp, bottom = 10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 22.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -112,6 +118,26 @@ internal fun EditorialHomeScreen(
     onProfile: () -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val window = (view.context as? Activity)?.window
+    val device = LocalAllervueDeviceProfile.current
+    DisposableEffect(window, device.isPhone) {
+        if (window != null && device.isPhone) {
+            val oldStatusBarColor = window.statusBarColor
+            val oldNavigationBarColor = window.navigationBarColor
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            val oldLightStatusBars = insetsController.isAppearanceLightStatusBars
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            insetsController.isAppearanceLightStatusBars = false
+            onDispose {
+                WindowCompat.setDecorFitsSystemWindows(window, true)
+                window.statusBarColor = oldStatusBarColor
+                window.navigationBarColor = oldNavigationBarColor
+                insetsController.isAppearanceLightStatusBars = oldLightStatusBars
+            }
+        } else onDispose { }
+    }
     val scope = rememberCoroutineScope()
     var featured by remember(Api.userId) { mutableStateOf<Item?>(null) }
     var resume by remember(Api.userId) { mutableStateOf(emptyList<Item>()) }
@@ -167,19 +193,24 @@ internal fun EditorialHomeScreen(
     val hero = rotatingHero ?: resume.firstOrNull() ?: featured ?: movies.firstOrNull() ?: series.firstOrNull()
     Box(Modifier.fillMaxSize().background(EditorialBg)) {
         EditorialAtmosphere(Modifier.matchParentSize())
-        Column(Modifier.fillMaxSize()) {
-        EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 22.dp)
         ) {
             if (hero != null) item {
-                EditorialHero(
-                    hero,
-                    eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
-                    onPlay = { onPlay(hero) },
-                    onMore = { onOpen(hero) }
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    EditorialHero(
+                        hero,
+                        eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
+                        onPlay = { onPlay(hero) },
+                        onMore = { onOpen(hero) },
+                        contentTopPadding = 154.dp,
+                        heroHeight = 510.dp
+                    )
+                    EditorialHeader(EditorialCategory.HOME, onCategory, onProfile, overlay = true)
+                }
+            } else item {
+                EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
             }
             if (movies.isNotEmpty()) item { EditorialShelf("Latest movies", movies.take(12), onOpen) }
             if (resume.isNotEmpty()) item { EditorialShelf("Continue watching", resume, onOpen, landscape = true) }
@@ -211,7 +242,6 @@ internal fun EditorialHomeScreen(
             if (loading) item { Box(Modifier.fillMaxWidth().padding(35.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = EditorialCoral)
             } }
-        }
         }
     }
 }
@@ -396,7 +426,11 @@ private fun EditorialAtmosphere(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit) {
+private fun EditorialHero(
+    item: Item, eyebrow: String, onPlay: () -> Unit, onMore: () -> Unit,
+    contentTopPadding: androidx.compose.ui.unit.Dp = 28.dp,
+    heroHeight: androidx.compose.ui.unit.Dp = 390.dp
+) {
     val transition = rememberInfiniteTransition(label = "heroAura")
     val sweep = transition.animateFloat(
         initialValue = 0f, targetValue = 360f,
@@ -417,7 +451,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
     ) {
         AsyncImage(
             model = Api.landscape(item), contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(390.dp),
+            modifier = Modifier.fillMaxWidth().height(heroHeight),
             contentScale = ContentScale.Crop
         )
         Box(Modifier.matchParentSize().background(
@@ -426,7 +460,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
         Box(Modifier.matchParentSize().background(
             Brush.horizontalGradient(listOf(Color(0x553B1D46), Color.Transparent, Color(0x44FF647E)))
         ))
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 28.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = contentTopPadding, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(eyebrow, color = Color(0xFFFFC0B8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp, modifier = Modifier.clip(CircleShape)
