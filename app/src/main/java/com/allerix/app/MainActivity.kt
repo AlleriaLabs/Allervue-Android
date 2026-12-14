@@ -474,13 +474,20 @@ fun MainShell(onLogout: () -> Unit) {
 @Composable
 fun BottomBar(selected: NavTab, onTab: (NavTab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Color(0xF2101014)).padding(top = 8.dp, bottom = 6.dp)
+        Modifier.fillMaxWidth()
+            .background(Color(0xF2101014))
+            // Keep the bar's content height identical on every tab. The system
+            // navigation inset is handled outside that fixed 64dp content area.
+            .navigationBarsPadding()
+            .height(64.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         NavTab.values().forEach { t ->
             val on = t == selected
             Column(
-                Modifier.weight(1f).clickable { onTab(t) }.padding(vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                Modifier.weight(1f).fillMaxHeight().clickable { onTab(t) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 SmallIcon(t.icon, if (on) Red else Dim, 24)
                 Text(t.label, color = if (on) Red else Dim, fontSize = 10.sp)
