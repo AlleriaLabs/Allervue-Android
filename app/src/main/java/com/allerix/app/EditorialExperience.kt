@@ -206,19 +206,31 @@ internal fun EditorialHomeScreen(
             contentPadding = PaddingValues(bottom = 22.dp)
         ) {
             if (hero != null) item {
-                Box(Modifier.fillMaxWidth()) {
-                    EditorialHero(
-                        hero,
-                        eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
-                        onPlay = { onPlay(hero) },
-                        onMore = { onOpen(hero) },
-                        contentTopPadding = 154.dp,
-                        heroHeight = 510.dp
-                    )
-                    EditorialHeader(EditorialCategory.HOME, onCategory, onProfile, overlay = true)
+                if (device.isPhone) {
+                    Box(Modifier.fillMaxWidth()) {
+                        EditorialHero(
+                            hero,
+                            eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
+                            onPlay = { onPlay(hero) },
+                            onMore = { onOpen(hero) },
+                            contentTopPadding = 154.dp,
+                            heroHeight = 510.dp
+                        )
+                        EditorialHeader(EditorialCategory.HOME, onCategory, onProfile, overlay = true)
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth()) {
+                        EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
+                        EditorialHero(
+                            hero,
+                            eyebrow = if (resume.isNotEmpty() && hero == resume.firstOrNull()) "CONTINUE WATCHING" else "FEATURED",
+                            onPlay = { onPlay(hero) },
+                            onMore = { onOpen(hero) }
+                        )
+                    }
                 }
             } else item {
-                EditorialHeader(EditorialCategory.HOME, onCategory, onProfile)
+                EditorialHeader(EditorialCategory.HOME, onCategory, onProfile, overlay = device.isPhone)
             }
             if (movies.isNotEmpty()) item { EditorialShelf("Latest movies", movies.take(12), onOpen) }
             if (resume.isNotEmpty()) item { EditorialShelf("Continue watching", resume, onOpen, landscape = true) }
