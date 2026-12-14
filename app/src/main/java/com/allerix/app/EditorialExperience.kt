@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -44,6 +46,12 @@ private val EditorialBg = Color(0xFF20151F)
 private val EditorialPanel = Color(0xFF2B2024)
 private val EditorialCoral = Color(0xFFFF8078)
 private val EditorialMuted = Color(0xFFC8BFC0)
+
+private tailrec fun findEditorialActivity(context: Context): Activity? = when (context) {
+    is Activity -> context
+    is ContextWrapper -> findEditorialActivity(context.baseContext)
+    else -> null
+}
 
 internal enum class EditorialCategory(val label: String) {
     HOME("Home"), MOVIES("Movies"), KIDS("Kid's Movies"), SERIES("Series"), ANIME("Anime")
@@ -119,7 +127,7 @@ internal fun EditorialHomeScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val window = (view.context as? Activity)?.window
+    val window = findEditorialActivity(view.context)?.window
     val device = LocalAllervueDeviceProfile.current
     DisposableEffect(window, device.isPhone) {
         if (window != null && device.isPhone) {
