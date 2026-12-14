@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -460,7 +461,7 @@ private fun EditorialHero(item: Item, eyebrow: String, onPlay: () -> Unit, onMor
     val shape = RoundedCornerShape(27.dp)
     Box(
         Modifier.fillMaxWidth().padding(horizontal = heroGutter)
-            .shadow(22.dp), shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
+             .shadow(22.dp, shape, ambientColor = Color(0xFFFF5D91).copy(alpha = .22f),
                 spotColor = Color(0xFF8B5CFF).copy(alpha = .20f))
             .clip(shape)
     ) {
