@@ -1239,6 +1239,23 @@ private fun AllervueMockupShelves(
 ) {
     val device = LocalAllervueDeviceProfile.current
     val wide = device.isTablet || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+    // Rotate the first visible Featured For You recommendation every 30 seconds.
+    // This is separate from the hero/orbit rotation so the shelf itself visibly updates.
+    var featuredRotation by remember(featuredItems.map { it.id }) { mutableIntStateOf(0) }
+    LaunchedEffect(featuredItems.map { it.id }) {
+        if (featuredItems.size > 1) {
+            while (true) {
+                delay(30_000L)
+                featuredRotation = (featuredRotation + 1) % featuredItems.size
+            }
+        } else {
+            featuredRotation = 0
+        }
+    }
+    val rotatingFeaturedItems = remember(featuredItems, featuredRotation) {
+        if (featuredItems.isEmpty()) emptyList()
+        else featuredItems.drop(featuredRotation) + featuredItems.take(featuredRotation)
+    }
     @Composable
     fun SectionTitle(title: String, action: (() -> Unit)? = null) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1322,7 +1339,7 @@ private fun AllervueMockupShelves(
             RecommendationMoodPicker(selected = mood, onSelected = onMoodSelected)
             if (featuredItems.isEmpty()) Text("Watch a few titles to build your personal recommendations", color = Color(0xFFBEB3CC), fontSize = 12.sp)
             else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 4.dp)) {
-                items(featuredItems.take(12), key = { it.id }) { item ->
+                items(rotatingFeaturedItems.take(12), key = { it.id }) { item ->
                     Column(Modifier.width(if (wide) 112.dp else 104.dp).clickable { onOpen(item) }) {
                         Box(Modifier.fillMaxWidth().height(if (wide) 150.dp else 138.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF241A38))) {
                             AsyncImage(Api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
