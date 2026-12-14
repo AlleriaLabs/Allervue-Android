@@ -210,7 +210,12 @@ fun RebuildMainShell(onLogout: () -> Unit) {
                                 onProfile = { stack.add(Nav.Profile) }
                             )
                             RebuildTab.SEARCH -> RebuildSearch(onOpen) { tab = RebuildTab.HOME }
-                            RebuildTab.LIBRARY -> EditorialBrowseScreen(\n                                category = browseCategory,\n                                onCategory = { browseCategory = it },\n                                onOpen = onOpen,\n                                onProfile = { stack.add(Nav.Profile) }\n                            )
+                            RebuildTab.LIBRARY -> EditorialBrowseScreen(
+                                category = browseCategory,
+                                onCategory = { browseCategory = it },
+                                onOpen = onOpen,
+                                onProfile = { stack.add(Nav.Profile) }
+                            )
                             RebuildTab.PROFILE -> ProfileScreen(
                                 back = { tab = RebuildTab.HOME },
                                 onServer = { stack.add(Nav.ClientSettings) },
