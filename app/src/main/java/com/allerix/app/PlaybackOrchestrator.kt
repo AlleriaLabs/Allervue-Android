@@ -12,7 +12,9 @@ data class PlaybackTrackSelection(
     val language: String? = null,
     val title: String? = null,
     val codec: String? = null,
-    val imageBased: Boolean = false
+    val imageBased: Boolean = false,
+    /** Position among the server-reported tracks of this type; fallback when container metadata omits language/IDs. */
+    val streamOrdinal: Int = -1
 )
 
 data class PlaybackRequest(
