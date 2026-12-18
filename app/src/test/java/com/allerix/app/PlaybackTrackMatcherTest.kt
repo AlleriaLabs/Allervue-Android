@@ -68,6 +68,30 @@ class PlaybackTrackMatcherTest {
     }
 
     @Test
+    fun streamOrdinalMatchesWhenContainerOmitsLanguageAndIds() {
+        val candidates = listOf(
+            PlaybackTrackCandidate(0, 0, null, null, null, ordinal = 0),
+            PlaybackTrackCandidate(0, 1, null, null, null, ordinal = 1)
+        )
+        assertEquals(
+            PlaybackTrackMatch(0, 1),
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "ja", streamOrdinal = 1))
+        )
+    }
+
+    @Test
+    fun streamOrdinalDoesNotOverrideKnownConflictingLanguage() {
+        val candidates = listOf(PlaybackTrackCandidate(0, 0, null, "eng", "English", ordinal = 1))
+        assertNull(PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "ja", streamOrdinal = 1)))
+    }
+
+    @Test
+    fun unsupportedLanguageMatchIsNotSelected() {
+        val candidates = listOf(PlaybackTrackCandidate(0, 0, null, "jpn", "Japanese", supported = false))
+        assertNull(PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "ja")))
+    }
+
+    @Test
     fun idFallbackWorksWhenMedia3DoesNotExposeLanguage() {
         val candidates = listOf(PlaybackTrackCandidate(0, 0, "42", null, "Track 42"))
         assertEquals(
