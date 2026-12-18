@@ -6,7 +6,9 @@ internal data class PlaybackTrackCandidate(
     val trackIndex: Int,
     val formatId: String?,
     val language: String?,
-    val label: String?
+    val label: String?,
+    val ordinal: Int = -1,
+    val supported: Boolean = true
 )
 
 internal data class PlaybackTrackMatch(val groupIndex: Int, val trackIndex: Int)
@@ -29,7 +31,7 @@ internal object PlaybackTrackMatcher {
 
         if (requestedLanguage.isNotEmpty()) {
             val languageMatches = candidates.filter {
-                normalizeLanguage(it.language) == requestedLanguage
+                it.supported && normalizeLanguage(it.language) == requestedLanguage
             }
             languageMatches.firstOrNull { it.formatId == requestedId }?.let {
                 return PlaybackTrackMatch(it.groupIndex, it.trackIndex)
@@ -42,9 +44,20 @@ internal object PlaybackTrackMatcher {
         val title = selection.title?.trim()?.takeIf { it.isNotEmpty() }
         if (title != null) {
             candidates.firstOrNull {
-                it.label?.contains(title, ignoreCase = true) == true &&
+                it.supported && it.label?.contains(title, ignoreCase = true) == true &&
                     (requestedLanguage.isEmpty() ||
                         normalizeLanguage(it.language).isEmpty() ||
+                        normalizeLanguage(it.language) == requestedLanguage)
+            }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
+        }
+
+        // Some containers expose neither language nor stable IDs. In that case,
+        // use the server's audio-stream ordinal, but never override a track whose
+        // known language conflicts with the requested language.
+        if (selection.streamOrdinal >= 0) {
+            candidates.firstOrNull {
+                it.supported && it.ordinal == selection.streamOrdinal &&
+                    (requestedLanguage.isEmpty() || normalizeLanguage(it.language).isEmpty() ||
                         normalizeLanguage(it.language) == requestedLanguage)
             }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
         }
@@ -52,12 +65,12 @@ internal object PlaybackTrackMatcher {
         // Do not let a coincidentally equal numeric ID select a known, different
         // language (e.g. English format id "2" for Jellyfin's Japanese stream 2).
         candidates.firstOrNull {
-            it.formatId == requestedId && normalizeLanguage(it.language).isEmpty()
+            it.supported && it.formatId == requestedId && normalizeLanguage(it.language).isEmpty()
         }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
 
         // If no language was supplied, retain ID matching for metadata-poor sources.
         if (requestedLanguage.isEmpty()) {
-            candidates.firstOrNull { it.formatId == requestedId }?.let {
+            candidates.firstOrNull { it.supported && it.formatId == requestedId }?.let {
                 return PlaybackTrackMatch(it.groupIndex, it.trackIndex)
             }
         }
