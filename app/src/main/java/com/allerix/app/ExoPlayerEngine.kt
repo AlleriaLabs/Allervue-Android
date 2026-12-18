@@ -114,6 +114,7 @@ class ExoPlayerEngine(
         selection: PlaybackTrackSelection
     ): androidx.media3.common.TrackSelectionOverride? {
         val candidates = buildList {
+            var ordinal = 0
             groups.forEachIndexed { groupIndex, group ->
                 for (trackIndex in 0 until group.length) {
                     val format = group.getTrackFormat(trackIndex)
@@ -123,7 +124,9 @@ class ExoPlayerEngine(
                             trackIndex = trackIndex,
                             formatId = format.id,
                             language = format.language,
-                            label = format.label
+                            label = format.label,
+                            ordinal = ordinal++,
+                            supported = group.isTrackSupported(trackIndex)
                         )
                     )
                 }
@@ -140,7 +143,7 @@ class ExoPlayerEngine(
             .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
             .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_TEXT)
         val audioGroups = player.currentTracks.groups.filter {
-            it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSupported
+            it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO
         }
         requestedAudioTrack?.let { selected ->
             findTrackOverride(audioGroups, selected)?.let(builder::setOverrideForType)
