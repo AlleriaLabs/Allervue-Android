@@ -13,29 +13,53 @@ internal data class PlaybackTrackMatch(val groupIndex: Int, val trackIndex: Int)
 
 /**
  * Matches Jellyfin stream metadata to Media3 tracks.
- * Exact stream IDs take priority over language and display-title fallbacks.
+ *
+ * Jellyfin stream indexes and Media3 Format.id values are different namespaces
+ * for many direct-play containers. Prefer a reliable language match, using the
+ * ID only to disambiguate tracks within that language. An ID is a last-resort
+ * match only when Media3 did not expose language metadata for that candidate.
  */
 internal object PlaybackTrackMatcher {
     fun find(
         candidates: List<PlaybackTrackCandidate>,
         selection: PlaybackTrackSelection
     ): PlaybackTrackMatch? {
-        candidates.firstOrNull {
-            it.formatId?.toIntOrNull() == selection.streamIndex
-        }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
+        val requestedLanguage = normalizeLanguage(selection.language)
+        val requestedId = selection.streamIndex.toString()
 
-        val language = normalizeLanguage(selection.language)
-        if (language.isNotEmpty()) {
-            candidates.firstOrNull {
-                normalizeLanguage(it.language) == language
-            }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
+        if (requestedLanguage.isNotEmpty()) {
+            val languageMatches = candidates.filter {
+                normalizeLanguage(it.language) == requestedLanguage
+            }
+            languageMatches.firstOrNull { it.formatId == requestedId }?.let {
+                return PlaybackTrackMatch(it.groupIndex, it.trackIndex)
+            }
+            languageMatches.firstOrNull()?.let {
+                return PlaybackTrackMatch(it.groupIndex, it.trackIndex)
+            }
         }
 
         val title = selection.title?.trim()?.takeIf { it.isNotEmpty() }
         if (title != null) {
             candidates.firstOrNull {
-                it.label?.contains(title, ignoreCase = true) == true
+                it.label?.contains(title, ignoreCase = true) == true &&
+                    (requestedLanguage.isEmpty() ||
+                        normalizeLanguage(it.language).isEmpty() ||
+                        normalizeLanguage(it.language) == requestedLanguage)
             }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
+        }
+
+        // Do not let a coincidentally equal numeric ID select a known, different
+        // language (e.g. English format id "2" for Jellyfin's Japanese stream 2).
+        candidates.firstOrNull {
+            it.formatId == requestedId && normalizeLanguage(it.language).isEmpty()
+        }?.let { return PlaybackTrackMatch(it.groupIndex, it.trackIndex) }
+
+        // If no language was supplied, retain ID matching for metadata-poor sources.
+        if (requestedLanguage.isEmpty()) {
+            candidates.firstOrNull { it.formatId == requestedId }?.let {
+                return PlaybackTrackMatch(it.groupIndex, it.trackIndex)
+            }
         }
         return null
     }
