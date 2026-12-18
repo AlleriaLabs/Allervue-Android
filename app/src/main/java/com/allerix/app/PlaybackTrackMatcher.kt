@@ -68,6 +68,7 @@ internal object PlaybackTrackMatcher {
         val tag = value.orEmpty().lowercase(java.util.Locale.ROOT)
             .substringBefore('-').substringBefore('_')
         return when (tag) {
+            "", "und", "unknown", "zxx" -> ""
             "eng" -> "en"; "spa" -> "es"; "jpn" -> "ja"; "kor" -> "ko"
             "zho", "chi" -> "zh"; "fra", "fre" -> "fr"; "deu", "ger" -> "de"
             "ita" -> "it"; "por" -> "pt"; "rus" -> "ru"; "ara" -> "ar"
