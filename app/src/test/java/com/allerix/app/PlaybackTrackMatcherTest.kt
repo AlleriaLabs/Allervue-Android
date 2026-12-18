@@ -6,14 +6,26 @@ import org.junit.Test
 
 class PlaybackTrackMatcherTest {
     @Test
-    fun exactStreamIdWinsOverLanguageFallback() {
+    fun languageWinsWhenNumericIdsCollideAcrossLanguages() {
         val candidates = listOf(
-            PlaybackTrackCandidate(0, 0, "11", "eng", "English"),
-            PlaybackTrackCandidate(1, 1, "42", "jpn", "Japanese")
+            PlaybackTrackCandidate(0, 0, "42", "eng", "English"),
+            PlaybackTrackCandidate(1, 0, "7", "jpn", "Japanese")
         )
         assertEquals(
-            PlaybackTrackMatch(1, 1),
-            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(42, language = "en"))
+            PlaybackTrackMatch(1, 0),
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(42, language = "ja"))
+        )
+    }
+
+    @Test
+    fun exactIdDisambiguatesTracksWithinRequestedLanguage() {
+        val candidates = listOf(
+            PlaybackTrackCandidate(0, 0, "11", "jpn", "Japanese commentary"),
+            PlaybackTrackCandidate(0, 1, "42", "jpn", "Japanese")
+        )
+        assertEquals(
+            PlaybackTrackMatch(0, 1),
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(42, language = "ja"))
         )
     }
 
@@ -40,18 +52,27 @@ class PlaybackTrackMatcherTest {
 
     @Test
     fun titleIsUsedWhenIdAndLanguageDoNotMatch() {
-        val candidates = listOf(PlaybackTrackCandidate(1, 2, "7", "fra", "English Commentary"))
+        val candidates = listOf(PlaybackTrackCandidate(1, 2, "7", "und", "Japanese Commentary"))
         assertEquals(
             PlaybackTrackMatch(1, 2),
-            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, title = "commentary"))
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "ja", title = "commentary"))
         )
     }
 
     @Test
-    fun noMatchingTrackReturnsNull() {
+    fun noMatchingTrackReturnsNullInsteadOfSelectingDifferentLanguage() {
         val candidates = listOf(PlaybackTrackCandidate(0, 0, "1", "fra", "French"))
         assertNull(
             PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "ja", title = "Japanese"))
+        )
+    }
+
+    @Test
+    fun idFallbackWorksWhenMedia3DoesNotExposeLanguage() {
+        val candidates = listOf(PlaybackTrackCandidate(0, 0, "42", null, "Track 42"))
+        assertEquals(
+            PlaybackTrackMatch(0, 0),
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(42, language = "ja"))
         )
     }
 
