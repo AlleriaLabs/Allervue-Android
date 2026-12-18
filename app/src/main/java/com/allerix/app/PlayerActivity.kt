@@ -1320,14 +1320,15 @@ class PlayerActivity : ComponentActivity() {
         return name.takeIf { it.isNotBlank() && !it.equals("und", true) } ?: "Unknown"
     }
 
-    private fun playbackTrack(stream: MediaStream?, imageBased: Boolean = false): PlaybackTrackSelection? =
+    private fun playbackTrack(stream: MediaStream?, imageBased: Boolean = false, streamOrdinal: Int = -1): PlaybackTrackSelection? =
         stream?.let {
             PlaybackTrackSelection(
                 streamIndex = it.index,
                 language = it.language,
                 title = it.title,
                 codec = it.codec,
-                imageBased = imageBased
+                imageBased = imageBased,
+                streamOrdinal = streamOrdinal
             )
         }
 
@@ -1344,8 +1345,8 @@ class PlayerActivity : ComponentActivity() {
             mimeType = mimeType,
             startPositionMs = positionMs.coerceAtLeast(0L),
             playWhenReady = playWhenReady,
-            audioTrack = playbackTrack(audio),
-            subtitleTrack = playbackTrack(imageSubtitle, imageBased = true),
+            audioTrack = playbackTrack(audio, streamOrdinal = audioStreams.indexOf(audio)),
+            subtitleTrack = playbackTrack(imageSubtitle, imageBased = true, streamOrdinal = subStreams.indexOf(imageSubtitle)),
             headers = emptyMap(),
             playbackSpeed = speed
         )
@@ -1355,7 +1356,7 @@ class PlayerActivity : ComponentActivity() {
         val stream = audioStreams.getOrNull(index) ?: return
         selectedAudioStreamIndex = stream.index
         defaultAudioApplied = true
-        playbackEngineManager.selectAudioTrack(playbackTrack(stream))
+        playbackEngineManager.selectAudioTrack(playbackTrack(stream, streamOrdinal = index))
         showHud("Audio: ${streamLabel(stream)}", 1500)
     }
 
@@ -1917,7 +1918,7 @@ class PlayerActivity : ComponentActivity() {
         selectedAudioStreamIndex = preferred?.index
         defaultAudioApplied = true
         if (::playbackEngineManager.isInitialized) {
-            playbackEngineManager.selectAudioTrack(playbackTrack(preferred))
+            playbackEngineManager.selectAudioTrack(playbackTrack(preferred, streamOrdinal = audioStreams.indexOf(preferred)))
         }
     }
 
