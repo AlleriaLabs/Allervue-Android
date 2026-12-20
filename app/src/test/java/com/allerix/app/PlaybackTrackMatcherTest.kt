@@ -51,6 +51,18 @@ class PlaybackTrackMatcherTest {
     }
 
     @Test
+    fun displayNameJapaneseMatchesIsoJapaneseFormat() {
+        val candidates = listOf(
+            PlaybackTrackCandidate(0, 0, "1", "eng", "English"),
+            PlaybackTrackCandidate(1, 0, "2", "ja", "Japanese")
+        )
+        assertEquals(
+            PlaybackTrackMatch(1, 0),
+            PlaybackTrackMatcher.find(candidates, PlaybackTrackSelection(99, language = "Japanese"))
+        )
+    }
+
+    @Test
     fun titleIsUsedWhenIdAndLanguageDoNotMatch() {
         val candidates = listOf(PlaybackTrackCandidate(1, 2, "7", "und", "Japanese Commentary"))
         assertEquals(
