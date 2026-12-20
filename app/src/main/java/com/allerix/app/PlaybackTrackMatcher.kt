@@ -78,14 +78,25 @@ internal object PlaybackTrackMatcher {
     }
 
     private fun normalizeLanguage(value: String?): String {
-        val tag = value.orEmpty().lowercase(java.util.Locale.ROOT)
+        val tag = value.orEmpty().trim().lowercase(java.util.Locale.ROOT)
             .substringBefore('-').substringBefore('_')
         return when (tag) {
             "", "und", "unknown", "zxx" -> ""
-            "eng" -> "en"; "spa" -> "es"; "jpn" -> "ja"; "kor" -> "ko"
-            "zho", "chi" -> "zh"; "fra", "fre" -> "fr"; "deu", "ger" -> "de"
-            "ita" -> "it"; "por" -> "pt"; "rus" -> "ru"; "ara" -> "ar"
-            "fil", "tgl" -> "fil"; else -> tag
+            "eng", "english" -> "en"
+            "spa", "spanish", "espanol", "español" -> "es"
+            "jpn", "japanese" -> "ja"
+            "kor", "korean" -> "ko"
+            "zho", "chi", "chinese", "中文" -> "zh"
+            "fra", "fre", "french" -> "fr"
+            "deu", "ger", "german" -> "de"
+            "ita", "italian" -> "it"
+            "por", "portuguese" -> "pt"
+            "rus", "russian" -> "ru"
+            "ara", "arabic" -> "ar"
+            "fil", "tgl", "filipino" -> "fil"
+            "tha", "thai" -> "th"
+            "vie", "vietnamese" -> "vi"
+            else -> tag
         }
     }
 }
