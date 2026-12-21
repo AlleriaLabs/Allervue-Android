@@ -524,7 +524,7 @@ object Api {
         sb.append("&SegmentContainer=ts&MinSegments=2&BreakOnNonKeyFrames=true&AudioCodec=aac")
         if (q == Quality.ORIGINAL) sb.append("&VideoCodec=h264,hevc&AllowVideoStreamCopy=true")
         else sb.append("&VideoCodec=h264&AllowVideoStreamCopy=false&MaxHeight=${q.height}&VideoBitrate=${q.videoBitrate}")
-        if (a == AudioMode.ORIGINAL) sb.append("&AllowAudioStreamCopy=true")
+        if (a == AudioMode.ORIGINAL && audioStreamIndex == null) sb.append("&AllowAudioStreamCopy=true")
         else sb.append("&AllowAudioStreamCopy=false&MaxAudioChannels=${a.channels}" +
             "&TranscodingMaxAudioChannels=${a.channels}&AudioBitrate=${a.bitrate}")
         return sb.toString()
@@ -580,7 +580,10 @@ object Api {
                 audioStreamIndex?.let { put("AudioStreamIndex", it) }
                 put("MaxStreamingBitrate", maxBitrate); put("MaxAudioChannels", ch)
                 put("EnableDirectPlay", false); put("EnableDirectStream", false); put("EnableTranscoding", true)
-                put("AllowVideoStreamCopy", q == Quality.ORIGINAL); put("AllowAudioStreamCopy", a == AudioMode.ORIGINAL)
+                put("AllowVideoStreamCopy", q == Quality.ORIGINAL)
+                // When the user explicitly picks a track, normalize it to AAC rather
+                // than risking a codec/container combination the Android player cannot decode.
+                put("AllowAudioStreamCopy", a == AudioMode.ORIGINAL && audioStreamIndex == null)
                 put("AutoOpenLiveStream", false)
                 put("DeviceProfile", profile)
             }.toString()
@@ -595,7 +598,8 @@ object Api {
                     overrides += "VideoBitrate" to q.videoBitrate.toString()
                 }
                 audioStreamIndex?.let { overrides += "AudioStreamIndex" to it.toString() }
-                if (a != AudioMode.ORIGINAL) {
+                if (a != AudioMode.ORIGINAL || audioStreamIndex != null) {
+                    overrides += "AudioCodec" to "aac"
                     overrides += "MaxAudioChannels" to a.channels.toString()
                     overrides += "TranscodingMaxAudioChannels" to a.channels.toString()
                     overrides += "AudioBitrate" to a.bitrate.toString()
