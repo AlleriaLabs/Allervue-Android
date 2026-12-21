@@ -167,6 +167,7 @@ class PlayerActivity : ComponentActivity() {
     private var defaultAudioApplied = false
     private var defaultSubtitleApplied = false
     private var selectedAudioStreamIndex: Int? = null
+    private var audioSwitchGeneration = 0
     private var selectedImageSubtitleStreamIndex: Int? = null
     private var cues: List<SubCue> = emptyList()
     private var subOn = false
@@ -1354,10 +1355,63 @@ class PlayerActivity : ComponentActivity() {
 
     private fun selectAudioStream(index: Int) {
         val stream = audioStreams.getOrNull(index) ?: return
-        selectedAudioStreamIndex = stream.index
-        defaultAudioApplied = true
-        playbackEngineManager.selectAudioTrack(playbackTrack(stream, streamOrdinal = index))
-        showHud("Audio: ${streamLabel(stream)}", 1500)
+        if (stream.index == selectedAudioStreamIndex) return
+
+        val generation = ++audioSwitchGeneration
+        val requestedItemId = itemId
+        val requestedSourceId = sourceId
+        val resumePosition = player.currentPosition.coerceAtLeast(0L)
+        val resumePlayback = player.playWhenReady
+        val label = streamLabel(stream)
+        showHud("Switching audio: $label", 2500)
+
+        lifecycleScope.launch {
+            try {
+                val currentPlan = plan
+                val url = if (currentPlan?.transcoding == true || currentPlan?.hls == true) {
+                    Api.transcodeUrl(
+                        requestedItemId, requestedSourceId, quality, audioMode, sessionId,
+                        audioStreamIndex = stream.index
+                    ).url
+                } else {
+                    Api.streamUrl(requestedItemId, requestedSourceId, stream.index)
+                }
+
+                if (generation != audioSwitchGeneration ||
+                    requestedItemId != itemId || requestedSourceId != sourceId) return@launch
+
+                // The Jellyfin stream index belongs to the server's media-source metadata.
+                // It is not guaranteed to equal Media3 Format.id or a Media3 group ordinal.
+                // Restart the stream with AudioStreamIndex so Jellyfin selects the actual
+                // embedded track, preserving the playback position and pause/play state.
+                if (::playbackEngineManager.isInitialized) {
+                    playbackEngineManager.selectAudioTrack(null)
+                }
+                val mediaItem = MediaItem.Builder().setUri(url).apply {
+                    if (currentPlan?.transcoding == true || currentPlan?.hls == true) {
+                        setMimeType(MimeTypes.APPLICATION_M3U8)
+                    }
+                }.build()
+                player.setMediaItem(mediaItem, resumePosition)
+                player.prepare()
+                player.playWhenReady = resumePlayback
+
+                selectedAudioStreamIndex = stream.index
+                defaultAudioApplied = true
+                DiagnosticLog.record(
+                    this@PlayerActivity,
+                    "Audio stream switch requested: item=$requestedItemId streamIndex=${stream.index} " +
+                        "language=${stream.language} codec=${stream.codec} resumeMs=$resumePosition"
+                )
+                showHud("Audio requested: $label", 2500)
+            } catch (e: Exception) {
+                DiagnosticLog.record(
+                    this@PlayerActivity,
+                    "Audio stream switch failed: item=$requestedItemId streamIndex=${stream.index}: ${e.message}", e
+                )
+                showHud("Couldn't switch audio: $label", 3500)
+            }
+        }
     }
 
     private fun trackLabel(g: Tracks.Group, i: Int): String {
@@ -1917,9 +1971,9 @@ class PlayerActivity : ComponentActivity() {
         val preferred = audioStreams.firstOrNull { it.isDefault } ?: audioStreams.firstOrNull()
         selectedAudioStreamIndex = preferred?.index
         defaultAudioApplied = true
-        if (::playbackEngineManager.isInitialized) {
-            playbackEngineManager.selectAudioTrack(playbackTrack(preferred, streamOrdinal = audioStreams.indexOf(preferred)))
-        }
+        // Do not force a Media3 TrackSelectionOverride here. Jellyfin's stream index
+        // and Media3's container-track indexes are different namespaces; the server
+        // default remains in effect until the user explicitly requests another track.
     }
 
     private fun applyDefaultSubtitle() {
