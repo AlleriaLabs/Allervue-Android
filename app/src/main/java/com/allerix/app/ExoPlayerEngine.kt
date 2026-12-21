@@ -25,7 +25,6 @@ class ExoPlayerEngine(
     override val view: View get() = playerView
 
     private var listener: PlayerEngine.Listener? = null
-    private var requestedAudioTrack: PlaybackTrackSelection? = null
     private var requestedSubtitleTrack: PlaybackTrackSelection? = null
 
     private val mediaListener = object : Player.Listener {
@@ -65,7 +64,6 @@ class ExoPlayerEngine(
             .setUri(Uri.parse(request.uri))
             .apply { request.mimeType?.let(::setMimeType) }
             .build()
-        requestedAudioTrack = request.audioTrack
         requestedSubtitleTrack = request.subtitleTrack
         player.setMediaItem(item, request.startPositionMs.coerceAtLeast(0L))
         player.prepare()
@@ -90,8 +88,13 @@ class ExoPlayerEngine(
     }
 
     override fun selectAudioTrack(track: PlaybackTrackSelection?) {
-        requestedAudioTrack = track
-        applyRequestedTracks()
+        // Jellyfin stream indexes are not Media3 group indexes. Audio is selected
+        // server-side by AudioStreamIndex when the media URL is built. Clear any
+        // stale local override so it cannot silently force the previous language.
+        val parameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+            .build()
+        player.trackSelectionParameters = parameters
     }
 
     override fun selectSubtitleTrack(track: PlaybackTrackSelection?) {
@@ -142,12 +145,6 @@ class ExoPlayerEngine(
         val builder = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
             .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_TEXT)
-        val audioGroups = player.currentTracks.groups.filter {
-            it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO
-        }
-        requestedAudioTrack?.let { selected ->
-            findTrackOverride(audioGroups, selected)?.let(builder::setOverrideForType)
-        }
         val textGroups = player.currentTracks.groups.filter {
             it.type == androidx.media3.common.C.TRACK_TYPE_TEXT && it.isSupported
         }
