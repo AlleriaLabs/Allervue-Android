@@ -1367,31 +1367,31 @@ class PlayerActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
-                val currentPlan = plan
-                val url = if (currentPlan?.transcoding == true || currentPlan?.hls == true) {
-                    Api.transcodeUrl(
-                        requestedItemId, requestedSourceId, quality, audioMode, sessionId,
-                        audioStreamIndex = stream.index
-                    ).url
-                } else {
-                    Api.streamUrl(requestedItemId, requestedSourceId, stream.index)
-                }
+                // Always ask Jellyfin for a new HLS playback session with the requested
+                // AudioStreamIndex. A static/direct stream can ignore or retain the source's
+                // default audio track on some containers, so merely changing its URL is not
+                // a dependable dual-audio switch. PlaybackInfo selects the embedded stream
+                // server-side and can copy the video while converting only audio if needed.
+                val switched = Api.transcodeUrl(
+                    requestedItemId, requestedSourceId, quality, audioMode, sessionId,
+                    audioStreamIndex = stream.index
+                )
 
                 if (generation != audioSwitchGeneration ||
                     requestedItemId != itemId || requestedSourceId != sourceId) return@launch
 
-                // The Jellyfin stream index belongs to the server's media-source metadata.
-                // It is not guaranteed to equal Media3 Format.id or a Media3 group ordinal.
-                // Restart the stream with AudioStreamIndex so Jellyfin selects the actual
-                // embedded track, preserving the playback position and pause/play state.
                 if (::playbackEngineManager.isInitialized) {
                     playbackEngineManager.selectAudioTrack(null)
                 }
-                val mediaItem = MediaItem.Builder().setUri(url).apply {
-                    if (currentPlan?.transcoding == true || currentPlan?.hls == true) {
-                        setMimeType(MimeTypes.APPLICATION_M3U8)
-                    }
-                }.build()
+                val mediaItem = MediaItem.Builder()
+                    .setUri(switched.url)
+                    .setMimeType(MimeTypes.APPLICATION_M3U8)
+                    .build()
+                sessionId = switched.sessionId
+                plan = PlaybackPlan(
+                    switched.url, hls = true, transcoding = true,
+                    sessionId = switched.sessionId, label = "Audio track switch"
+                )
                 player.setMediaItem(mediaItem, resumePosition)
                 player.prepare()
                 player.playWhenReady = resumePlayback
@@ -1430,8 +1430,6 @@ class PlayerActivity : ComponentActivity() {
             val selected = audioStreams.indexOfFirst { it.index == selectedAudioStreamIndex }.coerceAtLeast(0)
             box.addView(radioGroup(100, labels, selected) { i -> selectAudioStream(i) })
         }
-        if (isTranscoding) box.addView(noteText(
-            "While transcoding only one audio track is available. Choose Original quality and audio to switch tracks."))
     }
 
     private fun showSpeedSheet() = sheet("Playback Speed") { box, dlg ->
