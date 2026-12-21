@@ -1373,8 +1373,9 @@ class PlayerActivity : ComponentActivity() {
                 // a dependable dual-audio switch. PlaybackInfo selects the embedded stream
                 // server-side and can copy the video while converting only audio if needed.
                 val switched = Api.transcodeUrl(
-                    requestedItemId, requestedSourceId, quality, audioMode, sessionId,
-                    audioStreamIndex = stream.index
+                    requestedItemId, requestedSourceId,
+                    if (quality == Quality.AUTO) Quality.ORIGINAL else quality,
+                    audioMode, sessionId, audioStreamIndex = stream.index
                 )
 
                 if (generation != audioSwitchGeneration ||
