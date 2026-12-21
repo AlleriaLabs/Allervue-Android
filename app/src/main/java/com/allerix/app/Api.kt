@@ -509,15 +509,18 @@ object Api {
     }
 
     // ---- playback ----
-    fun streamUrl(id: String, sourceId: String? = null): String {
+    fun streamUrl(id: String, sourceId: String? = null, audioStreamIndex: Int? = null): String {
         val sourceParam = sourceId?.takeIf { it.isNotBlank() }?.let { "&MediaSourceId=$it" }.orEmpty()
-        return "$base/Videos/$id/stream?static=true$sourceParam&api_key=$token"
+        val audioParam = audioStreamIndex?.let { "&AudioStreamIndex=$it" }.orEmpty()
+        return "$base/Videos/$id/stream?static=true$sourceParam$audioParam&api_key=$token"
     }
 
     /** HLS transcode URL honoring the chosen quality (max height/bitrate) and audio channel layout. */
-    fun hlsUrl(id: String, sourceId: String, q: Quality, a: AudioMode, sessionId: String): String {
+    fun hlsUrl(id: String, sourceId: String, q: Quality, a: AudioMode, sessionId: String,
+               audioStreamIndex: Int? = null): String {
         val sb = StringBuilder("$base/Videos/$id/master.m3u8")
         sb.append("?MediaSourceId=$sourceId&DeviceId=$deviceId&PlaySessionId=$sessionId&api_key=$token")
+        audioStreamIndex?.let { sb.append("&AudioStreamIndex=$it") }
         sb.append("&SegmentContainer=ts&MinSegments=2&BreakOnNonKeyFrames=true&AudioCodec=aac")
         if (q == Quality.ORIGINAL) sb.append("&VideoCodec=h264,hevc&AllowVideoStreamCopy=true")
         else sb.append("&VideoCodec=h264&AllowVideoStreamCopy=false&MaxHeight=${q.height}&VideoBitrate=${q.videoBitrate}")
@@ -539,7 +542,8 @@ object Api {
      * Asks the server (PlaybackInfo) for a valid transcoding URL for the chosen quality/audio,
      * the same way official Jellyfin clients do. Falls back to a hand-built HLS URL if that fails.
      */
-    suspend fun transcodeUrl(id: String, sourceId: String, q: Quality, a: AudioMode, fallbackSession: String): TranscodeInfo {
+    suspend fun transcodeUrl(id: String, sourceId: String, q: Quality, a: AudioMode, fallbackSession: String,
+                             audioStreamIndex: Int? = null): TranscodeInfo {
         val ch = if (a == AudioMode.ORIGINAL) 6 else a.channels
         val audioBr = if (a == AudioMode.ORIGINAL) 384_000 else a.bitrate
         val maxBitrate = if (q == Quality.ORIGINAL) 120_000_000 else q.videoBitrate + audioBr
@@ -573,6 +577,7 @@ object Api {
             }
             val body = buildJsonObject {
                 put("UserId", userId); put("MediaSourceId", sourceId)
+                audioStreamIndex?.let { put("AudioStreamIndex", it) }
                 put("MaxStreamingBitrate", maxBitrate); put("MaxAudioChannels", ch)
                 put("EnableDirectPlay", false); put("EnableDirectStream", false); put("EnableTranscoding", true)
                 put("AllowVideoStreamCopy", q == Quality.ORIGINAL); put("AllowAudioStreamCopy", a == AudioMode.ORIGINAL)
@@ -589,6 +594,7 @@ object Api {
                     overrides += "MaxHeight" to q.height.toString()
                     overrides += "VideoBitrate" to q.videoBitrate.toString()
                 }
+                audioStreamIndex?.let { overrides += "AudioStreamIndex" to it.toString() }
                 if (a != AudioMode.ORIGINAL) {
                     overrides += "MaxAudioChannels" to a.channels.toString()
                     overrides += "TranscodingMaxAudioChannels" to a.channels.toString()
@@ -599,7 +605,7 @@ object Api {
                 return TranscodeInfo(url, info.playSessionId ?: fallbackSession)
             }
         } catch (e: Exception) { /* fall through to the manual URL */ }
-        return TranscodeInfo(hlsUrl(id, sourceId, q, a, fallbackSession), fallbackSession)
+        return TranscodeInfo(hlsUrl(id, sourceId, q, a, fallbackSession, audioStreamIndex), fallbackSession)
     }
 
     /**
